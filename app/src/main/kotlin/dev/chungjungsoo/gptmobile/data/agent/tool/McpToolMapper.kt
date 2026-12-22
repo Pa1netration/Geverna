@@ -37,6 +37,7 @@ internal fun namespaceMcpToolName(alias: String, toolName: String): String {
 internal fun mcpToolDefinition(alias: String, tool: Tool): AgentToolDefinition = AgentToolDefinition(
     name = namespaceMcpToolName(alias, tool.name),
     description = tool.description.orEmpty().safeTake(MAX_TOOL_DESCRIPTION_CHARS),
+    readOnly = tool.annotations?.readOnlyHint == true,
     inputSchema = buildJsonObject {
         require(tool.name.isNotBlank() && tool.name.length <= MAX_REMOTE_TOOL_NAME_LENGTH && tool.name.none(Char::isISOControl)) {
             "MCP tool name is invalid."

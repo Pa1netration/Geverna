@@ -18,7 +18,8 @@ sealed interface ProviderEvent {
 data class AgentToolDefinition(
     val name: String,
     val description: String,
-    val inputSchema: JsonObject
+    val inputSchema: JsonObject,
+    val readOnly: Boolean = false
 )
 
 data class AgentToolResult(
