@@ -121,8 +121,11 @@ fun LocalModelsScreen(
                             description = stringResource(R.string.local_models_empty)
                         )
                     } else {
-                        uiState.items.forEach { item ->
+                        uiState.items.groupBy { localModelCategory(it.entry.id) }.forEach { (category, models) ->
+                            Text(category, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp))
+                            models.forEach { item ->
                             SettingsSection(title = item.entry.displayName) {
+                                Text(localModelRecommendation(item.entry.id), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 20.dp))
                                 LocalModelItem(
                                     item = item,
                                     isCheckingAccess = uiState.checkingAccessEntryId == item.entry.id,
@@ -130,6 +133,7 @@ fun LocalModelsScreen(
                                     onCancel = { viewModel.cancelDownload(item.entry) },
                                     onDelete = { viewModel.onDeleteClick(item.entry) }
                                 )
+                            }
                             }
                         }
                     }

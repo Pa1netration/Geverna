@@ -17,6 +17,8 @@ import dev.chungjungsoo.gptmobile.presentation.common.RadioItem
 import dev.chungjungsoo.gptmobile.presentation.ui.localmodel.LocalModelDownloadStatus
 import dev.chungjungsoo.gptmobile.presentation.ui.localmodel.LocalModelRequirements
 import dev.chungjungsoo.gptmobile.presentation.ui.setting.LocalModelListItem
+import dev.chungjungsoo.gptmobile.presentation.ui.setting.localModelCategory
+import dev.chungjungsoo.gptmobile.presentation.ui.setting.localModelRecommendation
 
 @Composable
 fun LocalModelPicker(
@@ -52,7 +54,7 @@ fun LocalModelPicker(
                     value = option.catalogEntryId,
                     selected = option.catalogEntryId == selectedCatalogEntryId,
                     title = option.displayName,
-                    description = option.catalogEntryId,
+                    description = localModelCategory(option.catalogEntryId) + " · " + localModelRecommendation(option.catalogEntryId),
                     onSelected = onModelSelected,
                     modifier = Modifier.padding(vertical = 4.dp)
                 )
@@ -103,7 +105,7 @@ fun LocalModelCatalogPicker(
                         value = item.entry.id,
                         selected = item.entry.id == selectedCatalogEntryId,
                         title = item.entry.displayName,
-                        description = null,
+                        description = localModelCategory(item.entry.id) + " · " + localModelRecommendation(item.entry.id),
                         onSelected = onModelSelected
                     )
                     LocalModelRequirements(

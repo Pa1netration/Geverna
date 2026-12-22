@@ -64,10 +64,11 @@ object OpenAIChatContentSerializer : KSerializer<List<MessageContent>?> {
 
     override fun serialize(encoder: Encoder, value: List<MessageContent>?) {
         val jsonEncoder = encoder as JsonEncoder
-        val text = value?.singleOrNull() as? TextContent
+        val text = value?.takeIf { parts -> parts.all { it is TextContent } }
+            ?.joinToString("\n") { (it as TextContent).text }
         when {
             value == null -> jsonEncoder.encodeJsonElement(JsonNull)
-            text != null -> jsonEncoder.encodeString(text.text)
+            text != null -> jsonEncoder.encodeString(text)
             else -> jsonEncoder.encodeJsonElement(jsonEncoder.json.encodeToJsonElement(listSerializer, value))
         }
     }

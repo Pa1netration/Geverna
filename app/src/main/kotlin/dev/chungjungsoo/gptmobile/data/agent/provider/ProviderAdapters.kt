@@ -247,7 +247,11 @@ internal fun openChatCompletionsSession(
             tools: List<AgentToolDefinition>,
             exchanges: List<AgentToolExchange>
         ): Flow<ProviderEvent> = flow {
-            val messages = initialMessages + exchanges.flatMap { it.toChatMessages() }
+            val messages = (initialMessages + exchanges.flatMap { it.toChatMessages() }).map { message ->
+                if (isCloudflareWorkersAi(platform.apiUrl) && message.content == null) {
+                    message.copy(content = listOf(OpenAITextContent("")))
+                } else message
+            }
             val requestTools = tools.takeIf { it.isNotEmpty() }?.map { definition ->
                 ChatFunctionTool(definition.name, definition.description, definition.inputSchema)
             }
@@ -658,3 +662,10 @@ private fun createGroqChatCompletionRequest(
 
 private const val GROQ_OUTPUT_LIMIT_MESSAGE =
     "Groq reached the model output limit before producing a final answer."
+
+internal fun isCloudflareWorkersAi(url: String): Boolean = runCatching {
+    val uri = java.net.URI(url)
+    uri.scheme.equals("https", ignoreCase = true) &&
+        (uri.host.equals("api.cloudflare.com", ignoreCase = true) ||
+            uri.host.equals("gateway.ai.cloudflare.com", ignoreCase = true))
+}.getOrDefault(false)
