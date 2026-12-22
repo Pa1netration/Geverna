@@ -1,45 +1,52 @@
 <div align="center">
-<img width="160" height="160" src="images/logo.png" alt="Geverna logo">
+<img src="images/logo.png" width="144" alt="Geverna logo">
 
 # Geverna
 
-Multi-provider chat, on-device models and custom plugins for Android.
+**Your models. Your conversations. Your tools.**
 
-**v0.17.0 · Optimization Edition**
+Multi-provider chat, on-device intelligence and custom MCP plugins for Android.
+
+**v0.18.0 · Release Candidate · Aurora**
 </div>
 
-## Features
+## Highlights
 
-- Multi-provider chat with configurable models, endpoints and prompts.
-- Local inference with LiteRT-LM: curated catalog, explicit downloads and on-device execution.
-- Custom MCP Streamable HTTP connections with public, bearer and adaptive OAuth authentication.
-- Independent Plugin Hub, favorites, dynamic tool forms, direct execution and session activity.
-- Chat composer plugin controls: Automatic, Manual and Disabled.
-- Structured tool results, local chat history, attachment support and encrypted credentials.
-- Material 3 / Aurora, dark mode and localized interface.
+- Cloud and local models in one chat experience; configurable providers, prompts and generation settings.
+- On-device LiteRT-LM with curated models, explicit downloads and configurable context length.
+- Plugin Hub and Plugin Store with MCP Streamable HTTP, adaptive OAuth, direct execution, dynamic forms, favorites and manifest import/export.
+- Automatic, Manual and Disabled plugin modes; explicit permission for AI chat access.
+- Aurora light/dark interface, attachments, Markdown and math rendering, local chat history and encrypted credential storage.
 
-## Install and build
+## Install
 
-Build using the Gradle wrapper and Android SDK specified in `app/build.gradle.kts`, or use the repository’s Debug build APK workflow. Main branch builds use the configured permanent signing secrets on a separate runner. Download `geverna-signed-arm64-apk` for ARM64 phones, or `geverna-signed-apk` for the universal release. `geverna-apk-size-report` contains measured payload sizes. No public store listing is asserted.
+Requires Android 12 (API 31) or later. Local inference additionally depends on model, backend and device memory.
 
-The installed application ID remains `com.geverna.ai` for update compatibility. The source namespace is `com.geverna`. Keep the existing keystore and its alias unchanged. MCP OAuth redirect remains `com.geverna.ai://oauth/mcp/`.
+| GitHub Actions artifact | Contents |
+| --- | --- |
+| `geverna-signed-arm64-apk` | `Geverna-arm64-v8a.apk` for ARM64 Android devices |
+| `geverna-signed-apk` | `Geverna.apk` (universal supported ABIs) |
+| `geverna-release-verification` | SHA-256 checksums, APK package identity and certificate fingerprints |
+| `geverna-apk-size-report` | Measured debug/release APK size breakdown |
+
+Download from a successful main-branch **Debug build APK** workflow run. Use the ARM64 package if your device reports `arm64-v8a` in `adb shell getprop ro.product.cpu.abilist`. Install updates over the existing app using the same signing certificate. Do not uninstall or clear app data merely to upgrade.
+
+The v0.17.0 device tester reported 14 MB ARM64 and 24 MB universal (previous APK: 106 MB). These are reported APK sizes, not the installed footprint or a measured size for this RC. Downloaded model weights are separate.
+
+## Build and validate
+
+Use the Gradle wrapper, JDK 17 and Android SDK/NDK versions in `app/build.gradle.kts`. The existing CI prepares native inputs and verifies licenses and native hashes. See [release procedure](docs/release-candidate-v0.18.0.md) for build, signing and acceptance gates. Do not commit signing keys or provider credentials.
+
+The application ID `com.geverna.ai` and the MCP callback `com.geverna.ai://oauth/mcp/` remain unchanged for compatibility. The Kotlin namespace is `com.geverna`.
 
 ## Documentation
 
-- [Optimization and APK size audit](docs/optimization-v0.17.0.md)
-
-- [Aurora redesign and acceptance tests](docs/aurora-v0.16.2.md)
-- [Custom plugin setup](docs/custom-plugins.md)
-- [Plugin Hub](docs/plugin-hub.md)
-- [Agent tools and privacy](docs/agent-tools.md)
-- [Composer controls](docs/composer-v0.15.1.md)
-- [Cloud reliability hotfix and testing](docs/cloud-reliability-v0.16.1.md)
-- [Identity migration and acceptance checks](docs/identity-v0.16.0.md)
+See the [documentation index](docs/README.md) for plugins, local models, architecture, troubleshooting and historical validation. See [CHANGELOG.md](CHANGELOG.md) for release highlights and [SECURITY.md](SECURITY.md) for security guidance and reporting.
 
 ## Privacy
 
-Chats are stored locally. Selected providers and enabled tools may receive the data required for a request. Local inference does not require a cloud inference API. Credentials are protected by Android Keystore. Review each connected provider’s and tool’s policies.
+Chats are stored locally. Cloud providers and enabled remote plugins receive data needed for requests; review their policies before connecting. Local inference does not require a cloud inference API, but model downloads and enabled remote tools may use the network. Credentials are stored using Android Keystore-backed encryption. Use HTTPS for remote endpoints; HTTP is retained for compatible custom/local configurations and is not encrypted.
 
 ## License
 
-See [LICENSE](LICENSE) and [SOURCE_NOTICE.md](SOURCE_NOTICE.md) for licensing and source provenance. Third-party notices remain included. Modified source is distributed under the existing GPL-3.0 terms unless a separate applicable license is established.
+[GPL-3.0](LICENSE). [Source provenance and notices](SOURCE_NOTICE.md). Third-party licenses are included in the app. This is a release candidate, not a claim of complete security or device compatibility.

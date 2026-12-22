@@ -14,9 +14,10 @@ internal data class PluginManifest(val id: String, val name: String, val endpoin
     }.toString(2)
 
     companion object {
+        const val MAX_BYTES = 32 * 1024
         val daash = PluginManifest("daash", "Daash", "https://mcp.garmin.daash.run/mcp", "OAUTH")
         fun decode(raw: String): PluginManifest {
-            require(raw.length <= 32768) { "Manifest too large" }
+            require(raw.encodeToByteArray().size <= MAX_BYTES) { "Manifest too large" }
             val obj = JSONObject(raw)
             require(obj.getInt("manifestVersion") == 1) { "Unsupported manifest version" }
             val connection = obj.getJSONObject("connection")

@@ -1,0 +1,29 @@
+# Changelog
+
+## 0.18.0 — Release Candidate
+
+- Add signed APK SHA-256 verification artifact and compare package identity and signing certificates.
+- Add manually triggered draft prerelease preparation from the exact successful main-branch build, after device acceptance confirmation.
+- Retain optimized universal/ARM64 APKs and AAB build path. Replace legacy MD5 release reporting with SHA-256.
+- Bound credential record and manifest reads; reject invalid UTF-8 manifests, enforce a byte-size limit and move manifest file IO off the UI dispatcher.
+- Add bounded-input tests and manual Android unit-test/lint workflow entry point.
+- Consolidate documentation and archive pre-Geverna validation records.
+
+## 0.17.0 — Optimization
+
+- R8/resource shrinking, optimized ARM64/universal APKs and size analysis.
+- Context-length settings, model-dependent limits and local MCP result budgeting.
+- Isolated signing and reduced network logging.
+- User-reported APK sizes: 14 MB ARM64, 24 MB universal, compared with 106 MB previously. User accepted this phase.
+
+## 0.16.x — Identity, Aurora and Plugin Ecosystem
+
+- Full Geverna identity, cloud reliability fixes, Aurora redesign and plugin store/manifest support.
+
+## 0.15.x — Plugin experience
+
+- Favorites, dynamic forms, session activity, structured results and chat composer plugin modes.
+
+## 0.14.x and earlier — Core development
+
+- Curated local model catalog, manual downloads, adaptive OAuth, global plugin permissions, independent application ID and permanent signing.

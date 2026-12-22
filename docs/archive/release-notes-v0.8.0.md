@@ -20,4 +20,4 @@ Provider profiles could then act as opt-in on-device agents while preserving the
 - Exports include bounded traces and exclude credentials.
 - Android 17 local-network access is requested only when a selected provider or MCP endpoint requires it.
 
-See [Agent tools](agent-tools.md) for setup, limits, privacy details, and deferred capabilities. Release evidence is recorded in [0.8.0 validation](release-validation-v0.8.0.md).
+See [Agent tools](../agent-tools.md) for setup, limits, privacy details, and deferred capabilities. Release evidence is recorded in [0.8.0 validation](release-validation-v0.8.0.md).

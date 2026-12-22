@@ -1,0 +1,64 @@
+name: Prepare Geverna draft release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful main-branch Debug build APK run ID, device-tested
+        required: true
+        type: string
+      acceptance_confirmed:
+        description: Device regression tests passed for these exact APKs
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  draft:
+    if: github.ref == 'refs/heads/main' && inputs.acceptance_confirmed
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ inputs.run_id }}
+      EXPECTED_SHA: ${{ github.sha }}
+    steps:
+      - name: Validate source run and download tested artifacts
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID" > "$RUNNER_TEMP/run.json"
+          jq -e --arg sha "$EXPECTED_SHA" --arg repo "$GH_REPO" '
+            .conclusion == "success" and .head_branch == "main" and .head_sha == $sha and
+            .head_repository.full_name == $repo and .path == ".github/workflows/debug-build.yml" and
+            (.event == "push" or .event == "workflow_dispatch")
+          ' "$RUNNER_TEMP/run.json" >/dev/null
+          mkdir -p "$RUNNER_TEMP/release"
+          cd "$RUNNER_TEMP/release"
+          gh run download "$RUN_ID" -n geverna-signed-apk -D .
+          gh run download "$RUN_ID" -n geverna-signed-arm64-apk -D .
+          gh run download "$RUN_ID" -n geverna-release-verification -D .
+          gh run download "$RUN_ID" -n geverna-apk-size-report -D .
+          # Only accept the two expected filenames in the checksum manifest.
+          test "$(wc -l < SHA256SUMS.txt)" -eq 2
+          grep -Eq '^[a-f0-9]{64}  Geverna\.apk$' SHA256SUMS.txt
+          grep -Eq '^[a-f0-9]{64}  Geverna-arm64-v8a\.apk$' SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          version=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" Geverna.apk.badging.txt)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "RELEASE_TAG=v$version" >> "$GITHUB_ENV"
+      - name: Create draft prerelease (not published)
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/release"
+          gh release create "$RELEASE_TAG" --draft --prerelease --target "$EXPECTED_SHA" \
+            --title "Geverna $RELEASE_TAG" \
+            --notes "Device-tested release candidate from GitHub Actions run $RUN_ID. Review the signed APKs, SHA-256 checksums and size report before publishing." \
+            Geverna.apk Geverna-arm64-v8a.apk SHA256SUMS.txt apk-size-report.md

@@ -11,10 +11,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.geverna.data.database.entity.ToolConnectionType
+import com.geverna.util.readBoundedBytes
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun PluginStoreDialog(viewModel: ToolConnectionsViewModel, onDismiss: () -> Unit, onCustom: () -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val state by viewModel.uiState.collectAsState()
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("All") }
@@ -23,19 +28,30 @@ internal fun PluginStoreDialog(viewModel: ToolConnectionsViewModel, onDismiss: (
     var message by remember { mutableStateOf("") }
     var diagnosing by remember { mutableStateOf(false) }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) runCatching {
-            val bytes = context.contentResolver.openInputStream(uri)?.use { stream ->
-                val buffer = ByteArray(32769); var count = 0
-                while (count < buffer.size) { val n = stream.read(buffer, count, buffer.size-count); if (n <= 0) break; count += n }
-                require(count <= 32768) { "Manifest too large" }; buffer.copyOf(count)
-            } ?: error("Cannot read file")
-            PluginManifest.decode(bytes.decodeToString())
-        }.onSuccess { pending = it; message = "" }.onFailure { message = "Invalid or unsupported manifest" }
+        if (uri != null) scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { stream ->
+                        stream.readBoundedBytes(PluginManifest.MAX_BYTES)
+                    } ?: error("Cannot read file")
+                    PluginManifest.decode(bytes.decodeToString(throwOnInvalidSequence = true))
+                }
+            }
+            result.onSuccess { pending = it; message = "" }.onFailure { message = "Invalid or unsupported manifest" }
+        }
     }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) runCatching { context.contentResolver.openOutputStream(uri)?.use { it.write(requireNotNull(export).encodeToByteArray()) } ?: error("Cannot write file") }
-            .onSuccess { message = "Manifest exported" }.onFailure { message = "Export failed" }
+        val content = export
         export = null
+        if (uri != null && content != null) scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openOutputStream(uri)?.use { it.write(content.encodeToByteArray()) }
+                        ?: error("Cannot write file")
+                }
+            }
+            result.onSuccess { message = "Manifest exported" }.onFailure { message = "Export failed" }
+        }
     }
     AlertDialog(onDismissRequest = onDismiss, title = { Text("Plugin Store") }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {

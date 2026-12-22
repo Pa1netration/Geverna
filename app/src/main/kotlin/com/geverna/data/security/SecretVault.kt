@@ -5,6 +5,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
+import com.geverna.util.readBoundedBytes
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.FileNotFoundException
@@ -78,7 +79,7 @@ class AndroidSecretVault private constructor(
 
             try {
                 val record = try {
-                    atomicFile.openRead().use { input -> input.readBytes() }
+                    atomicFile.openRead().use { input -> input.readBoundedBytes(MAX_RECORD_BYTES) }
                 } catch (_: FileNotFoundException) {
                     return@withLock null
                 }

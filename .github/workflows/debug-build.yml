@@ -216,6 +216,35 @@ jobs:
             echo "Signed $name: $(stat -c %s "$RUNNER_TEMP/signed/$name") bytes" >> "$GITHUB_STEP_SUMMARY"
           done
 
+      - name: Verify signed APK identity and checksums
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_SDK_ROOT/build-tools/37.0.0"
+          cd "$RUNNER_TEMP/signed"
+          for apk in Geverna.apk Geverna-arm64-v8a.apk; do
+            "$tools/zipalign" -c -P 16 4 "$apk"
+            "$tools/apksigner" verify --print-certs "$apk" > "$apk.cert.txt"
+            "$tools/aapt" dump badging "$apk" > "$apk.badging.txt"
+            grep -F "package: name='com.geverna.ai'" "$apk.badging.txt"
+            grep -F "certificate SHA-256 digest:" "$apk.cert.txt"
+          done
+          # Compare complete package identity lines, including version code/name.
+          diff <(grep '^package:' Geverna.apk.badging.txt) <(grep '^package:' Geverna-arm64-v8a.apk.badging.txt)
+          diff <(grep 'certificate SHA-256 digest:' Geverna.apk.cert.txt) <(grep 'certificate SHA-256 digest:' Geverna-arm64-v8a.apk.cert.txt)
+          sha256sum Geverna.apk Geverna-arm64-v8a.apk > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          cat SHA256SUMS.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload signed APK verification report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: geverna-release-verification
+          path: |
+            ${{ runner.temp }}/signed/SHA256SUMS.txt
+            ${{ runner.temp }}/signed/*.cert.txt
+            ${{ runner.temp }}/signed/*.badging.txt
+          if-no-files-found: error
+
       - name: Upload universal signed APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

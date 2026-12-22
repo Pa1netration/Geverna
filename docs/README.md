@@ -1,0 +1,16 @@
+# Geverna documentation
+
+| Topic | Reference |
+| --- | --- |
+| Release candidate and acceptance gates | [0.18.0](release-candidate-v0.18.0.md) |
+| APK size and local context | [0.17.0 optimization](optimization-v0.17.0.md) |
+| Plugin store and manifests | [Plugin ecosystem](plugin-ecosystem-v0.16.3.md) |
+| Configure MCP | [Custom plugins](custom-plugins.md), [Plugin Hub](plugin-hub.md) |
+| Agent tools and privacy | [Agent tools](agent-tools.md), [Local fallback](local-plugin-fallback.md) |
+| Direct execution and chat modes | [Plugin experience](plugin-experience-v0.15.0.md), [Composer](composer-v0.15.1.md) |
+| Cloud provider troubleshooting | [Cloud reliability](cloud-reliability-v0.16.1.md) |
+| Aurora design and identity | [Aurora](aurora-v0.16.2.md), [Identity](identity-v0.16.0.md) |
+| Architecture and build validation | [ADRs](adr/), [Validation](validation/), [Agent development](agents/) |
+| Historical pre-Geverna records | [0.8.0 notes](archive/release-notes-v0.8.0.md), [0.8.0 validation](archive/release-validation-v0.8.0.md) |
+
+Historical validation is retained for provenance; it is not evidence of current release testing.
