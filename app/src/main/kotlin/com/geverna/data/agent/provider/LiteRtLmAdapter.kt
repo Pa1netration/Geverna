@@ -31,6 +31,7 @@ import com.geverna.data.localruntime.conversationFingerprint
 import com.geverna.data.localruntime.localModelExecutionTargets
 import com.geverna.data.localruntime.matches
 import com.geverna.data.localruntime.resolvedEngineMaxTokens
+import com.geverna.data.localruntime.boundedLocalToolResult
 import com.geverna.data.model.ChatAttachment
 import com.geverna.data.repository.LocalModelRepository
 import com.geverna.data.repository.ModelCatalogRepository
@@ -200,7 +201,8 @@ class LiteRtLmAdapter(
                                                 name,
                                                 argumentsJson,
                                                 exclusiveToolsByName,
-                                                exclusiveToolEventSink
+                                                exclusiveToolEventSink,
+                                                loadedSpec.maxTokens
                                             )
                                         }
                                     } else {
@@ -242,7 +244,7 @@ class LiteRtLmAdapter(
                                 }
                                 val selection = if (planFailed) null else parseLocalPluginPlan(plan.toString(), fallbackTools.map { it.definition })
                                 val result = if (selection != null) {
-                                    executeBoundTool(selection.first, selection.second.toString(), fallbackTools.associateBy { it.definition.name }, runToolEventSink).take(12000)
+                                    executeBoundTool(selection.first, selection.second.toString(), fallbackTools.associateBy { it.definition.name }, runToolEventSink, loadedSpec.maxTokens)
                                 } else "No valid plugin tool was selected. Do not invent plugin data."
                                 // Recreate the conversation so hidden planning text does not enter persisted history.
                                 closeConversation()
@@ -314,7 +316,8 @@ class LiteRtLmAdapter(
         toolName: String,
         argumentsJson: String,
         toolsByName: Map<String, AgentTool>,
-        eventSink: (suspend (ProviderEvent) -> Unit)?
+        eventSink: (suspend (ProviderEvent) -> Unit)?,
+        contextTokens: Int
     ): String {
         val arguments = parseArguments(argumentsJson)
         val call = ProviderEvent.ToolCall(UUID.randomUUID().toString(), toolName, arguments)
@@ -340,7 +343,7 @@ class LiteRtLmAdapter(
             )
         }
         eventSink?.invoke(ProviderEvent.ToolResult(call, result))
-        return result.engineText()
+        return boundedLocalToolResult(result.engineText(), contextTokens)
     }
 
     private fun attachmentNotices(

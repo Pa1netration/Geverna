@@ -19,6 +19,10 @@ plugins {
     kotlin(libs.plugins.kotlin.serialization.get().pluginId).version(libs.versions.kotlin)
 }
 
+// Optional standalone ABI-specific build; default remains universal.
+val packageAbi = providers.gradleProperty("gevernaAbi").orNull
+require(packageAbi == null || packageAbi == "arm64-v8a") { "Unsupported Geverna ABI: $packageAbi" }
+
 val npuExpectedNames = setOf("libnpu_dispatch_google_tensor.so")
 val npuRoot = rootProject.file("third_party/npu")
 val localDebugNdkVersion = providers.fileContents(rootProject.layout.projectDirectory.file("local-debug-ndk-version.txt"))
@@ -37,8 +41,10 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.geverna.ai"
         minSdk = 31
         targetSdk = 37
-        versionCode = 43
-        versionName = "0.16.3"
+        versionCode = 44
+        versionName = "0.17.0"
+
+        packageAbi?.let { abi -> ndk { abiFilters.add(abi) } }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

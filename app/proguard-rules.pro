@@ -45,3 +45,5 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# WorkManager persists worker class names across application updates.
+-keepnames class com.geverna.data.worker.LocalModelDownloadWorker

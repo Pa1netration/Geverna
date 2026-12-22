@@ -15,7 +15,8 @@ import com.geverna.data.database.entity.ToolConnection
 import com.geverna.data.database.entity.ToolConnectionType
 import com.geverna.data.localmodel.LocalModelReplacementCoordinator
 import com.geverna.data.localmodel.LocalModelStatus
-import com.geverna.data.localmodel.SocVariantResolver
+import com.geverna.data.localruntime.localContextLimit
+import com.geverna.data.localruntime.LOCAL_CONTEXT_CEILING
 import com.geverna.data.localruntime.AcceleratorOption
 import com.geverna.data.localruntime.LocalAccelerators
 import com.geverna.data.localruntime.LocalRuntime
@@ -381,19 +382,12 @@ class PlatformSettingViewModel @Inject constructor(
         }
     }
 
+    fun effectiveLocalContextLength(): Int =
+        (_platformState.value?.maxTokens ?: 1024).coerceIn(1, maxTokensCap())
+
     fun maxTokensCap(): Int {
         val platform = _platformState.value ?: return DEFAULT_MAX_TOKENS_CAP
-        if (resolvedAccelerator(platform) != LocalAccelerators.NPU) {
-            return DEFAULT_MAX_TOKENS_CAP
-        }
-        val variantLimit = SocVariantResolver.resolve(
-            catalogEntryFor(platform) ?: return DEFAULT_MAX_TOKENS_CAP,
-            deviceSocModel
-        ).contextSize
-        if (variantLimit <= 0) {
-            return DEFAULT_MAX_TOKENS_CAP
-        }
-        return variantLimit
+        return localContextLimit(resolvedAccelerator(platform), catalogEntryFor(platform), deviceSocModel)
     }
 
     private fun catalogEntryFor(platform: PlatformV2): CatalogEntry? = _catalogEntries.value.firstOrNull { it.id == platform.model }
@@ -669,6 +663,6 @@ class PlatformSettingViewModel @Inject constructor(
         const val MIN_TOP_K = 1
         const val MAX_TOP_K = 128
         const val MIN_MAX_TOKENS = 1
-        const val DEFAULT_MAX_TOKENS_CAP = 32768
+        const val DEFAULT_MAX_TOKENS_CAP = LOCAL_CONTEXT_CEILING
     }
 }

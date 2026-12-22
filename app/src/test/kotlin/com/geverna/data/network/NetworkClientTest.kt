@@ -10,7 +10,7 @@ class NetworkClientTest {
 
     @Test
     fun `network logging avoids request body logging`() {
-        assertEquals(LogLevel.HEADERS, NetworkClient.resolveNetworkLogLevel())
+        assertEquals(LogLevel.NONE, NetworkClient.resolveNetworkLogLevel())
     }
 
     @Test

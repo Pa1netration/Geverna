@@ -67,6 +67,21 @@ class LocalEngineMaxTokensTest {
         assertEquals(4096, maxTokens)
     }
 
+    @Test
+    fun `Qwen artifact context is capped at 4096 on CPU and GPU`() {
+        val entry = CatalogEntry(id = "qwen2.5-1.5b-instruct", downloadUrl = "https://example.invalid/model_ekv4096.litertlm")
+        for (accelerator in listOf(LocalAccelerators.CPU, LocalAccelerators.GPU)) {
+            assertEquals(4096, resolvedEngineMaxTokens(8192, accelerator, entry, ""))
+            assertEquals(2048, resolvedEngineMaxTokens(2048, accelerator, entry, ""))
+        }
+    }
+
+    @Test
+    fun `unknown artifact respects application ceiling without claiming native support`() {
+        assertEquals(32768, resolvedEngineMaxTokens(100000, LocalAccelerators.CPU, null, ""))
+        assertEquals(1, resolvedEngineMaxTokens(0, LocalAccelerators.CPU, null, ""))
+    }
+
     private fun npuEntry() = CatalogEntry(
         id = "gemma3-1b-it",
         supportedAccelerators = listOf("gpu", "cpu", "npu"),

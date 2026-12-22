@@ -92,8 +92,10 @@ class GevernaApp :
         }
     }
 
+    @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
+        if (level < ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) return
         applicationScope.launch {
             trimLocalRuntimeForMemory(level, startupDependencies().localRuntime())
         }

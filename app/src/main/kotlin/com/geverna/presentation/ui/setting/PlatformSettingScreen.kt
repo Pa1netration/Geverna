@@ -361,7 +361,7 @@ fun PlatformSettingScreen(
                                         stringResource(R.string.temperature) to (platformData.temperature?.toString() ?: notSetText),
                                         stringResource(R.string.top_p) to (platformData.topP?.toString() ?: notSetText),
                                         stringResource(R.string.top_k) to if (isLocalPlatform) platformData.topK?.toString() ?: notSetText else null,
-                                        stringResource(R.string.max_tokens) to if (isLocalPlatform) platformData.maxTokens?.toString() ?: notSetText else null
+                                        stringResource(R.string.local_context_length) to if (isLocalPlatform) settingViewModel.effectiveLocalContextLength().toString() else null
                                     )
                                 )
                             },
@@ -426,8 +426,8 @@ fun PlatformSettingScreen(
                                     )
                                     SettingItem(
                                         modifier = Modifier.heightIn(min = 64.dp),
-                                        title = stringResource(R.string.max_tokens),
-                                        description = platformData.maxTokens?.toString() ?: notSetText,
+                                        title = stringResource(R.string.local_context_length),
+                                        description = settingViewModel.effectiveLocalContextLength().toString(),
                                         enabled = platformData.enabled,
                                         onItemClick = settingViewModel::openMaxTokensDialog,
                                         showTrailingIcon = true,

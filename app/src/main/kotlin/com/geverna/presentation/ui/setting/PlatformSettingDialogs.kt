@@ -844,24 +844,39 @@ private fun MaxTokensDialog(
         modifier = Modifier
             .widthIn(max = screenWidth - 40.dp)
             .heightIn(max = screenHeight - 80.dp),
-        title = { Text(text = stringResource(R.string.max_tokens_setting)) },
+        title = { Text(text = stringResource(R.string.local_context_length)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.max_tokens_setting_description))
+                Text(stringResource(R.string.local_context_description))
+                Text(stringResource(R.string.local_context_limit, maxTokensCap),
+                    style = MaterialTheme.typography.bodySmall)
+                (listOf(1024, 2048, 4096, 8192, 16384, 32768).filter { it <= maxTokensCap } + maxTokensCap)
+                    .distinct().chunked(2).forEach { presets ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            presets.forEach { preset ->
+                                TextButton(onClick = { textFieldMaxTokens = preset.toString() }) {
+                                    Text(preset.toString())
+                                }
+                            }
+                        }
+                    }
+                if ((parsedMaxTokens ?: 0) > 4096) {
+                    Text(stringResource(R.string.local_context_memory_warning), color = MaterialTheme.colorScheme.error)
+                }
                 OutlinedTextField(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 16.dp),
                     value = textFieldMaxTokens,
                     onValueChange = { textFieldMaxTokens = it },
-                    label = { Text(stringResource(R.string.max_tokens)) },
+                    label = { Text(stringResource(R.string.local_context_length)) },
                     singleLine = true,
                     isError = !isValid,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Done
                     ),
-                    placeholder = { Text(stringResource(R.string.not_set)) },
+                    placeholder = { Text("1024") },
                     supportingText = {
                         if (!isValid) {
                             Text(

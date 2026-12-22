@@ -5,7 +5,7 @@
 
 Multi-provider chat, on-device models and custom plugins for Android.
 
-**v0.16.3 · Plugin Ecosystem**
+**v0.17.0 · Optimization Edition**
 </div>
 
 ## Features
@@ -20,11 +20,13 @@ Multi-provider chat, on-device models and custom plugins for Android.
 
 ## Install and build
 
-Build using the Gradle wrapper and Android SDK specified in `app/build.gradle.kts`, or use the repository’s Debug build APK workflow. Main branch builds use the configured permanent signing secrets; download the `geverna-signed-apk` artifact. No public store listing is asserted.
+Build using the Gradle wrapper and Android SDK specified in `app/build.gradle.kts`, or use the repository’s Debug build APK workflow. Main branch builds use the configured permanent signing secrets on a separate runner. Download `geverna-signed-arm64-apk` for ARM64 phones, or `geverna-signed-apk` for the universal release. `geverna-apk-size-report` contains measured payload sizes. No public store listing is asserted.
 
 The installed application ID remains `com.geverna.ai` for update compatibility. The source namespace is `com.geverna`. Keep the existing keystore and its alias unchanged. MCP OAuth redirect remains `com.geverna.ai://oauth/mcp/`.
 
 ## Documentation
+
+- [Optimization and APK size audit](docs/optimization-v0.17.0.md)
 
 - [Aurora redesign and acceptance tests](docs/aurora-v0.16.2.md)
 - [Custom plugin setup](docs/custom-plugins.md)

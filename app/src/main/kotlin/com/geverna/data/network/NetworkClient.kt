@@ -73,7 +73,7 @@ class NetworkClient @Inject constructor(
             explicitNulls = false
         }
 
-        internal fun resolveNetworkLogLevel(): LogLevel = LogLevel.HEADERS
+        internal fun resolveNetworkLogLevel(): LogLevel = LogLevel.NONE
 
         internal fun isSensitiveHeader(header: String): Boolean = header.equals(HttpHeaders.Authorization, ignoreCase = true) ||
             header.equals("x-goog-api-key", ignoreCase = true) ||
