@@ -1,4 +1,4 @@
-# GPT Mobile
+# Geverna
 
 An Android chat app where one question can be answered by several AI platforms at once. Platforms are user-defined profiles (`PlatformV2`) dispatched through provider adapters; this glossary pins the language for the app's domain, including on-device local inference.
 
@@ -38,5 +38,5 @@ _Avoid_: Model (alone, when the artifact is meant), model file
 A Catalog model whose download requires the user to accept a license on Hugging Face and authenticate via HF OAuth.
 
 **Serving**:
-Running inference in-app for gpt_mobile's own chats: loading a local model into an engine, keeping it warm, streaming tokens, and unloading. Explicitly NOT exposing an HTTP server for other apps.
+Running inference in-app for geverna's own chats: loading a local model into an engine, keeping it warm, streaming tokens, and unloading. Explicitly NOT exposing an HTTP server for other apps.
 _Avoid_: Hosting, server, API endpoint

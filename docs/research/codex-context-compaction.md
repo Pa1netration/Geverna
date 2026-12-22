@@ -1,8 +1,8 @@
-# Codex context compaction: findings for GPT Mobile
+# Codex context compaction: findings for Geverna
 
 Research date: 2026-09-08. This is the investigation supporting the design approved on 2026-09-08.
 
-Sources inspected: official `openai/codex` source at `6750f5bd1356fe1553c0fcc9f2632704f3055946`; GPT Mobile at `2cfdaedd4135f5ff3de55afca1963a4c5ea5d45d`; GPT Mobile PR #270. The broken fork was inspected only through its README in the preceding comparison.
+Sources inspected: official `openai/codex` source at `6750f5bd1356fe1553c0fcc9f2632704f3055946`; Geverna at `2cfdaedd4135f5ff3de55afca1963a4c5ea5d45d`; Geverna PR #270. The broken fork was inspected only through its README in the preceding comparison.
 
 ## How Codex decides to compact
 
@@ -10,7 +10,7 @@ Codex tracks the active model context separately from cumulative session usage. 
 
 It checks limits before normal sampling and between model/tool rounds when more work remains. It can also compact on a switch to a smaller model or a change in native compaction compatibility. A manual action uses the same compaction machinery.
 
-At this source revision, the default auto-compaction threshold is 90% of the resolved model context window, and an explicit threshold is clamped to that ceiling. The usable context window has a separately configured headroom percentage. GPT Mobile should adopt model-aware token accounting and a reserve for the next request/output, not copy these percentages or large-model constants indiscriminately.
+At this source revision, the default auto-compaction threshold is 90% of the resolved model context window, and an explicit threshold is clamped to that ceiling. The usable context window has a separately configured headroom percentage. Geverna should adopt model-aware token accounting and a reserve for the next request/output, not copy these percentages or large-model constants indiscriminately.
 
 Sources:
 - [Token status and hard-cap accounting](https://github.com/openai/codex/blob/6750f5bd1356fe1553c0fcc9f2632704f3055946/codex-rs/core/src/session/context_window.rs)
@@ -22,7 +22,7 @@ Sources:
 
 The provider capability determines the route. Remote compaction uses either the older explicit compact endpoint or a newer compaction-trigger path, depending on feature support. The result can include opaque compressed state and retained message items. Such state is not a portable plain-text summary for arbitrary providers or models.
 
-When remote compaction is unsupported, Codex makes a normal model request with a summarization instruction. Its prompt asks for progress, decisions, constraints, preferences, remaining work, and critical references. In this terminology, "local compaction" means client-orchestrated summarization; it can still call a cloud model. GPT Mobile's Local Platforms must instead perform this generation on-device.
+When remote compaction is unsupported, Codex makes a normal model request with a summarization instruction. Its prompt asks for progress, decisions, constraints, preferences, remaining work, and critical references. In this terminology, "local compaction" means client-orchestrated summarization; it can still call a cloud model. Geverna's Local Platforms must instead perform this generation on-device.
 
 The text route rebuilds a working history from retained real user messages and a summary, using a 20,000-token retained-user-message budget at this revision. That exact budget and role placement are Codex-specific; they should not be copied to a small phone model. Native V2 also has retention logic for message identities, metadata, and images.
 
@@ -39,7 +39,7 @@ Sources:
 
 `replace_compacted_history` installs the replacement model history and records a `CompactedItem`. The checkpoint contains the actual replacement history, context-window identifiers, associated response identity where available, retained context, and a token-usage checkpoint. This is distinct from erasing the historical conversation.
 
-The current local thread-store implementation writes canonical rollout records to JSONL, flushes them, and then updates a rebuildable SQLite projection. SQLite must not get ahead of canonical persisted history. This storage arrangement is specific to Codex; GPT Mobile already has Room transactions and should use them rather than introduce a second JSONL database.
+The current local thread-store implementation writes canonical rollout records to JSONL, flushes them, and then updates a rebuildable SQLite projection. SQLite must not get ahead of canonical persisted history. This storage arrangement is specific to Codex; Geverna already has Room transactions and should use them rather than introduce a second JSONL database.
 
 When resuming, Codex scans backward for the newest surviving replacement-history checkpoint, accounts for rolled-back turns, restores that context, and replays the surviving suffix. It restores or regenerates the current instruction baseline as needed. It does not summarize the complete transcript again on every resume.
 
@@ -49,9 +49,9 @@ Sources:
 - [Canonical write before projection](https://github.com/openai/codex/blob/6750f5bd1356fe1553c0fcc9f2632704f3055946/codex-rs/thread-store/src/local/live_writer.rs#L309)
 - [Resume reconstruction](https://github.com/openai/codex/blob/6750f5bd1356fe1553c0fcc9f2632704f3055946/codex-rs/core/src/session/rollout_reconstruction.rs#L134)
 
-## What to preserve from GPT Mobile
+## What to preserve from Geverna
 
-[PR #270](https://github.com/Taewan-P/gpt_mobile/pull/270) explicitly described its context windows as heuristic. Its useful safeguards are independent of those windows: select only the relevant platform's response, use the effective assistant revision, strip application-generated error notes while retaining useful partial answers, exclude pure failed historical turns, preserve meaningful attachment-only messages, and validate the actual selected attachment payload.
+The historical context-window proposal (PR #270) explicitly described its context windows as heuristic. Its useful safeguards are independent of those windows: select only the relevant platform's response, use the effective assistant revision, strip application-generated error notes while retaining useful partial answers, exclude pure failed historical turns, preserve meaningful attachment-only messages, and validate the actual selected attachment payload.
 
 The existing Local Platform ADR requires keeping a warm conversation and rebuilding on divergence. Compaction introduces another legitimate rebuild boundary; it should not make every ordinary local turn replay its full history.
 
@@ -77,7 +77,7 @@ Anthropic also documents native compaction through its Messages API, using a pro
 
 ## Other selected improvements: evidence and validation targets
 
-- Background/local inference: `GPTMobileApp.onTrimMemory` unloads the runtime; `LocalEngineHolder.unloadEngine` cancels active inference before acquiring its generation lock. Investigate routine background/trim transitions and preserve active sessions appropriately. Existing foreground-service timeout and cancellation behavior must still terminate runs cleanly.
+- Background/local inference: `GevernaApp.onTrimMemory` unloads the runtime; `LocalEngineHolder.unloadEngine` cancels active inference before acquiring its generation lock. Investigate routine background/trim transitions and preserve active sessions appropriately. Existing foreground-service timeout and cancellation behavior must still terminate runs cleanly.
 - Streaming: active runs publish through Room at 250 ms, and the screen observes Room. `ChatMarkdown` reparses growing content and regenerates display-math identities. Measure these paths; separate visible updates from durable checkpoints and preserve text/tool chronology, late-layout bottom following, and user scroll position.
 - Network: providers flatten transport problems into error events and do not have a common bounded retry policy. Retry policy must distinguish reconnectable request failures from an interrupted generation or potentially executed side effect.
 - Visual testing: only `emulator-5554` is currently connected, with an actual maximum display mode of 60 Hz. It cannot establish 120 Hz smoothness. Use real frame timings and live visual review; the user decides final smoothness. Include fast bursts, long Markdown/code/math, tool transitions, parallel platforms, scrolling, and completion/error/cancellation.

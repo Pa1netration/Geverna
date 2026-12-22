@@ -6,8 +6,8 @@
     <string name="api_url">பநிஇ முகவரி</string>
     <string name="ollama_setting">ஓலாமா அமைப்புகள்</string>
     <string name="enter_api_address">பநிஇ முகவரியை உள்ளிடவும்</string>
-    <string name="app_name">Geverna AI</string>
-    <string name="gpt_mobile_introduction_logo">Geverna AI அறிமுகம் லோகோ</string>
+    <string name="app_name">Geverna</string>
+    <string name="geverna_introduction_logo">Geverna அறிமுகம் லோகோ</string>
     <string name="welcome_title">சிறந்த AI உதவியாளர்\n நீங்கள் பெறலாம்\n ச்மார்ட்போன்.</string>
     <string name="get_started">தொடங்கவும்</string>
     <string name="platform_select_description">நீங்கள் பயன்படுத்த விரும்பும் தளத்தைத் தேர்வுசெய்க. இதை நீங்கள் பின்னர் அமைப்புகளில் மாற்றலாம். ஆதரிக்கப்பட வேண்டிய கூடுதல் தளங்கள்.</string>

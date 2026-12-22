@@ -4,7 +4,7 @@ On-device LiteRT-LM inference is integrated as `ClientType.LITERT_LM`: a Local P
 
 ## Considered Options
 
-- **Separate local-chat subsystem** (like Google's AI Edge Gallery, which is model-centric): rejected because it would duplicate gpt_mobile's chat UI, history, and persistence for no benefit — the gallery is a model showcase, gpt_mobile is a chat app.
+- **Separate local-chat subsystem** (like Google's AI Edge Gallery, which is model-centric): rejected because it would duplicate geverna's chat UI, history, and persistence for no benefit — the gallery is a model showcase, geverna is a chat app.
 - **Embedded OpenAI-compatible HTTP shim reusing `ClientType.CUSTOM`**: rejected because it adds a loopback server, serialization overhead, and a fake network boundary purely to avoid writing one adapter.
 
 ## Consequences

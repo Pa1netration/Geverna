@@ -1,15 +1,1 @@
-This is an Material3 style chat app that supports answers from multiple LLMs at once.
-
-Supported Platforms
-- OpenAI GPT (GPT-4o, turbo, etc)
-- Anthropic Claude (3.5 Sonnet, 3 Opus, etc)
-- Google Gemini (1.5 Pro, Flash, etc)
-- Groq (Fast inference server for various models)
-- Ollama (Your own server)
-
-Local chat history
-Chat history is only saved locally. The app only sends to official API servers while chatting. NOT SHARED anywhere else.
-
-Custom API address and custom model name supported. Also, adjust system prompt, top p, temperature, and more!
-
-Note that some platforms may not be supported in some countries.
+Geverna is a multi-provider chat application for Android with local LiteRT-LM models, custom MCP plugins, configurable AI profiles, and local chat history. Select models and explicitly download local models when needed. Connect supported cloud providers or use on-device inference. Plugin access is opt-in; selected providers and tools may receive the information needed for a request.

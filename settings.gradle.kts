@@ -48,5 +48,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "GevernaAI"
+rootProject.name = "Geverna"
 include(":app")

@@ -38,7 +38,7 @@ def fetch(name, url, digest, *, cache=None, offline=False):
         print(f"Discarding invalid cached {name}", flush=True)
         target.unlink(missing_ok=True)
     cache.mkdir(parents=True, exist_ok=True)
-    request = urllib.request.Request(url, headers={"User-Agent": "gpt-mobile-npu-build"})
+    request = urllib.request.Request(url, headers={"User-Agent": "geverna-npu-build"})
     for attempt, delay in enumerate(RETRY_DELAYS, start=1):
         if delay:
             time.sleep(delay)
@@ -68,7 +68,7 @@ def fetch(name, url, digest, *, cache=None, offline=False):
 def prepare_litert_source(archive, cache, digest, *, offline=False):
     """Preserve repository inputs and filesystem identity across the two phases."""
     workspace = cache / f"LiteRT-{LITERT_REF}"
-    marker_name = ".gptmobile-verified-archive"
+    marker_name = ".geverna-verified-archive"
     marker = workspace / marker_name
 
     def valid_workspace(path):

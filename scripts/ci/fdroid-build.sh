@@ -20,7 +20,7 @@ test -s "$ndk/source.properties"
 work=$(mktemp -d)
 cleanup() {
     local status=$?
-    local native="$work/build/.gptmobile-build-$commit/native"
+    local native="$work/build/.geverna-build-$commit/native"
     local bazel="$native/bazel-7.7.0-linux-x86_64"
     local server workspace
     for server in "$native"/bazel-root/*/server/server.pid.txt; do

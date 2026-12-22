@@ -12,7 +12,7 @@ if [[ ! "$commit" =~ ^[a-f0-9]{40}$ ]] || [[ $(git -C "$repo" rev-parse HEAD) !=
 fi
 
 # Sibling of the app checkout; the F-Droid scanner sees the full app source.
-work="$(dirname -- "$repo")/.gptmobile-build-$commit"
+work="$(dirname -- "$repo")/.geverna-build-$commit"
 export ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk" ANDROID_NDK_HOME="$ndk"
 export NPU_CACHE_DIR="$work/native"
 export JAVA_HOME="$work/temurin-17.0.21.1+2"

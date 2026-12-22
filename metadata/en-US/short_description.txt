@@ -1,1 +1,1 @@
-Your all in one chat assistant - Chat with multiple LLMs at once!
+Multi-provider chat, local models and custom plugins.

@@ -10,7 +10,7 @@ The Gradle build checks that only the Tensor dispatch is staged and verifies its
 
 Debug and release APKs both require the Tensor dispatch. `local-debug-ndk-version.txt` only selects the installed NDK. A missing or invalid library fails the build. Prefer staging from source on Linux x86_64 with the pinned toolchain above.
 
-For local debugging on macOS, where the native build can produce a different digest, download and unpack the project's [debug APK from GitHub Actions](https://github.com/Taewan-P/gpt_mobile/actions/runs/49310810758/artifacts/16764601419). From the repository root, run the following once, then sync Gradle and run the app normally.
+For local debugging on macOS, where the native build can produce a different digest, download and unpack the project's debug APK from a trusted successful build of this repository. From the repository root, run the following once, then sync Gradle and run the app normally.
 
 ```sh
 mkdir -p third_party/npu/cache/debug-jni/arm64-v8a

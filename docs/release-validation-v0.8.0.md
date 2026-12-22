@@ -1,4 +1,4 @@
-# GPT Mobile 0.8.0 validation
+# Historical validation — 0.8.0 (pre-Geverna codebase)
 
 This file records fixture, emulator, and opt-in live-smoke evidence without credentials. It was finalized before the stacked PRs were submitted for review.
 

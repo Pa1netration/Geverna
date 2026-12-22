@@ -28,7 +28,7 @@ val debugJniRoot = npuRoot.resolve("cache/debug-jni")
 val useDebugDispatch = !hasStagedNpuLibraries && debugJniRoot.isDirectory
 
 extensions.configure<ApplicationExtension> {
-    namespace = "dev.chungjungsoo.gptmobile"
+    namespace = "com.geverna"
     compileSdk = 37
     buildToolsVersion = "37.0.0"
     ndkVersion = localDebugNdkVersion ?: "28.2.13676358"
@@ -37,8 +37,8 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.geverna.ai"
         minSdk = 31
         targetSdk = 37
-        versionCode = 39
-        versionName = "0.15.1"
+        versionCode = 40
+        versionName = "0.16.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

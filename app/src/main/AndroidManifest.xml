@@ -16,14 +16,14 @@
     </queries>
 
     <application
-        android:name=".presentation.GPTMobileApp"
+        android:name="com.geverna.presentation.GevernaApp"
         android:allowBackup="true"
-        android:backupAgent=".data.backup.SanitizedChatBackupAgent"
+        android:backupAgent="com.geverna.data.backup.SanitizedChatBackupAgent"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
         android:fullBackupContent="@xml/backup_rules"
         android:fullBackupOnly="true"
-        android:icon="@mipmap/ic_gpt_mobile"
+        android:icon="@mipmap/ic_geverna"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
@@ -52,10 +52,10 @@
         <!-- AppAuth merges RedirectUriReceiverActivity using appAuthRedirectScheme.
              Register a scheme distinct from the MCP callback (com.geverna.ai://oauth/mcp/). -->
         <activity
-            android:name=".presentation.ui.main.MainActivity"
+            android:name="com.geverna.presentation.ui.main.MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:theme="@style/Theme.GPTMobile.Starting">
+            android:theme="@style/Theme.Geverna.Starting">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -83,7 +83,7 @@
                 android:resource="@xml/file_paths" />
         </provider>
         <service
-            android:name=".presentation.service.AgentRunForegroundService"
+            android:name="com.geverna.presentation.service.AgentRunForegroundService"
             android:exported="false"
             android:foregroundServiceType="dataSync"
             android:stopWithTask="false" />

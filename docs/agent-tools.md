@@ -1,6 +1,6 @@
 # Agent tools
 
-GPT Mobile 0.8.0 upgrades each existing provider profile into an optional on-device agent profile. Existing profiles, models, system prompts, chats, attachments, revisions, and multi-provider selection continue to work. A migrated profile has no assigned tools, so it remains chat-only until you opt in.
+The agent architecture supports optional tool execution for provider profiles. This guide documents the original per-profile workflow; see the Plugin Hub and composer guides for newer global access and local fallback behavior. Existing profiles, models, system prompts, chats, attachments, revisions, and multi-provider selection continue to work. A migrated profile has no assigned tools, so it remains chat-only until you opt in.
 
 ## Set up a profile
 
@@ -12,7 +12,7 @@ GPT Mobile 0.8.0 upgrades each existing provider profile into an optional on-dev
 
 Only assigned tools are sent to the model. Assigned tools execute without a confirmation prompt and remain visible in the chat timeline. Newly discovered MCP tools stay disabled until you assign them.
 
-When several profiles are selected, GPT Mobile runs one independent agent for each profile. You can leave the chat while they run, follow progress from the foreground notification, or cancel all active profile runs. Cancellation keeps partial text and the tool trace. A process restart marks unfinished runs as interrupted and never replays their tools.
+When several profiles are selected, Geverna runs one independent agent for each profile. You can leave the chat while they run, follow progress from the foreground notification, or cancel all active profile runs. Cancellation keeps partial text and the tool trace. A process restart marks unfinished runs as interrupted and never replays their tools.
 
 Retrying creates a new run and may invoke tools again. Prior tool results are shown in traces and exports, but are not replayed into later model turns.
 
@@ -24,7 +24,7 @@ Retrying creates a new run and may invoke tools again. Prior tool results are sh
 
 Each profile run is limited to 15 minutes, eight model/tool rounds, 24 tool calls, and four concurrent tool calls. Individual calls time out after 60 seconds. Model-visible and persisted output is bounded to 64 KiB per tool call.
 
-Models or endpoints that reject native tool definitions fall back once to chat-only before any tool runs. GPT Mobile does not parse tool calls from prompt-generated JSON.
+Models or endpoints that reject native tool definitions fall back once to chat-only before any tool runs. Native provider tool calls use the structured protocol. The separate local fallback is documented in local-plugin-fallback.md.
 
 ## Privacy and credential security
 

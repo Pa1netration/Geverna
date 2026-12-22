@@ -1,6 +1,6 @@
 # Warm LiteRT-LM Conversation with divergence-triggered rebuild
 
-gpt_mobile's adapters are stateless — every turn re-sends the full chat history, which is what makes edit/retry/revisions/parallel columns work. LiteRT-LM's `Conversation` is the opposite: the engine holds the KV cache and re-reading history (prefill) costs seconds-to-tens-of-seconds on a phone. We resolve the mismatch by keeping the `Conversation` alive per (chat, platform profile) and sending only the new message on the happy path, while tracking which persisted messages the conversation has consumed; if the incoming context does not exactly extend that prefix (edit, retry, revision switch, mid-stream cancellation, app restart, model change), the conversation is closed and rebuilt from history via `initialMessages`.
+geverna's adapters are stateless — every turn re-sends the full chat history, which is what makes edit/retry/revisions/parallel columns work. LiteRT-LM's `Conversation` is the opposite: the engine holds the KV cache and re-reading history (prefill) costs seconds-to-tens-of-seconds on a phone. We resolve the mismatch by keeping the `Conversation` alive per (chat, platform profile) and sending only the new message on the happy path, while tracking which persisted messages the conversation has consumed; if the incoming context does not exactly extend that prefix (edit, retry, revision switch, mid-stream cancellation, app restart, model change), the conversation is closed and rebuilt from history via `initialMessages`.
 
 ## Considered Options
 

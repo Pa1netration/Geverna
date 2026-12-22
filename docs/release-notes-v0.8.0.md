@@ -1,6 +1,6 @@
-# GPT Mobile 0.8.0
+# Historical release notes — 0.8.0 (pre-Geverna codebase)
 
-GPT Mobile profiles can now act as opt-in on-device agents while preserving the existing chat and multi-provider comparison experience.
+Provider profiles could then act as opt-in on-device agents while preserving the existing chat and multi-provider comparison experience.
 
 ## Added
 
