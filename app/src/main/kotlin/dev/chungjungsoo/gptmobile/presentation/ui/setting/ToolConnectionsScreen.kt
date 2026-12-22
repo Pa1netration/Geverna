@@ -402,6 +402,7 @@ fun ToolConnectionEditorScreen(
             ToolConnectionSetupStep.AUTHENTICATION -> detailsValid && credentialValid
         }
     val actionLabel = when {
+        setupFlow.isSaveStep && isMcp && authType == ToolConnectionAuthType.OAUTH -> "Save OAuth plugin"
         setupFlow.isSaveStep -> stringResource(R.string.save)
         else -> stringResource(R.string.next)
     }
@@ -496,9 +497,9 @@ fun ToolConnectionEditorScreen(
                 }
                 if (path == ToolConnectionSetupPath.MCP_SERVER) {
                     if (name.isBlank()) name = "MCP Server"
-                    if (alias.isBlank()) alias = "mcp_server"
+                    if (alias.isBlank()) alias = "mcp_" + java.util.UUID.randomUUID().toString().replace("-", "").take(12)
                     if (previousPath != path) {
-                        authType = connection?.authType ?: ToolConnectionAuthType.NONE
+                        authType = connection?.authType ?: ToolConnectionAuthType.OAUTH
                     }
                 }
             },
@@ -1136,16 +1137,27 @@ private fun AuthenticationStep(
                 )
             }
             if (authType == ToolConnectionAuthType.OAUTH) {
-                OutlinedTextField(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp),
-                    value = oauthClientId,
-                    onValueChange = onOAuthClientIdChange,
-                    label = { Text(stringResource(R.string.preregistered_client_id_optional)) },
-                    supportingText = { Text(stringResource(R.string.dynamic_client_registration_hint)) },
-                    singleLine = true
+                var advanced by remember(connection?.connectionUid) { mutableStateOf(false) }
+                Text(
+                    text = "Automatic OAuth: no client ID or secret is needed when the server supports dynamic registration. Save, then tap Connect in Plugin Hub to authorize in your browser.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 12.dp)
                 )
+                TextButton(onClick = { advanced = !advanced }) {
+                    Text(if (advanced) "Hide advanced settings" else "Advanced settings (optional)")
+                }
+                if (advanced) {
+                    OutlinedTextField(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp),
+                        value = oauthClientId,
+                        onValueChange = onOAuthClientIdChange,
+                        label = { Text(stringResource(R.string.preregistered_client_id_optional)) },
+                        supportingText = { Text(stringResource(R.string.dynamic_client_registration_hint)) },
+                        singleLine = true
+                    )
+                }
                 if (connection?.secretRef != null) {
                     LabeledCheckbox(
                         checked = clearCredential,

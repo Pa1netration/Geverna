@@ -87,7 +87,10 @@ class McpOAuthClient internal constructor(
     suspend fun discover(resourceUrl: String, allowCleartext: Boolean): McpOAuthDiscovery {
         val resourceUri = resourceUrl.validatedUrl(allowCleartext, "MCP resource")
         val challenge = discovering("OAuth challenge") {
-            httpClient.get(resourceUrl) { accept(ContentType.Application.Json) }
+            httpClient.get(resourceUrl) {
+                accept(ContentType.Application.Json)
+                accept(ContentType.Text.EventStream)
+            }
         }
         val advertisedMetadata = if (challenge.status == HttpStatusCode.Unauthorized) {
             challenge.headers[HttpHeaders.WWWAuthenticate]?.resourceMetadataUrl()
@@ -144,6 +147,7 @@ class McpOAuthClient internal constructor(
             it.validatedUrl(allowCleartext, "OAuth registration endpoint")
         }
         val scopes = resourceMetadata.stringList("scopes_supported")
+            .ifEmpty { authorizationMetadata.stringList("scopes_supported") }
         if (scopes.size > MAX_SCOPES || scopes.any { it.length > MAX_SCOPE_ITEM_LENGTH || it.any(Char::isISOControl) }) {
             throw McpOAuthException("OAuth protected-resource scopes are invalid.")
         }
