@@ -5,7 +5,7 @@
 
 Multi-provider chat, on-device models and custom plugins for Android.
 
-**v0.16.2 · Aurora Redesign**
+**v0.16.3 · Plugin Ecosystem**
 </div>
 
 ## Features

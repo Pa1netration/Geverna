@@ -32,7 +32,8 @@ class ToolConnectionsViewModel @Inject constructor(
     toolConnectionDao: ToolConnectionDao,
     secretVault: SecretVault,
     private val oauthCoordinator: McpOAuthCoordinator,
-    private val mcpClientManager: McpClientManager
+    private val mcpClientManager: McpClientManager,
+    private val agentToolResolver: com.geverna.data.agent.tool.AgentToolResolver? = null
 ) : ViewModel() {
     private val toolConnectionRepository = ToolConnectionRepository(toolConnectionDao, secretVault)
 
@@ -76,6 +77,31 @@ class ToolConnectionsViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    internal fun diagnosePlugin(connection: ToolConnection, onResult: (String) -> Unit) {
+        viewModelScope.launch {
+            try {
+                val tools = kotlinx.coroutines.withTimeout(30000L) { requireNotNull(agentToolResolver).discoverMcpTools(connection) }
+                onResult("Connection successful: ${tools.size} tools discovered.")
+            } catch (error: kotlinx.coroutines.TimeoutCancellationException) {
+                onResult("Connection timed out.")
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                onResult("Connection failed. Check endpoint, network and authentication.")
+            }
+        }
+    }
+
+    internal fun installManifest(manifest: PluginManifest, onSuccess: () -> Unit) {
+        if (_uiState.value.isSaving || _uiState.value.isLoading) return
+        if (_uiState.value.connections.any { it.alias == manifest.id || it.endpointUrl?.trimEnd('/') == manifest.endpoint.trimEnd('/') }) {
+            _uiState.update { it.copy(errorMessage = "Plugin alias or endpoint already installed.") }
+            return
+        }
+        saveConnection(null, providers.first { it.type == ToolConnectionType.MCP }, manifest.name,
+            manifest.id, manifest.endpoint, manifest.auth, "", "", false, false, onSuccess)
     }
 
     fun saveConnection(

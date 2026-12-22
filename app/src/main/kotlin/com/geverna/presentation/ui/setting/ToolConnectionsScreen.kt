@@ -108,6 +108,8 @@ fun ToolConnectionsScreen(
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
+    var showStore by remember { mutableStateOf(false) }
+    if (showStore) PluginStoreDialog(viewModel, { showStore = false }, onAddConnectionClick)
     var favoritesOnly by remember { mutableStateOf(false) }
     var deletingConnection by remember { mutableStateOf<ToolConnection?>(null) }
     var pendingOAuthConnection by remember { mutableStateOf<ToolConnection?>(null) }
@@ -149,7 +151,8 @@ fun ToolConnectionsScreen(
                 scrollBehavior = scrollBehavior,
                 onNavigationClick = onNavigationClick,
                 onAddClick = onAddConnectionClick,
-                showAddAction = uiState.connections.isNotEmpty()
+                showAddAction = uiState.connections.isNotEmpty(),
+                onStoreClick = { showStore = true }
             )
         }
     ) { innerPadding ->
@@ -654,7 +657,8 @@ private fun ToolConnectionsTopBar(
     scrollBehavior: TopAppBarScrollBehavior,
     onNavigationClick: () -> Unit,
     onAddClick: () -> Unit,
-    showAddAction: Boolean
+    showAddAction: Boolean,
+    onStoreClick: () -> Unit
 ) {
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
@@ -678,6 +682,7 @@ private fun ToolConnectionsTopBar(
             }
         },
         actions = {
+            TextButton(onClick = onStoreClick) { Text("Store") }
             if (showAddAction) {
                 IconButton(onClick = onAddClick) {
                     Icon(imageVector = Icons.Filled.Add, contentDescription = stringResource(R.string.add_tool_connection))

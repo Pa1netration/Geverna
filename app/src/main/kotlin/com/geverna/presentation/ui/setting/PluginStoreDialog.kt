@@ -1,0 +1,73 @@
+package com.geverna.presentation.ui.setting
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.geverna.data.database.entity.ToolConnectionType
+
+@Composable
+internal fun PluginStoreDialog(viewModel: ToolConnectionsViewModel, onDismiss: () -> Unit, onCustom: () -> Unit) {
+    val context = LocalContext.current
+    val state by viewModel.uiState.collectAsState()
+    var query by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("All") }
+    var pending by remember { mutableStateOf<PluginManifest?>(null) }
+    var export by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf("") }
+    var diagnosing by remember { mutableStateOf(false) }
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            val bytes = context.contentResolver.openInputStream(uri)?.use { stream ->
+                val buffer = ByteArray(32769); var count = 0
+                while (count < buffer.size) { val n = stream.read(buffer, count, buffer.size-count); if (n <= 0) break; count += n }
+                require(count <= 32768) { "Manifest too large" }; buffer.copyOf(count)
+            } ?: error("Cannot read file")
+            PluginManifest.decode(bytes.decodeToString())
+        }.onSuccess { pending = it; message = "" }.onFailure { message = "Invalid or unsupported manifest" }
+    }
+    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) runCatching { context.contentResolver.openOutputStream(uri)?.use { it.write(requireNotNull(export).encodeToByteArray()) } ?: error("Cannot write file") }
+            .onSuccess { message = "Manifest exported" }.onFailure { message = "Export failed" }
+        export = null
+    }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("Plugin Store") }, text = {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Discover. Connect. Extend.", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            OutlinedTextField(query, { query = it }, label = { Text("Search plugins") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("All", "Sports", "Developer").forEach { FilterChip(selected = category == it, onClick = { category = it }, label = { Text(it) }) } }
+            if (category != "Developer" && "Daash Garmin Sports".contains(query, true)) {
+                OutlinedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
+                    Text("Daash", style = MaterialTheme.typography.titleMedium); Text("Garmin MCP · OAuth · Sports")
+                    val installed = state.connections.any { it.alias == "daash" || it.endpointUrl?.trimEnd('/') == PluginManifest.daash.endpoint }
+                    Button(onClick = { pending = PluginManifest.daash }, enabled = !installed && !state.isSaving) { Text(if (installed) "Installed" else "Set up") }
+                } }
+            }
+            if (category != "Sports" && "Custom MCP Developer".contains(query, true)) TextButton(onClick = { onDismiss(); onCustom() }) { Text("Add custom MCP") }
+            HorizontalDivider()
+            TextButton(onClick = { importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Import plugin manifest") }
+            Text("Export installed plugins", style = MaterialTheme.typography.titleSmall)
+            state.connections.filter { it.type == ToolConnectionType.MCP }.forEach { connection ->
+                val manifest = runCatching { PluginManifest.from(connection) }.getOrNull()
+                Text("${connection.name} · AI Chat: " + if (com.geverna.data.agent.tool.GlobalPluginAccess.enabled(context, connection)) "Enabled" else "Disabled")
+                TextButton(enabled = !diagnosing, onClick = { diagnosing = true; message = "Testing connection..."; viewModel.diagnosePlugin(connection) { message = it; diagnosing = false } }) { Text("Test connection") }
+                if (manifest != null) TextButton(onClick = { export = manifest.encode(); exporter.launch("${manifest.id}.geverna.json") }) { Text("Export ${connection.name}") }
+            }
+            if (message.isNotEmpty()) Text(message)
+            state.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        }
+    }, confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } })
+    pending?.let { manifest ->
+        AlertDialog(onDismissRequest = { pending = null }, title = { Text("Install ${manifest.name}?") }, text = { Text("Endpoint: ${manifest.endpoint}\nAuthentication: ${manifest.auth}\nAI Chat access remains disabled until you enable it. Connect OAuth separately in Plugin Hub.") }, confirmButton = {
+            Button(enabled = !state.isSaving && !state.isLoading, onClick = {
+                viewModel.installManifest(manifest) { message = "Plugin installed. Configure authentication in Plugin Hub."; pending = null }
+            }) { Text("Install") }
+        }, dismissButton = { TextButton(onClick = { pending = null }) { Text("Cancel") } })
+    }
+}
