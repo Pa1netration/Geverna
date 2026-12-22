@@ -16,6 +16,8 @@ import io.modelcontextprotocol.kotlin.sdk.client.StreamableHttpError
 import io.modelcontextprotocol.kotlin.sdk.types.Tool
 import java.nio.charset.StandardCharsets
 import javax.inject.Inject
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 
@@ -32,7 +34,8 @@ class AgentToolResolver @Inject constructor(
     private val secretVault: SecretVault,
     private val networkClient: NetworkClient,
     private val mcpClientManager: McpClientManager,
-    private val mcpOAuthCoordinator: McpOAuthCoordinator
+    private val mcpOAuthCoordinator: McpOAuthCoordinator,
+    @ApplicationContext private val context: Context? = null
 ) {
     suspend fun discoverMcpTools(connection: ToolConnection): List<Tool> {
         val config = mcpConfig(connection)
@@ -87,6 +90,19 @@ class AgentToolResolver @Inject constructor(
                 } catch (_: Exception) {
                 }
             }
+        context?.let { appContext ->
+            toolConnectionRepository.listConnections()
+                .filter { GlobalPluginAccess.enabled(appContext, it) }
+                .forEach { connection ->
+                    try {
+                        resolved += resolveMcpTools(connection, emptyList(), allTools = true)
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        // An unavailable optional plugin must not prevent ordinary chat.
+                    }
+                }
+        }
         return resolved.distinctBy { it.modelToolName }
             .sortedBy { it.modelToolName }
     }
@@ -138,12 +154,13 @@ class AgentToolResolver @Inject constructor(
 
     private suspend fun resolveMcpTools(
         connection: ToolConnection,
-        bindings: List<AgentToolBindingWithConnection>
+        bindings: List<AgentToolBindingWithConnection>,
+        allTools: Boolean = false
     ): List<ResolvedAgentTool> {
         val selectedNames = bindings.map { it.binding.toolName }.toSet()
         val remoteTools = discoverMcpTools(connection)
         return remoteTools
-            .filter { it.name in selectedNames }
+            .filter { allTools || it.name in selectedNames }
             .map { remoteTool ->
                 val tool = McpAgentTool(
                     definition = mcpToolDefinition(connection.alias, remoteTool),

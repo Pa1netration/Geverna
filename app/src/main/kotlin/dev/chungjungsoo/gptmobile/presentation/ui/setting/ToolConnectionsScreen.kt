@@ -807,6 +807,7 @@ private fun ToolConnectionItem(
                 }
         }
         if (connection.type == ToolConnectionType.MCP) {
+            GlobalChatPluginConsent(connection)
             Text("Independent MCP · Confirm each remote action", modifier = Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall)
             DirectPluginPanel(connection, actionsEnabled && (connection.authType == ToolConnectionAuthType.NONE || connection.secretRef != null))
             TextButton(enabled = actionsEnabled, onClick = onEditClick, modifier = Modifier.padding(start = 16.dp)) { Text("Connection details / credentials") }
@@ -1285,5 +1286,33 @@ private fun PluginHubHeader(count: Int, query: String, onQuery: (String) -> Unit
         }
         OutlinedTextField(value = query, onValueChange = onQuery, singleLine = true, label = { Text("Search plugins") }, modifier = Modifier.fillMaxWidth())
         TextButton(onClick = onRefresh) { Text("Refresh connections") }
+    }
+}
+
+
+@Composable
+private fun GlobalChatPluginConsent(connection: ToolConnection) {
+    val context = LocalContext.current
+    val eligible = dev.chungjungsoo.gptmobile.data.agent.tool.GlobalPluginAccess.eligible(connection)
+    var enabled by remember(connection) { mutableStateOf(dev.chungjungsoo.gptmobile.data.agent.tool.GlobalPluginAccess.enabled(context, connection)) }
+    var confirm by remember(connection) { mutableStateOf(false) }
+    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(checked = enabled, enabled = eligible, onCheckedChange = { checked ->
+            if (checked) confirm = true else {
+                dev.chungjungsoo.gptmobile.data.agent.tool.GlobalPluginAccess.setEnabled(context, connection, false)
+                enabled = false
+            }
+        })
+        Text("Enable in AI Chat", style = MaterialTheme.typography.bodyMedium)
+    }
+    if (confirm) {
+        AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Allow plugin in AI Chat?") },
+            text = { Text("All available tools from ${connection.name} may be called by your selected AI model in any chat. Tool results may be sent to your AI provider and saved in chat history. Tools may perform remote actions without individual confirmation. Enable only if you trust this service. You can disable this access here.") },
+            confirmButton = { TextButton(onClick = {
+                dev.chungjungsoo.gptmobile.data.agent.tool.GlobalPluginAccess.setEnabled(context, connection, true)
+                enabled = true
+                confirm = false
+            }) { Text("Allow") } },
+            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } })
     }
 }
