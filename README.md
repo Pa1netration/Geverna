@@ -1,8 +1,8 @@
 <div align="center">
 
-<img width="200" height="200" style="display: block;" src="./images/logo.png">
+<img width="200" height="200" style="display: block;" src="./images/geverna-logo.svg">
 
-# GPT Mobile
+# Geverna AI
 
 ## Multi-provider AI chat and optional on-device agents for Android.
 
@@ -19,7 +19,9 @@
 </div>
 
 
-## Screenshots
+Geverna AI is a rebranded fork of [GPT Mobile](https://github.com/Taewan-P/gpt_mobile). Original authorship and license notices are retained.
+
+## Upstream screenshots (before redesign)
 
 <div align="center">
 

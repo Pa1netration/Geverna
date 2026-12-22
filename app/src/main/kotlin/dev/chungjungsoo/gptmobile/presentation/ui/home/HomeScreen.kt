@@ -249,7 +249,7 @@ fun HomeScreen(
                                         }
                                     }
                                 ),
-                            headlineContent = { Text(text = chatRoom.title) },
+                            headlineContent = { Text(text = chatRoom.title, style = MaterialTheme.typography.titleMedium) },
                             leadingContent = {
                                 if (chatListState.isSelectionMode) {
                                     Checkbox(
@@ -362,9 +362,9 @@ fun HomeTopAppBar(
                 else -> {
                     Text(
                         modifier = Modifier.padding(4.dp),
-                        text = stringResource(R.string.chats),
+                        text = stringResource(R.string.app_name),
                         maxLines = 1,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = scrollBehavior.state.overlappedFraction),
+                        color = MaterialTheme.colorScheme.onSurface,
                         overflow = TextOverflow.Ellipsis
                     )
                 }

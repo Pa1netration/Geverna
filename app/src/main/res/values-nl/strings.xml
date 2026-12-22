@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">GPTMobile</string>
-    <string name="gpt_mobile_introduction_logo">GPT Mobile Introductie Logo</string>
+    <string name="app_name">Geverna AI</string>
+    <string name="gpt_mobile_introduction_logo">Geverna AI Introductie Logo</string>
     <string name="welcome_title">De beste AI-assistent\nvoor je smartphone.</string>
     <string name="welcome_description">Gebruik het model dat het beste\nbij je past. Vraag wat je maar wilt!</string>
     <string name="get_started">Aan de slag</string>

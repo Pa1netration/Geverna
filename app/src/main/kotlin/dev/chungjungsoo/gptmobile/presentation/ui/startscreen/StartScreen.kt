@@ -23,7 +23,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.chungjungsoo.gptmobile.R
 import dev.chungjungsoo.gptmobile.presentation.common.PrimaryLongButton
-import dev.chungjungsoo.gptmobile.presentation.icons.GptMobileStartScreen
+import androidx.compose.ui.res.painterResource
 
 @Composable
 fun StartScreen(onStartClick: () -> Unit) {
@@ -51,12 +51,12 @@ fun StartScreen(onStartClick: () -> Unit) {
 @Composable
 fun StartScreenLogo(modifier: Modifier = Modifier) {
     Image(
-        imageVector = GptMobileStartScreen,
+        painter = painterResource(R.drawable.ic_gpt_mobile_no_padding),
         contentDescription = stringResource(R.string.gpt_mobile_introduction_logo),
         contentScale = ContentScale.FillHeight,
         modifier = modifier
             .padding(top = 50.dp)
-            .height(400.dp)
+            .height(160.dp)
     )
 }
 

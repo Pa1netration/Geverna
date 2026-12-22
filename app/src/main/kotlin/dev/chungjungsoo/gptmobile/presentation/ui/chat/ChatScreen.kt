@@ -10,6 +10,10 @@ import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -310,6 +314,32 @@ fun ChatScreen(
                         item(key = "chat-bottom-anchor") {
                             Spacer(Modifier.size(1.dp))
                         }
+                    }
+                }
+
+                if (groupedMessages.userMessages.isEmpty()) {
+                    Column(
+                        modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.ic_gpt_mobile_no_padding),
+                            contentDescription = null,
+                            modifier = Modifier.size(76.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.geverna_chat_welcome),
+                            style = MaterialTheme.typography.headlineMedium,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 20.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.geverna_chat_subtitle),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
                     }
                 }
 
@@ -865,8 +895,9 @@ fun ChatInputBox(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shadowElevation = 2.dp
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 0.dp
     ) {
         Column {
             thinkingEffortState?.let { state ->
@@ -907,7 +938,7 @@ fun ChatInputBox(
                         .padding(start = 8.dp),
                     placeholder = {
                         Text(
-                            modifier = Modifier.alpha(0.38f),
+                            modifier = Modifier.alpha(0.75f),
                             text = if (chatEnabled) {
                                 stringResource(R.string.ask_a_question)
                             } else {
