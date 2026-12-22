@@ -6,7 +6,7 @@
 
 ## Multi-provider AI chat and optional on-device agents for Android.
 
-<p>Independent Android application · Geverna AI v0.10.2</p>
+<p>Independent Android application · Geverna AI v0.10.3</p>
 
 
 </div>
@@ -98,3 +98,7 @@ See [LICENSE](./LICENSE) for details.
 ## Custom plugins (Phase 1)
 
 See [direct plugin execution and build instructions](docs/custom-plugins.md).
+
+## Permanent signing
+
+Main branch debug builds are re-signed using GitHub Actions secrets GEVERNA_KEYSTORE_BASE64, GEVERNA_STORE_PASSWORD and GEVERNA_KEY_PASSWORD, with alias geverna. Download geverna-signed-apk. Pull requests do not use the permanent key. Keep the keystore backed up privately. This is a signed debug build, not a production release.
