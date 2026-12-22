@@ -6,7 +6,7 @@ output=$(realpath -m "${1:?Provide an output APK path}")
 source_dir=$(git rev-parse --show-toplevel)
 commit=$(git -C "$source_dir" rev-parse HEAD)
 test "$commit" = "${GITHUB_SHA:-$commit}"
-app=dev.chungjungsoo.gptmobile
+app=com.geverna.ai
 sdk=${ANDROID_HOME:?Set ANDROID_HOME}
 # The runner image sets ANDROID_NDK to a preinstalled NDK path. The F-Droid
 # workflow overrides it with the pinned revision; a path must not select the NDK.

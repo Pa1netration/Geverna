@@ -130,7 +130,7 @@ fun mcpOAuthConnectionUid(callbackUri: String): String? = runCatching { URI(call
 
 fun isMcpOAuthCallbackUri(callbackUri: String?): Boolean = callbackUri?.let(::mcpOAuthConnectionUid) != null
 
-const val MCP_OAUTH_SCHEME = "dev.chungjungsoo.gptmobile"
+const val MCP_OAUTH_SCHEME = "com.geverna.ai"
 const val MCP_OAUTH_HOST = "oauth"
 
 private val MCP_CONNECTION_UID_PATTERN = Regex("[A-Za-z0-9_-]{1,96}")

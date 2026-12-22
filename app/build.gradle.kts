@@ -34,11 +34,11 @@ extensions.configure<ApplicationExtension> {
     ndkVersion = localDebugNdkVersion ?: "28.2.13676358"
 
     defaultConfig {
-        applicationId = "dev.chungjungsoo.gptmobile"
+        applicationId = "com.geverna.ai"
         minSdk = 31
         targetSdk = 37
-        versionCode = 27
-        versionName = "0.10.1"
+        versionCode = 28
+        versionName = "0.10.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

@@ -227,8 +227,8 @@ class AgentRunForegroundService : Service() {
     companion object {
         private const val CHANNEL_ID = "agent_runs"
         private const val NOTIFICATION_ID = 8001
-        private const val ACTION_CANCEL_ALL = "dev.chungjungsoo.gptmobile.action.CANCEL_AGENT_RUNS"
-        private const val WAKE_LOCK_TAG = "dev.chungjungsoo.gptmobile:agent-run"
+        private const val ACTION_CANCEL_ALL = "com.geverna.ai.action.CANCEL_AGENT_RUNS"
+        private const val WAKE_LOCK_TAG = "com.geverna.ai:agent-run"
 
         fun start(context: Context) {
             ContextCompat.startForegroundService(

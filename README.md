@@ -6,14 +6,7 @@
 
 ## Multi-provider AI chat and optional on-device agents for Android.
 
-<p>
-  <a href="https://mailchi.mp/kotlinweekly/kotlin-weekly-431"><img alt="Kotlin Weekly" src="https://img.shields.io/badge/Kotlin%20Weekly-%23431-blue"/></a>
-  <img alt="Android" src="https://img.shields.io/badge/Platform-Android-green.svg"/>
-  <img alt="GitHub Actions Workflow Status" src="https://img.shields.io/github/actions/workflow/status/Taewan-P/gpt_mobile/release-build.yml">
-  <a href="https://hosted.weblate.org/engage/gptmobile/"><img src="https://hosted.weblate.org/widget/gptmobile/gptmobile/svg-badge.svg" alt="Translation status" /></a>
-  <a href="https://github.com/Taewan-P/gpt_mobile/releases/"><img alt="GitHub Releases Total Downloads" src="https://img.shields.io/github/downloads/Taewan-P/gpt_mobile/total?label=Downloads&logo=github"/></a>
-  <a href="https://github.com/Taewan-P/gpt_mobile/releases/latest/"><img alt="GitHub Releases (latest by date)" src="https://img.shields.io/github/v/release/Taewan-P/gpt_mobile?color=black&label=Stable&logo=github"/></a>
-</p>
+<p>Independent Android application · Geverna AI v0.10.2</p>
 
 
 </div>
@@ -21,13 +14,17 @@
 
 Geverna AI is a rebranded fork of [GPT Mobile](https://github.com/Taewan-P/gpt_mobile). Original authorship and license notices are retained.
 
-## Upstream screenshots (before redesign)
+## Upstream screenshots (historical reference)
 
 <div align="center">
 
 <img style="display: block;" src="./images/screenshots.webp">
 
 </div>
+
+## Installation identity
+
+Application ID: `com.geverna.ai`. Installs separately from GPT Mobile. Data and credentials are separate. MCP OAuth callback uses `com.geverna.ai://oauth/mcp/`. OAuth servers must accept the new redirect URI. Debug updates require the same signing key.
 
 ## Features
 

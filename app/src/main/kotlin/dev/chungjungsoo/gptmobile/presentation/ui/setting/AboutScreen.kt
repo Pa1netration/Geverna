@@ -48,10 +48,6 @@ fun AboutScreen(
     val clipboardManager = LocalClipboard.current
     val uriHandler = LocalUriHandler.current
     val githubLink = stringResource(R.string.github_link)
-    val fdroidLink = stringResource(R.string.f_droid_link)
-    val googlePlayLink = stringResource(R.string.play_store_link)
-    val bugReportLink = stringResource(R.string.bug_report_link)
-    val feedbackLink = stringResource(R.string.feedback_link)
     val scope = rememberCoroutineScope()
 
     Scaffold(
@@ -101,69 +97,15 @@ fun AboutScreen(
                     }
                 )
             }
-            SettingsSection(title = stringResource(R.string.project_links)) {
+            SettingsSection(title = stringResource(R.string.geverna_upstream_section)) {
                 SettingItem(
-                    title = stringResource(R.string.github),
+                    title = stringResource(R.string.geverna_upstream_title),
+                    description = stringResource(R.string.geverna_upstream_description),
                     onItemClick = { uriHandler.openUri(githubLink) },
                     showTrailingIcon = true,
                     showLeadingIcon = true,
                     leadingIcon = {
-                        Icon(
-                            ImageVector.vectorResource(id = R.drawable.ic_github),
-                            contentDescription = null
-                        )
-                    }
-                )
-                SettingItem(
-                    title = stringResource(R.string.f_droid),
-                    onItemClick = { uriHandler.openUri(fdroidLink) },
-                    showTrailingIcon = true,
-                    showLeadingIcon = true,
-                    leadingIcon = {
-                        Icon(
-                            ImageVector.vectorResource(id = R.drawable.ic_f_droid),
-                            contentDescription = null
-                        )
-                    }
-                )
-                SettingItem(
-                    title = stringResource(R.string.play_store),
-                    onItemClick = { uriHandler.openUri(googlePlayLink) },
-                    showTrailingIcon = true,
-                    showLeadingIcon = true,
-                    leadingIcon = {
-                        Icon(
-                            ImageVector.vectorResource(id = R.drawable.ic_play_store),
-                            contentDescription = null
-                        )
-                    }
-                )
-            }
-            SettingsSection(title = stringResource(R.string.support)) {
-                SettingItem(
-                    title = stringResource(R.string.bug_report),
-                    description = stringResource(R.string.bug_report_description),
-                    onItemClick = { uriHandler.openUri(bugReportLink) },
-                    showTrailingIcon = true,
-                    showLeadingIcon = true,
-                    leadingIcon = {
-                        Icon(
-                            ImageVector.vectorResource(id = R.drawable.ic_bug_report),
-                            contentDescription = null
-                        )
-                    }
-                )
-                SettingItem(
-                    title = stringResource(R.string.feedback),
-                    description = stringResource(R.string.feedback_description),
-                    onItemClick = { uriHandler.openUri(feedbackLink) },
-                    showTrailingIcon = true,
-                    showLeadingIcon = true,
-                    leadingIcon = {
-                        Icon(
-                            ImageVector.vectorResource(id = R.drawable.ic_feedback),
-                            contentDescription = null
-                        )
+                        Icon(ImageVector.vectorResource(id = R.drawable.ic_github), contentDescription = null)
                     }
                 )
             }

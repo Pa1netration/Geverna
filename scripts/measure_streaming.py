@@ -44,11 +44,11 @@ def main() -> None:
         parser.error("--delay must be positive")
 
     adb = ("adb", "-s", args.device)
-    subprocess.run((*adb, "shell", "dumpsys", "gfxinfo", "dev.chungjungsoo.gptmobile", "reset"), check=True, stdout=subprocess.DEVNULL)
+    subprocess.run((*adb, "shell", "dumpsys", "gfxinfo", "com.geverna.ai", "reset"), check=True, stdout=subprocess.DEVNULL)
     subprocess.run((*adb, "shell", "input", "tap", "954", "2232"), check=True)
     time.sleep(args.delay)
     captured = subprocess.check_output(
-        (*adb, "shell", "dumpsys", "gfxinfo", "dev.chungjungsoo.gptmobile", "framestats"),
+        (*adb, "shell", "dumpsys", "gfxinfo", "com.geverna.ai", "framestats"),
         text=True,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
