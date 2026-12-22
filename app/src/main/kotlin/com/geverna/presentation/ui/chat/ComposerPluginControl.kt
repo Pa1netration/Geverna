@@ -28,7 +28,7 @@ internal fun ComposerPluginControl(selection: String?, enabled: Boolean, load: s
         }) { Text("Plugins: " + when (selection) { null -> "Auto"; "" -> "Off"; else -> plugins.firstOrNull { it.first == selection }?.second ?: "Manual" }) }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(text = { Text("Automatic") }, onClick = { select(null); expanded = false })
-            DropdownMenuItem(text = { Text("Disabled · remote tools off") }, onClick = { select(""); expanded = false })
+            DropdownMenuItem(text = { Text("Disabled · all tools off") }, onClick = { select(""); expanded = false })
             if (loading || failed || plugins.isEmpty()) DropdownMenuItem(enabled = false, text = { Text(if (loading) "Loading…" else if (failed) "Unable to load plugins" else "Enable a plugin in Plugin Hub first") }, onClick = {})
             if (!loading) plugins.forEach { (uid, name) -> DropdownMenuItem(text = { Text(name) }, onClick = { select(uid); expanded = false }) }
         }

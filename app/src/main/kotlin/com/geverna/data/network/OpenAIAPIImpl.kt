@@ -113,7 +113,7 @@ class OpenAIAPIImpl @Inject constructor(
             setBody(
                 if (config.mistralChatCompletions) mistralChatCompletionPayload(encodedRequest) else encodedRequest
             )
-            accept(ContentType.Text.EventStream)
+            accept(if (request.stream) ContentType.Text.EventStream else ContentType.Application.Json)
             config.token?.let { bearerAuth(it) }
         }.execute { response ->
             if (!response.status.isSuccess()) {
@@ -134,15 +134,27 @@ class OpenAIAPIImpl @Inject constructor(
                 return@execute
             }
 
-            // Success - read SSE stream
+            val responseType = response.headers[HttpHeaders.ContentType].orEmpty()
+            if (!request.stream || responseType.contains("application/json", ignoreCase = true)) {
+                val body = response.body<String>()
+                val payload = if (config.mistralChatCompletions) normalizeMistralChatCompletionChunk(body) else body
+                val chunk = NetworkClient.openAIJson.decodeFromString<ChatCompletionChunk>(payload)
+                if (chunk.error == null && chunk.choices.isNullOrEmpty()) {
+                    emit(ChatCompletionChunk(error = ErrorDetail("Provider returned no completion choices.", "protocol_error")))
+                } else emit(chunk)
+                return@execute
+            }
+            // Success - read SSE stream. A closed stream without a terminal event is not a successful reply.
             val channel = response.bodyAsChannel()
+            var terminal = false
+            var receivedChoice = false
+            var receivedError = false
             while (!channel.isClosedForRead) {
                 val line = channel.readLine() ?: break
 
-                if (line.startsWith("data: ")) {
-                    val data = line.removePrefix("data: ").trim()
-                    // OpenAI sends "[DONE]" as final message
-                    if (data == "[DONE]") break
+                if (line.startsWith("data:")) {
+                    val data = line.removePrefix("data:").trim()
+                    if (data == "[DONE]") { terminal = true; break }
 
                     val payload = if (config.mistralChatCompletions) {
                         normalizeMistralChatCompletionChunk(data)
@@ -155,8 +167,17 @@ class OpenAIAPIImpl @Inject constructor(
                         // Skip malformed chunks.
                         continue
                     }
+                    if (chunk.choices.orEmpty().any { it.finishReason != null }) terminal = true
+                    if (!chunk.choices.isNullOrEmpty()) receivedChoice = true
+                    if (chunk.error != null) receivedError = true
                     emit(chunk)
                 }
+            }
+            if (!receivedError && (!terminal || !receivedChoice)) {
+                emit(ChatCompletionChunk(error = ErrorDetail(
+                    "Provider closed the response before a complete answer. Check your connection or turn Streaming off and retry manually.",
+                    "incomplete_stream"
+                )))
             }
         }
     }.catch { e ->
@@ -168,7 +189,9 @@ class OpenAIAPIImpl @Inject constructor(
             is HttpRequestTimeoutException -> "Request timed out."
             is java.net.SocketTimeoutException -> "Response timed out while waiting for the next chunk."
             is javax.net.ssl.SSLException -> "Network error: SSL/TLS connection failed."
-            else -> e.message ?: "Unknown network error"
+            else -> if (e.message.orEmpty().contains("prematurely closed", ignoreCase = true))
+                "Provider closed the HTTP connection before a complete response. Check the connection or disable Streaming and retry manually."
+            else e.message ?: "Unknown network error"
         }
         emit(
             ChatCompletionChunk(

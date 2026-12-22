@@ -13,6 +13,8 @@ object OutputTokenBudget {
     const val ANTHROPIC_THINKING_OUTPUT_TOKENS = 16_000
     const val ANTHROPIC_DEFAULT_OUTPUT_TOKENS = 4_096
     const val GROQ_REASONING_OUTPUT_TOKENS = 8_192
+    const val GROQ_GPT_OSS_OUTPUT_TOKENS = 1_536
+    const val GROQ_GPT_OSS_REQUEST_BUDGET = 7_000
     const val LOCAL_OUTPUT_RESERVE = 256
 
     fun hostedOutputCap(platform: PlatformV2): Int? = platform.maxTokens?.takeIf { it > 0 }
@@ -96,7 +98,9 @@ fun resolvedOutputTokenCap(platform: PlatformV2, hasTools: Boolean = false): Int
             }
         }
 
-        ClientType.GROQ -> if (platform.reasoning) {
+        ClientType.GROQ -> if (isGroqGptOss(platform)) {
+            minOf(OutputTokenBudget.hostedOutputCap(platform) ?: OutputTokenBudget.GROQ_GPT_OSS_OUTPUT_TOKENS, OutputTokenBudget.GROQ_GPT_OSS_OUTPUT_TOKENS)
+        } else if (platform.reasoning) {
             OutputTokenBudget.GROQ_REASONING_OUTPUT_TOKENS
         } else {
             OutputTokenBudget.hostedOutputCap(platform)
@@ -110,3 +114,6 @@ fun outputReserveTokens(platform: PlatformV2, hasTools: Boolean = false): Int {
     if (platform.compatibleType == ClientType.LITERT_LM) return OutputTokenBudget.LOCAL_OUTPUT_RESERVE
     return resolvedOutputTokenCap(platform, hasTools) ?: OutputTokenBudget.DEFAULT_HOSTED_OUTPUT_TOKENS
 }
+
+internal fun isGroqGptOss(platform: PlatformV2): Boolean =
+    platform.compatibleType == ClientType.GROQ && platform.model.contains("gpt-oss", ignoreCase = true)

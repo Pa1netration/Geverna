@@ -47,11 +47,19 @@ fun LicenseScreen(
     val libraries = produceLibraries(R.raw.aboutlibraries)
     val context = LocalContext.current
     var showProjectLicense by remember { mutableStateOf(false) }
+    var showSourceNotice by remember { mutableStateOf(false) }
+    if (showSourceNotice) {
+        val notice = remember(context) { context.resources.openRawResource(R.raw.geverna_source_notice).bufferedReader().use { it.readText() } }
+        AlertDialog(
+            onDismissRequest = { showSourceNotice = false },
+            title = { Text("Source license notice") },
+            text = { Text(notice, modifier = Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = { TextButton(onClick = { showSourceNotice = false }) { Text(stringResource(android.R.string.ok)) } }
+        )
+    }
     if (showProjectLicense) {
         val legalText = remember(context) {
-            listOf(R.raw.geverna_source_notice, R.raw.geverna_gpl).joinToString("\n\n") { resource ->
-                context.resources.openRawResource(resource).bufferedReader().use { it.readText() }
-            }
+            context.resources.openRawResource(R.raw.geverna_gpl).bufferedReader().use { it.readText() }
         }
         AlertDialog(
             onDismissRequest = { showProjectLicense = false },
@@ -86,6 +94,7 @@ fun LicenseScreen(
                     TextButton(onClick = { showProjectLicense = true }) {
                         Text(stringResource(R.string.geverna_project_license))
                     }
+                    TextButton(onClick = { showSourceNotice = true }) { Text("Source license notice") }
                     LibrariesContainer(
                         libraries.value,
                         modifier = Modifier.weight(1f).fillMaxWidth()

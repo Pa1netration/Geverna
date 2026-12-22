@@ -6,6 +6,7 @@ import com.geverna.R
 import com.geverna.data.ModelConstants
 import com.geverna.data.agent.AgentProviderSession
 import com.geverna.data.agent.AgentRunEvent
+import com.geverna.data.agent.AgentRunLimits
 import com.geverna.data.agent.AgentRunner
 import com.geverna.data.agent.AgentToolDefinition
 import com.geverna.data.agent.AgentToolExchange
@@ -20,6 +21,7 @@ import com.geverna.data.agent.provider.OpenAICompatibleAdapter
 import com.geverna.data.agent.provider.OpenAIResponsesAdapter
 import com.geverna.data.agent.provider.ProviderAttachmentEncoder
 import com.geverna.data.agent.provider.isCloudflareWorkersAi
+import com.geverna.data.agent.tool.PluginRoutingPolicy
 import com.geverna.data.agent.tool.AgentToolResolver
 import com.geverna.data.agent.tool.ResolvedAgentTool
 import com.geverna.data.context.AnthropicNativeCompactor
@@ -44,6 +46,7 @@ import com.geverna.data.context.ToolEvidence
 import com.geverna.data.context.attributedTurnsForCompaction
 import com.geverna.data.context.groupPersistedConversation
 import com.geverna.data.context.outputReserveTokens
+import com.geverna.data.context.isGroqGptOss
 import com.geverna.data.database.dao.AgentPersistenceDao
 import com.geverna.data.database.dao.AgentRunDao
 import com.geverna.data.database.dao.ChatPlatformModelV2Dao
@@ -62,6 +65,8 @@ import com.geverna.data.database.entity.PersistAgentTurnRequest
 import com.geverna.data.database.entity.PersistAgentTurnResult
 import com.geverna.data.database.entity.PlatformV2
 import com.geverna.data.database.entity.ToolEvent
+import com.geverna.data.database.entity.AssistantTimelineItemType
+import com.geverna.data.database.entity.effectiveTimeline
 import com.geverna.data.database.entity.effectiveContent
 import com.geverna.data.database.entity.effectiveRunId
 import com.geverna.data.dto.ApiState
@@ -206,24 +211,37 @@ class ChatRepositoryImpl @Inject constructor(
     ): Flow<ApiState> = flow {
         emit(ApiState.Loading)
         try {
-            val cloudflare = isCloudflareWorkersAi(platform.apiUrl)
             val query = userMessages.lastOrNull()?.content.orEmpty()
-            val explicitPlugin = query.trimStart().startsWith("/plugin", ignoreCase = true)
-            val resolvedTools = (if (pluginSelection == null) agentToolResolver.resolve(platform.uid) else agentToolResolver.resolve(platform.uid, pluginSelection)).filter { resolved ->
-                !cloudflare || resolved.connectionUid == null || pluginSelection == resolved.connectionUid || explicitPlugin ||
-                    resolved.connectionName?.takeIf { it.isNotBlank() }?.let {
-                        query.contains(it, ignoreCase = true)
-                    } == true
+            val resolvedTools = agentToolResolver.resolve(platform.uid, pluginSelection, query)
+            val allowedToolKeys = resolvedTools.map { it.connectionUid to it.modelToolName }.toSet()
+            val standaloneGreeting = pluginSelection.isNullOrEmpty() && PluginRoutingPolicy.isGreeting(query)
+            val oldRunIds = if (standaloneGreeting) emptyList() else assistantMessages.flatten()
+                .filter { it.platformType == platform.uid }.mapNotNull { it.effectiveRunId() }.distinct()
+            val oldEvents = oldRunIds.chunked(500).flatMap { agentPersistenceDao.getToolEvents(it) }
+            val tracedRuns = oldEvents.map { it.runId }.toSet()
+            val blockedRuns = oldEvents.filter { (it.connectionUidSnapshot to it.modelToolName) !in allowedToolKeys }
+                .map { it.runId }.toSet()
+            val keptIndices = userMessages.indices.filter { index ->
+                index == userMessages.lastIndex || (!standaloneGreeting && assistantMessages.getOrNull(index).orEmpty().none {
+                    it.platformType == platform.uid && (it.effectiveRunId() in blockedRuns ||
+                        (it.effectiveRunId() !in tracedRuns && it.effectiveTimeline().any { item -> item.type == AssistantTimelineItemType.TOOL }))
+                })
             }
-            val chatId = userMessages.firstOrNull()?.chatId ?: 0
-            val toolEvidence = if (pluginSelection != null || (cloudflare && resolvedTools.none { it.connectionUid != null })) emptyList()
-                else loadToolEvidence(assistantMessages, platform)
+            val requestUsers = keptIndices.map { userMessages[it] }
+            val requestAssistants = keptIndices.map { index ->
+                if (index == userMessages.lastIndex) emptyList() else assistantMessages.getOrNull(index).orEmpty()
+            }
+            // Never restore a checkpoint built from excluded tool-backed turns or a greeting's old history.
+            val chatId = if (standaloneGreeting || keptIndices.size != userMessages.size || blockedRuns.isNotEmpty()) 0
+                else userMessages.firstOrNull()?.chatId ?: 0
+            // Past raw tool outcomes are never automatically re-injected as user instructions.
+            val toolEvidence = emptyList<ToolEvidence>()
             val toolDefinitionTokens = estimateAssignedToolDefinitionTokens(resolvedTools)
             val outputReserve = outputReserveTokens(platform, resolvedTools.isNotEmpty())
             val outcome = compactionCoordinator.prepare(
                 chatId = chatId,
-                userMessages = userMessages,
-                assistantMessages = assistantMessages,
+                userMessages = requestUsers,
+                assistantMessages = requestAssistants,
                 platform = platform,
                 toolEvidence = toolEvidence,
                 toolDefinitionTokens = toolDefinitionTokens,
@@ -301,6 +319,7 @@ class ChatRepositoryImpl @Inject constructor(
             var retryWithoutEffort = false
             var requestPlatform = platform
             val runner = AgentRunner(
+                limits = if (isGroqGptOss(platform)) AgentRunLimits(maxToolOutputBytes = 8 * 1024) else AgentRunLimits(),
                 afterCompleteExchange = { exchanges ->
                     // The callback follows exactly one completed exchange. Keep the durable source
                     // separately when the provider's working exchange list is replaced.
@@ -316,8 +335,8 @@ class ChatRepositoryImpl @Inject constructor(
                         lastRequestEstimate = nextEstimate
                         exchanges
                     } else {
-                        val progressMessages = assistantMessages.toMutableList()
-                        while (progressMessages.size < userMessages.size) progressMessages += emptyList<MessageV2>()
+                        val progressMessages = requestAssistants.toMutableList()
+                        while (progressMessages.size < requestUsers.size) progressMessages += emptyList<MessageV2>()
                         if (progressMessages.isNotEmpty()) {
                             progressMessages[progressMessages.lastIndex] = listOf(
                                 MessageV2(
@@ -334,7 +353,7 @@ class ChatRepositoryImpl @Inject constructor(
                         when (
                             val mid = compactionCoordinator.prepare(
                                 chatId = 0,
-                                userMessages = userMessages,
+                                userMessages = requestUsers,
                                 assistantMessages = progressMessages,
                                 platform = requestPlatform,
                                 toolEvidence = toolEvidence + completedExchanges.toToolEvidence(runId),
@@ -481,16 +500,16 @@ class ChatRepositoryImpl @Inject constructor(
             }
             val usage = latestUsage
             if (runCompleted && !didCompactDuringRun && usage != null && userMessages.isNotEmpty()) {
-                val completedMessages = assistantMessages.toMutableList()
-                while (completedMessages.size < userMessages.size) completedMessages += emptyList<MessageV2>()
+                val completedMessages = requestAssistants.toMutableList()
+                while (completedMessages.size < requestUsers.size) completedMessages += emptyList<MessageV2>()
                 completedMessages[completedMessages.lastIndex] = listOf(
                     MessageV2(content = assistantProgress.toString(), platformType = platform.uid, currentRunId = runId)
                 )
                 compactionCoordinator.recordUsage(
                     chatId,
                     platform,
-                    contextBuilder.build(userMessages, completedMessages, platform),
-                    loadToolEvidence(completedMessages, platform),
+                    contextBuilder.build(requestUsers, completedMessages, platform),
+                    emptyList(),
                     resolvedTools.map { it.tool.definition.name },
                     prepared,
                     usage.inputTokens + usage.outputTokens
@@ -779,13 +798,13 @@ class ChatRepositoryImpl @Inject constructor(
 
     override suspend fun compactNow(chatId: Int, platform: PlatformV2): CompactionResult {
         val grouped = groupPersistedConversation(messageV2Dao.loadMessages(chatId))
-        val resolvedTools = agentToolResolver.resolve(platform.uid)
+        val resolvedTools = emptyList<ResolvedAgentTool>()
         val outcome = compactionCoordinator.prepare(
             chatId = chatId,
             userMessages = grouped.first,
             assistantMessages = grouped.second,
             platform = platform,
-            toolEvidence = loadToolEvidence(grouped.second, platform),
+            toolEvidence = emptyList(),
             toolDefinitionTokens = estimateAssignedToolDefinitionTokens(resolvedTools),
             toolDefinitionNames = resolvedTools.map { it.tool.definition.name },
             force = true,
@@ -798,7 +817,7 @@ class ChatRepositoryImpl @Inject constructor(
         // MCP servers are listed over the network. A slow one only makes this estimate leave out
         // its tool definitions; the reply lists the tools again before it calls the provider.
         val resolvedTools = try {
-            withTimeoutOrNull(DRAFT_TOOL_DISCOVERY_TIMEOUT_MS) { agentToolResolver.resolve(platform.uid, pluginSelection) }
+            withTimeoutOrNull(DRAFT_TOOL_DISCOVERY_TIMEOUT_MS) { agentToolResolver.resolve(platform.uid, pluginSelection, message.content) }
         } catch (error: CancellationException) {
             // A draft check for another profile on the same MCP connection timed out and cancelled
             // the shared connect. Only a cancellation of this send stops the check.
@@ -857,7 +876,7 @@ class ChatRepositoryImpl @Inject constructor(
         val preparedTurns = ensureProviderReferencesForTurns(turns, platform)
         validateInlineBudgetIfNeeded(preparedTurns, platform)
         return when (platform.compatibleType) {
-            ClientType.OPENAI -> if (preparedTurns.useCompatibleVision(platform)) {
+            ClientType.OPENAI -> if (isCloudflareWorkersAi(platform.apiUrl) || preparedTurns.useCompatibleVision(platform)) {
                 openAICompatibleAdapter.openSession(preparedTurns, platform)
             } else {
                 openAIResponsesAdapter.openSession(preparedTurns, platform, prepared, onUnconfirmedRemoteCancellation)
@@ -888,22 +907,6 @@ class ChatRepositoryImpl @Inject constructor(
                     is ToolResultContent.ResourceLinks -> content.links.joinToString { link -> "${link.name.orEmpty()}: ${link.uri}" }
                 },
                 isError = result.isError
-            )
-        }
-    }
-
-    private suspend fun loadToolEvidence(assistantMessages: List<List<MessageV2>>, platform: PlatformV2): List<ToolEvidence> {
-        val runIds = assistantMessages.flatten()
-            .filter { it.platformType == platform.uid }
-            .mapNotNull { it.effectiveRunId() }
-            .distinct()
-        if (runIds.isEmpty()) return emptyList()
-        return agentPersistenceDao.getToolEvents(runIds).map { event ->
-            ToolEvidence(
-                runId = event.runId,
-                toolName = event.toolName,
-                result = "Arguments: ${event.arguments}\nOutcome: ${event.result.orEmpty()}",
-                isError = event.isError
             )
         }
     }

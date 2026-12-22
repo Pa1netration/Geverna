@@ -13,6 +13,7 @@ import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.preparePost
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsChannel
+import io.ktor.http.HttpHeaders
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
@@ -68,24 +69,41 @@ class GroqAPIImpl @Inject constructor(
                     return@execute
                 }
 
-                if (!request.stream) {
-                    emit(NetworkClient.openAIJson.decodeFromString<GroqChatCompletionChunk>(response.body()))
+                if (!request.stream || response.headers[HttpHeaders.ContentType].orEmpty().contains("application/json", ignoreCase = true)) {
+                    val chunk = NetworkClient.openAIJson.decodeFromString<GroqChatCompletionChunk>(response.body<String>())
+                    if (chunk.error == null && chunk.choices.isNullOrEmpty()) {
+                        emit(GroqChatCompletionChunk(error = GroqErrorDetail(message = "Provider returned no completion choices.", type = "protocol_error")))
+                    } else emit(chunk)
                     return@execute
                 }
 
                 val channel = response.bodyAsChannel()
+                var terminal = false
+                var receivedChoice = false
+                var receivedError = false
                 while (!channel.isClosedForRead) {
                     val line = channel.readLine() ?: break
                     if (!line.startsWith("data:")) continue
 
                     val data = line.removePrefix("data:").trim()
-                    if (data == "[DONE]") break
+                    if (data == "[DONE]") { terminal = true; break }
 
-                    try {
-                        emit(NetworkClient.openAIJson.decodeFromString<GroqChatCompletionChunk>(data))
-                    } catch (e: Exception) {
-                        Log.w("GroqAPI", "Skipping malformed Groq chunk: $data", e)
+                    val chunk = try {
+                        NetworkClient.openAIJson.decodeFromString<GroqChatCompletionChunk>(data)
+                    } catch (e: kotlinx.serialization.SerializationException) {
+                        Log.w("GroqAPI", "Skipping malformed Groq chunk", e)
+                        continue
                     }
+                    if (chunk.choices.orEmpty().any { it.finishReason != null }) terminal = true
+                    if (!chunk.choices.isNullOrEmpty()) receivedChoice = true
+                    if (chunk.error != null) receivedError = true
+                    emit(chunk)
+                }
+                if (!receivedError && (!terminal || !receivedChoice)) {
+                    emit(GroqChatCompletionChunk(error = GroqErrorDetail(
+                        message = "Provider closed the response before a complete answer. Check the connection or disable Streaming and retry manually.",
+                        type = "incomplete_stream"
+                    )))
                 }
             }
         } catch (e: Exception) {

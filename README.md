@@ -5,7 +5,7 @@
 
 Multi-provider chat, on-device models and custom plugins for Android.
 
-**v0.16.0 · Identity Edition**
+**v0.16.1 · Cloud Reliability Hotfix**
 </div>
 
 ## Features
@@ -30,6 +30,7 @@ The installed application ID remains `com.geverna.ai` for update compatibility. 
 - [Plugin Hub](docs/plugin-hub.md)
 - [Agent tools and privacy](docs/agent-tools.md)
 - [Composer controls](docs/composer-v0.15.1.md)
+- [Cloud reliability hotfix and testing](docs/cloud-reliability-v0.16.1.md)
 - [Identity migration and acceptance checks](docs/identity-v0.16.0.md)
 
 ## Privacy

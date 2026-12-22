@@ -115,7 +115,8 @@ class CompactionCoordinator(
         }
         if (currentTokens + instructionTokens + toolDefinitionTokens + outputReserve > limit) {
             return CompactionOutcome.InputTooLarge(
-                "The current message cannot fit in this model's context window. Original draft was kept."
+                if (isGroqGptOss(platform)) "The request exceeds Geverna's conservative Groq token budget. Shorten the message or use fewer plugin tools. Original draft was kept."
+                else "The current message cannot fit in this model's context window. Original draft was kept."
             )
         }
         val overBudget = estimated + outputReserve >= limit
@@ -182,7 +183,8 @@ class CompactionCoordinator(
         )
         if (draftTokens + instructionTokens + toolDefinitionTokens + reserve > limit) {
             return CompactionOutcome.InputTooLarge(
-                "The current message cannot fit in this model's context window. Original draft was kept."
+                if (isGroqGptOss(platform)) "The request exceeds Geverna's conservative Groq token budget. Shorten the message or use fewer plugin tools. Original draft was kept."
+                else "The current message cannot fit in this model's context window. Original draft was kept."
             )
         }
         return null
@@ -589,7 +591,9 @@ class CompactionCoordinator(
     }
 
     private fun contextLimit(platform: PlatformV2, capacity: ModelCapacity): Int? {
-        capacity.effectiveContextWindowTokens?.let { return it }
+        capacity.effectiveContextWindowTokens?.let {
+            return if (isGroqGptOss(platform)) minOf(it, OutputTokenBudget.GROQ_GPT_OSS_REQUEST_BUDGET) else it
+        }
         return if (platform.compatibleType == ClientType.LITERT_LM) {
             platform.maxTokens?.takeIf { it > 0 }
         } else {

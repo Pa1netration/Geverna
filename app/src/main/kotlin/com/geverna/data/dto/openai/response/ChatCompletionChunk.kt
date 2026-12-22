@@ -33,10 +33,13 @@ data class Choice(
     val index: Int,
 
     @SerialName("delta")
-    val delta: Delta,
+    val delta: Delta = Delta(),
 
     @SerialName("finish_reason")
-    val finishReason: String? = null
+    val finishReason: String? = null,
+
+    @SerialName("message")
+    val message: Delta? = null
 )
 
 @Serializable

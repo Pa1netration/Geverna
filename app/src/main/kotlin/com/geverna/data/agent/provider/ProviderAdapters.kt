@@ -211,7 +211,7 @@ class OpenAICompatibleAdapter @Inject constructor(
                                     assembler.accept(
                                         content = null,
                                         reasoning = null,
-                                        toolCalls = choice.delta?.toolCalls,
+                                        toolCalls = choice.delta?.toolCalls ?: choice.message?.toolCalls,
                                         finishReason = choice.finishReason
                                     ).forEach { emit(it) }
                                 }
@@ -279,10 +279,11 @@ internal fun openChatCompletionsSession(
                 } ?: run {
                     chunk.usage.toProviderUsage()?.let { usage = it }
                     chunk.choices.orEmpty().forEach { choice ->
+                        val delta = choice.message ?: choice.delta
                         assembler.accept(
-                            content = choice.delta.content,
-                            reasoning = choice.delta.reasoning ?: choice.delta.reasoningContent,
-                            toolCalls = choice.delta.toolCalls,
+                            content = delta.content,
+                            reasoning = delta.reasoning ?: delta.reasoningContent,
+                            toolCalls = delta.toolCalls,
                             finishReason = choice.finishReason
                         ).forEach { emit(it) }
                     }

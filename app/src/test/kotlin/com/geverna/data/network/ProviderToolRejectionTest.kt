@@ -91,6 +91,31 @@ class ProviderToolRejectionTest {
     }
 
     @Test
+    fun `non streaming chat completion reads message object`() = withServer(
+        200, """{"choices":[{"index":0,"message":{"content":"Hello"},"finish_reason":"stop"}]}"""
+    ) { baseUrl ->
+        val api = OpenAIAPIImpl(NetworkClient(CIO))
+        val chunk = runBlocking {
+            api.streamChatCompletion(chatRequest(withTools = false).copy(stream = false), 5, config(baseUrl)).single()
+        }
+        assertEquals("Hello", chunk.choices!!.single().message?.content)
+    }
+
+    @Test
+    fun `incomplete chat stream reports error instead of successful completion`() {
+        val chunks = withHttpServer({ baseUrl ->
+            runBlocking {
+                OpenAIAPIImpl(NetworkClient(CIO)).streamChatCompletion(chatRequest(withTools = false), 5, config(baseUrl)).toList()
+            }
+        }) { exchange ->
+            exchange.requestBody.close()
+            exchange.respond(200, "text/event-stream", "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"partial\"}}]}\n\n")
+        }
+        assertEquals("partial", chunks.first().choices!!.single().delta.content)
+        assertEquals("incomplete_stream", chunks.last().error?.type)
+    }
+
+    @Test
     fun `anthropic rejects tool definitions before emitting provider events`() = withServer(422, anthropicError()) { baseUrl ->
         val api = AnthropicAPIImpl(NetworkClient(CIO))
 

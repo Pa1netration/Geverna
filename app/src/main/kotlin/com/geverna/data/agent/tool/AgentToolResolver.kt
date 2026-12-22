@@ -67,19 +67,29 @@ class AgentToolResolver @Inject constructor(
         ).execute(java.util.UUID.randomUUID().toString(), arguments)
     }
 
-    suspend fun resolve(profileUid: String, pluginSelection: String? = null): List<ResolvedAgentTool> {
-        val resolved = mutableListOf(
-            CurrentDateTool().resolved(null, null, BuiltInAgentTool.CURRENT_DATE)
-        )
+    suspend fun resolve(profileUid: String, pluginSelection: String? = null, query: String? = null): List<ResolvedAgentTool> {
+        if (pluginSelection == "" || (pluginSelection == null && query != null && PluginRoutingPolicy.isGreeting(query))) return emptyList()
+        val resolved = mutableListOf<ResolvedAgentTool>()
+        if (pluginSelection == null && PluginRoutingPolicy.dateRequested(query)) {
+            resolved += CurrentDateTool().resolved(null, null, BuiltInAgentTool.CURRENT_DATE)
+        }
+        fun allowed(connection: ToolConnection): Boolean {
+            val explicit = PluginRoutingPolicy.connectionRequested(query, pluginSelection, connection.connectionUid, connection.name, connection.alias)
+            val search = pluginSelection == null && connection.type != ToolConnectionType.MCP && PluginRoutingPolicy.webSearchRequested(query)
+            if (!explicit && !search) return false
+            // Global consent is authoritative for MCP in the Android application, including profile bindings.
+            return connection.type != ToolConnectionType.MCP || context == null || GlobalPluginAccess.enabled(context, connection)
+        }
         val bindings = toolConnectionRepository.listBindingsWithConnections(profileUid)
-            .filter { pluginSelection == null || it.connection == null }
+            .filter { binding -> binding.connection?.let(::allowed) ?: (pluginSelection == null && PluginRoutingPolicy.urlRequested(query)) }
             .sortedWith(compareBy<AgentToolBindingWithConnection> { it.binding.toolName }.thenBy { it.binding.connectionUid ?: "" }.thenBy { it.binding.bindingUid })
         bindings
             .filterNot { it.connection?.type == ToolConnectionType.MCP }
             .forEach { binding ->
                 resolveBinding(binding)?.let { resolved += it }
             }
-        bindings.filter { it.connection?.type == ToolConnectionType.MCP }
+        // Android global connections are handled once below. The binding path remains for non-Android callers.
+        bindings.filter { it.connection?.type == ToolConnectionType.MCP && context == null }
             .groupBy { requireNotNull(it.connection).connectionUid }
             .toSortedMap()
             .values
@@ -93,7 +103,7 @@ class AgentToolResolver @Inject constructor(
             }
         context?.let { appContext ->
             toolConnectionRepository.listConnections()
-                .filter { GlobalPluginAccess.enabled(appContext, it) && (pluginSelection == null || pluginSelection == it.connectionUid) }
+                .filter { GlobalPluginAccess.enabled(appContext, it) && allowed(it) }
                 .forEach { connection ->
                     try {
                         resolved += resolveMcpTools(connection, emptyList(), allTools = true)

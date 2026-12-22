@@ -122,6 +122,28 @@ class ChatRepositoryImplTest {
     }
 
     @Test
+    fun `cloudflare greeting in off mode excludes previous Daash text and tools`() = runBlocking {
+        val api = RecordingOpenAIAPI(ArrayDeque(listOf(flowOf(
+            ChatCompletionChunk(choices = listOf(Choice(0, Delta(content = "Hello!"), finishReason = "stop")))
+        ))))
+        val platform = customPlatform().copy(apiUrl = "https://api.cloudflare.com/client/v4/accounts/test/ai/v1")
+        val states = createRepository(openAIAPI = api).completeChat(
+            userMessages = listOf(MessageV2(content = "Use Daash", platformType = null), MessageV2(content = "Hello.", platformType = null)),
+            assistantMessages = listOf(listOf(MessageV2(content = "Daash plugin authentication info", platformType = platform.uid)), emptyList()),
+            platform = platform,
+            runId = "cloudflare-clean-greeting",
+            pluginSelection = ""
+        ).toList()
+        assertTrue(states.contains(ApiState.Success("Hello!")))
+        val request = api.requests.single()
+        assertTrue(request.tools.isNullOrEmpty())
+        assertNull(request.toolChoice)
+        val payload = NetworkClient.openAIJson.encodeToString(ChatCompletionRequest.serializer(), request)
+        assertFalse(payload.contains("Daash"))
+        assertTrue(payload.contains("Hello."))
+    }
+
+    @Test
     fun `groq path uses groq api and emits parsed reasoning`() = runBlocking {
         val groqAPI = FakeGroqAPI(
             flowOf(
@@ -231,7 +253,7 @@ class ChatRepositoryImplTest {
         )
 
         val states = repository.completeChat(
-            userMessages = listOf(MessageV2(content = "Hi", platformType = null)),
+            userMessages = listOf(MessageV2(content = "What is the current date?", platformType = null)),
             assistantMessages = emptyList(),
             platform = localPlatform(),
             runId = "run-local-tool"
@@ -577,7 +599,7 @@ class ChatRepositoryImplTest {
             ),
             states
         )
-        assertEquals(listOf("current_date", "web_search"), openAIAPI.requests.first().tools!!.map { it.function.name }.sorted())
+        assertEquals(listOf("web_search"), openAIAPI.requests.first().tools!!.map { it.function.name }.sorted())
         assertEquals("call_exact", openAIAPI.requests.last().messages.takeLast(2).first().toolCalls!!.single().id)
         val event = traceDao.events.single()
         assertEquals("run-web", event.runId)
@@ -1045,7 +1067,7 @@ class ChatRepositoryImplTest {
                 Float::class.javaPrimitiveType -> 0f
                 Double::class.javaPrimitiveType -> 0.0
                 Unit::class.java -> Unit
-                else -> null
+                else -> if (method.name == "getToolEvents") emptyList<ToolEvent>() else null
             }
         }
 
