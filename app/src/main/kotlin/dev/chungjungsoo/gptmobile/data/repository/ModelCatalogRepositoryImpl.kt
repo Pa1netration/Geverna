@@ -26,18 +26,8 @@ class ModelCatalogRepositoryImpl(
         networkClient: NetworkClient,
         appVersionName: String
     ) : this(
-        fetchRemoteJson = {
-            val response = networkClient().get(HOSTED_CATALOG_URL) {
-                timeout {
-                    requestTimeoutMillis = CATALOG_REQUEST_TIMEOUT_MS
-                }
-            }
-            check(response.status.isSuccess()) { "Model Catalog fetch failed: ${response.status}" }
-            response.bodyAsText()
-        },
-        readCacheJson = {
-            cacheFile(context).takeIf { it.exists() }?.readText()
-        },
+        fetchRemoteJson = { error("Geverna curated catalog is bundled") },
+        readCacheJson = { null },
         writeCacheJson = { json ->
             cacheFile(context).writeText(json)
         },

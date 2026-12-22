@@ -86,6 +86,10 @@ class AddPlatformViewModel @Inject constructor(
         }
     }
 
+    fun chooseLocalModel(catalogEntryId: String) {
+        _selectedCatalogEntryId.value = catalogEntryId
+    }
+
     fun selectLocalModel(catalogEntryId: String) {
         _selectedCatalogEntryId.value = catalogEntryId
         val item = catalogLocalModels.value.firstOrNull { it.entry.id == catalogEntryId } ?: return

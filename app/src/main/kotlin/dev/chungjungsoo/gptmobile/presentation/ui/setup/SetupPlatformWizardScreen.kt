@@ -172,7 +172,8 @@ fun SetupPlatformWizardScreen(
                                     selectedCatalogEntryId = currentModel,
                                     checkingAccessEntryId = downloadState.checkingAccessEntryId,
                                     showPendingActivationHint = isWaitingForDownload,
-                                    onModelSelected = { catalogEntryId ->
+                                    onModelSelected = setupViewModel::chooseLocalModel,
+                                    onDownload = { catalogEntryId ->
                                         val entry = catalogModels.firstOrNull { it.entry.id == catalogEntryId }?.entry
                                         if (entry != null) {
                                             requestDownload(entry)
@@ -480,6 +481,7 @@ private fun LocalModelStep(
     checkingAccessEntryId: String?,
     showPendingActivationHint: Boolean,
     onModelSelected: (String) -> Unit,
+    onDownload: (String) -> Unit,
     onNavigateToLocalModels: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -501,6 +503,7 @@ private fun LocalModelStep(
             checkingAccessEntryId = checkingAccessEntryId,
             showPendingActivationHint = showPendingActivationHint,
             onModelSelected = onModelSelected,
+            onDownload = onDownload,
             onNavigateToLocalModels = onNavigateToLocalModels
         )
     }

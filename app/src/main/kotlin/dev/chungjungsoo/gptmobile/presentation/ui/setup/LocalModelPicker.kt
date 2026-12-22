@@ -69,6 +69,7 @@ fun LocalModelCatalogPicker(
     selectedCatalogEntryId: String,
     checkingAccessEntryId: String?,
     onModelSelected: (String) -> Unit,
+    onDownload: (String) -> Unit,
     modifier: Modifier = Modifier,
     showPendingActivationHint: Boolean = false,
     onNavigateToLocalModels: (() -> Unit)? = null
@@ -116,7 +117,7 @@ fun LocalModelCatalogPicker(
                     LocalModelDownloadStatus(
                         item = item,
                         isCheckingAccess = checkingAccessEntryId == item.entry.id,
-                        onDownload = { onModelSelected(item.entry.id) },
+                        onDownload = { onDownload(item.entry.id) },
                         modifier = Modifier.padding(horizontal = 20.dp)
                     )
                 }

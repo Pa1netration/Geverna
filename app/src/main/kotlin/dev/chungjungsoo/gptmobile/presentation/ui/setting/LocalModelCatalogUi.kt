@@ -159,11 +159,11 @@ fun localModelCategory(id: String): String = when (id) {
 }
 
 fun localModelRecommendation(id: String): String = when (id) {
-    "gemma-4-e2b-it" -> "Native tools; first candidate for Daash and other MCP plugins. Not yet verified."
+    "gemma-4-e2b-it" -> "Native tools; Daash integration passed user testing in v0.14.0."
     "qwen2.5-1.5b-instruct" -> "Compact general model for basic coding and structured text."
     "deepseek-r1-distill-qwen-1.5b" -> "Reasoning and coding exercises; no native tools."
     "gemma3-1b-it" -> "Smallest bundled download; everyday chat."
-    "qwen2-0.5b-instruct" -> "Public compact CPU model; no native tools. Device compatibility not yet tested."
+    "qwen2-0.5b-instruct" -> "Public compact CPU model; direct download and inference passed user testing."
     "gemma-3n-e2b-it" -> "General and image questions; no native tools."
     else -> "Check model capabilities and device requirements."
 }

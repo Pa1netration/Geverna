@@ -339,7 +339,8 @@ fun AddPlatformScreen(
                             selectedCatalogEntryId = selectedLocalModelId,
                             checkingAccessEntryId = downloadState.checkingAccessEntryId,
                             showPendingActivationHint = isWaitingForDownload,
-                            onModelSelected = { catalogEntryId ->
+                            onModelSelected = viewModel::chooseLocalModel,
+                            onDownload = { catalogEntryId ->
                                 val entry = catalogModels.firstOrNull { it.entry.id == catalogEntryId }?.entry
                                 if (entry != null) {
                                     requestDownload(entry)

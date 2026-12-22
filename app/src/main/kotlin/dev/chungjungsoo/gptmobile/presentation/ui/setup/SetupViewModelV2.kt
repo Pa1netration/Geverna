@@ -173,6 +173,10 @@ class SetupViewModelV2 @Inject constructor(
         _model.value = modelName
     }
 
+    fun chooseLocalModel(catalogEntryId: String) {
+        _model.value = catalogEntryId
+    }
+
     fun selectLocalModel(catalogEntryId: String) {
         _model.value = catalogEntryId
         val item = catalogLocalModels.value.firstOrNull { it.entry.id == catalogEntryId } ?: return
