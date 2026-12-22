@@ -30,6 +30,10 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.runtime.key
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -102,6 +106,7 @@ fun ToolConnectionsScreen(
         canScroll = { scrollState.canScrollForward || scrollState.canScrollBackward }
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var query by remember { mutableStateOf("") }
     var deletingConnection by remember { mutableStateOf<ToolConnection?>(null) }
     var pendingOAuthConnection by remember { mutableStateOf<ToolConnection?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -178,8 +183,8 @@ fun ToolConnectionsScreen(
 
             uiState.connections.isEmpty() -> {
                 EmptyErrorState(
-                    title = stringResource(R.string.no_tool_connections_title),
-                    description = stringResource(R.string.no_tool_connections),
+                    title = "Your plugin hub is ready",
+                    description = "Add a custom MCP plugin or web search connection. MCP plugins can run without an AI profile.",
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding),
@@ -195,8 +200,11 @@ fun ToolConnectionsScreen(
                         .verticalScroll(scrollState)
                         .padding(bottom = 24.dp)
                 ) {
-                    val webSearchConnections = uiState.connections.filter { it.type != ToolConnectionType.MCP }
-                    val mcpConnections = uiState.connections.filter { it.type == ToolConnectionType.MCP }
+                    PluginHubHeader(uiState.connections.count { it.type == ToolConnectionType.MCP }, query, { query = it }, onAddConnectionClick, viewModel::refresh)
+                    val visible = uiState.connections.filter { it.name.contains(query, ignoreCase = true) || it.alias.contains(query, ignoreCase = true) }
+                    val webSearchConnections = visible.filter { it.type != ToolConnectionType.MCP }
+                    val mcpConnections = visible.filter { it.type == ToolConnectionType.MCP }
+                    if (visible.isEmpty()) Text("No matching connections", modifier = Modifier.padding(24.dp))
                     if (webSearchConnections.isNotEmpty()) {
                         ConnectionSection(
                             title = stringResource(R.string.web_search),
@@ -211,7 +219,7 @@ fun ToolConnectionsScreen(
                     if (mcpConnections.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(24.dp))
                         ConnectionSection(
-                            title = stringResource(R.string.mcp_servers),
+                            title = "Custom plugins",
                             connections = mcpConnections,
                             uiState = uiState,
                             onEditConnectionClick = onEditConnectionClick,
@@ -643,7 +651,7 @@ private fun ToolConnectionsTopBar(
         title = {
             Text(
                 modifier = Modifier.padding(4.dp),
-                text = stringResource(R.string.tool_connections),
+                text = "Plugin Hub",
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -698,6 +706,7 @@ private fun ConnectionSection(
 ) {
     SettingsSection(title = title) {
         connections.forEach { connection ->
+            key(connection.connectionUid) {
             ToolConnectionItem(
                 connection = connection,
                 isBusy = uiState.busyConnectionUid == connection.connectionUid,
@@ -710,6 +719,7 @@ private fun ConnectionSection(
                 onDeleteClick = { onDeleteClick(connection) },
                 onClearError = { onClearRowError(connection.connectionUid) }
             )
+            }
         }
     }
 }
@@ -736,13 +746,18 @@ private fun ToolConnectionItem(
         connection.secretRef == null -> stringResource(R.string.credential_not_set)
         else -> stringResource(R.string.credential_set)
     }
-    Column {
+    OutlinedCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
         ListItem(
             modifier = Modifier.fillMaxWidth(),
             headlineContent = { Text(connection.name, overflow = TextOverflow.Ellipsis) },
+            leadingContent = {
+                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) {
+                    Text(connection.name.take(1).uppercase(), modifier = Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+            },
             supportingContent = {
                 Text(
-                    text = "${providerLabel(connection.type)} • ${connection.alias} • ${connection.endpointUrl.orEmpty()} • $credentialStatus",
+                    text = "${providerLabel(connection.type)} • ${connection.alias} • $credentialStatus",
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 2
                 )
@@ -790,7 +805,9 @@ private fun ToolConnectionItem(
             colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent)
         )
         if (connection.type == ToolConnectionType.MCP) {
-            DirectPluginPanel(connection, actionsEnabled)
+            Text("Independent MCP · Confirm each remote action", modifier = Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall)
+            DirectPluginPanel(connection, actionsEnabled && (connection.authType == ToolConnectionAuthType.NONE || connection.secretRef != null))
+            TextButton(enabled = actionsEnabled, onClick = onEditClick, modifier = Modifier.padding(start = 16.dp)) { Text("Connection details / credentials") }
         }
         errorMessage?.let { message ->
             Row(
@@ -1242,3 +1259,18 @@ private fun ToolConnectionEditorTopBar(
 }
 
 private fun providerLabel(type: String): String = ToolConnectionsViewModel.providers.firstOrNull { it.type == type }?.label ?: type
+
+@Composable
+private fun PluginHubHeader(count: Int, query: String, onQuery: (String) -> Unit, onAdd: () -> Unit, onRefresh: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Extend your AI", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text("$count custom plugins configured. Run MCP tools independently of your AI model.", color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Button(onClick = onAdd) { Text("Add connection / custom plugin") }
+            }
+        }
+        OutlinedTextField(value = query, onValueChange = onQuery, singleLine = true, label = { Text("Search plugins") }, modifier = Modifier.fillMaxWidth())
+        TextButton(onClick = onRefresh) { Text("Refresh connections") }
+    }
+}

@@ -257,8 +257,8 @@
     <string name="name">Nama</string>
     <string name="previous_revision">Revisi sebelumnya</string>
     <string name="next_revision">Revisi berikutnya</string>
-    <string name="web_tools">Koneksi alat</string>
-    <string name="tool_connections">Koneksi alat</string>
+    <string name="web_tools">Plugin Hub</string>
+    <string name="tool_connections">Plugin Hub</string>
     <string name="web_tools_description">Pencarian web dan koneksi MCP</string>
     <string name="add_tool_connection">Tambah koneksi alat</string>
     <string name="edit_tool_connection">Edit koneksi alat</string>

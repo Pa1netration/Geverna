@@ -102,3 +102,7 @@ See [direct plugin execution and build instructions](docs/custom-plugins.md).
 ## Permanent signing
 
 Main branch debug builds are re-signed using GitHub Actions secrets GEVERNA_KEYSTORE_BASE64, GEVERNA_STORE_PASSWORD and GEVERNA_KEY_PASSWORD, with alias geverna. Download geverna-signed-apk. Pull requests do not use the permanent key. Keep the keystore backed up privately. This is a signed debug build, not a production release.
+
+## Plugin Hub (0.11.0)
+
+See [Plugin Hub guide](docs/plugin-hub.md) for setup, connection testing and upgrade verification.

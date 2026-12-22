@@ -51,7 +51,7 @@ class DirectPluginViewModel @Inject constructor(private val resolver: AgentToolR
 internal fun DirectPluginPanel(connection: ToolConnection, enabled: Boolean) {
     var open by remember(connection.connectionUid) { mutableStateOf(false) }
     TextButton(enabled = enabled, onClick = { open = true }, modifier = Modifier.padding(start = 16.dp)) {
-        Text("Open custom plugin")
+        Text("Open plugin / test connection")
     }
     if (open) DirectPluginDialog(connection, onClose = { open = false })
 }

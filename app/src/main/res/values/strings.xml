@@ -433,8 +433,8 @@
     <string name="revision_counter">Revision %1$d/%2$d</string>
     <string name="previous_revision">Previous revision</string>
     <string name="next_revision">Next revision</string>
-    <string name="web_tools">Tool connections</string>
-    <string name="tool_connections">Tool connections</string>
+    <string name="web_tools">Plugin Hub</string>
+    <string name="tool_connections">Plugin Hub</string>
     <string name="loading_tool_connections">Loading tool connections…</string>
     <string name="loading_tool_connection">Loading connection…</string>
     <string name="tool_connections_load_error">Couldn’t load tool connections</string>

@@ -258,8 +258,8 @@
     <string name="name">Название</string>
     <string name="previous_revision">Предыдущая редакция</string>
     <string name="next_revision">Следующая редакция</string>
-    <string name="web_tools">Подключения инструментов</string>
-    <string name="tool_connections">Подключения инструментов</string>
+    <string name="web_tools">Plugin Hub</string>
+    <string name="tool_connections">Plugin Hub</string>
     <string name="web_tools_description">Веб-поиск и MCP-подключения</string>
     <string name="add_tool_connection">Добавить подключение инструмента</string>
     <string name="edit_tool_connection">Редактировать подключение инструмента</string>
