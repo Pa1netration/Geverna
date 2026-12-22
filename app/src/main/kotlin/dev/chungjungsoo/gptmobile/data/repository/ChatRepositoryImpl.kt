@@ -202,21 +202,21 @@ class ChatRepositoryImpl @Inject constructor(
         userMessages: List<MessageV2>,
         assistantMessages: List<List<MessageV2>>,
         platform: PlatformV2,
-        runId: String
+        runId: String, pluginSelection: String?
     ): Flow<ApiState> = flow {
         emit(ApiState.Loading)
         try {
             val cloudflare = isCloudflareWorkersAi(platform.apiUrl)
             val query = userMessages.lastOrNull()?.content.orEmpty()
             val explicitPlugin = query.trimStart().startsWith("/plugin", ignoreCase = true)
-            val resolvedTools = agentToolResolver.resolve(platform.uid).filter { resolved ->
-                !cloudflare || resolved.connectionUid == null || explicitPlugin ||
+            val resolvedTools = (if (pluginSelection == null) agentToolResolver.resolve(platform.uid) else agentToolResolver.resolve(platform.uid, pluginSelection)).filter { resolved ->
+                !cloudflare || resolved.connectionUid == null || pluginSelection == resolved.connectionUid || explicitPlugin ||
                     resolved.connectionName?.takeIf { it.isNotBlank() }?.let {
                         query.contains(it, ignoreCase = true)
                     } == true
             }
             val chatId = userMessages.firstOrNull()?.chatId ?: 0
-            val toolEvidence = if (cloudflare && resolvedTools.none { it.connectionUid != null }) emptyList()
+            val toolEvidence = if (pluginSelection != null || (cloudflare && resolvedTools.none { it.connectionUid != null })) emptyList()
                 else loadToolEvidence(assistantMessages, platform)
             val toolDefinitionTokens = estimateAssignedToolDefinitionTokens(resolvedTools)
             val outputReserve = outputReserveTokens(platform, resolvedTools.isNotEmpty())
@@ -794,11 +794,11 @@ class ChatRepositoryImpl @Inject constructor(
         return outcome.toResult()
     }
 
-    override suspend fun validateDraftCapacity(platform: PlatformV2, message: MessageV2): CompactionResult? {
+    override suspend fun validateDraftCapacity(platform: PlatformV2, message: MessageV2, pluginSelection: String?): CompactionResult? {
         // MCP servers are listed over the network. A slow one only makes this estimate leave out
         // its tool definitions; the reply lists the tools again before it calls the provider.
         val resolvedTools = try {
-            withTimeoutOrNull(DRAFT_TOOL_DISCOVERY_TIMEOUT_MS) { agentToolResolver.resolve(platform.uid) }
+            withTimeoutOrNull(DRAFT_TOOL_DISCOVERY_TIMEOUT_MS) { agentToolResolver.resolve(platform.uid, pluginSelection) }
         } catch (error: CancellationException) {
             // A draft check for another profile on the same MCP connection timed out and cancelled
             // the shared connect. Only a cancellation of this send stops the check.

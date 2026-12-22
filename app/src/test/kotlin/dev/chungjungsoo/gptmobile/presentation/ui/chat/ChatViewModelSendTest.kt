@@ -829,7 +829,7 @@ class ChatViewModelSendTest {
             check(effortSaves.incrementAndGet() <= failEffortSavesAfter) { "disk full" }
         }
 
-        override suspend fun validateDraftCapacity(platform: PlatformV2, message: MessageV2): CompactionResult? {
+        override suspend fun validateDraftCapacity(platform: PlatformV2, message: MessageV2, pluginSelection: String?): CompactionResult? {
             record("validateDraftCapacity")
             return validate(platform, message)
         }
@@ -863,7 +863,7 @@ class ChatViewModelSendTest {
             userMessages: List<MessageV2>,
             assistantMessages: List<List<MessageV2>>,
             platform: PlatformV2,
-            runId: String
+            runId: String, pluginSelection: String?
         ): Flow<ApiState> {
             replyRequests += userMessages
             replyPlatforms += platform

@@ -22,7 +22,7 @@ interface ChatRepository {
         userMessages: List<MessageV2>,
         assistantMessages: List<List<MessageV2>>,
         platform: PlatformV2,
-        runId: String
+        runId: String, pluginSelection: String? = null
     ): Flow<ApiState>
     fun observeMessagesV2(chatId: Int): Flow<List<MessageV2>>
     fun observeAgentRuns(chatId: Int): Flow<List<AgentRun>>
@@ -53,5 +53,5 @@ interface ChatRepository {
     suspend fun getModelContextSettings(platform: PlatformV2): ModelContextSettings
     suspend fun saveModelContextSettings(platform: PlatformV2, contextWindowTokens: Int?, resumableReplies: Boolean)
     suspend fun compactNow(chatId: Int, platform: PlatformV2): CompactionResult
-    suspend fun validateDraftCapacity(platform: PlatformV2, message: MessageV2): CompactionResult?
+    suspend fun validateDraftCapacity(platform: PlatformV2, message: MessageV2, pluginSelection: String? = null): CompactionResult?
 }

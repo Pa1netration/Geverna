@@ -166,7 +166,7 @@ private fun DirectPluginDialog(connection: ToolConnection, onClose: () -> Unit, 
                 if (busy) Text("Contacting plugin…")
                 if (output.isNotEmpty()) {
                     Text("Latest result", style = MaterialTheme.typography.titleMedium)
-                    androidx.compose.foundation.text.selection.SelectionContainer { Text(output) }
+                    RichPluginResult(output)
                 }
                 if (history.isNotEmpty()) {
                     Text("Session activity", style = MaterialTheme.typography.titleMedium)

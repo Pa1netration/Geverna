@@ -135,6 +135,7 @@ fun ChatScreen(
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     val chatRoom by chatViewModel.chatRoom.collectAsStateWithLifecycle()
+    val pluginSelection by chatViewModel.pluginSelection.collectAsStateWithLifecycle()
     val groupedMessages by chatViewModel.groupedMessages.collectAsStateWithLifecycle()
     val listState = rememberChatListState(groupedMessages.userMessages.size)
     val isUserDragging by listState.interactionSource.collectIsDraggedAsState()
@@ -365,6 +366,12 @@ fun ChatScreen(
                     resolvePlatformModel(platform, chatPlatformModels)
                 }
             }
+            ComposerPluginControl(
+                selection = pluginSelection,
+                enabled = isIdle,
+                load = chatViewModel::composerPlugins,
+                select = chatViewModel::selectPlugin
+            )
             ChatInputBox(
                 inputState = chatViewModel.question,
                 chatEnabled = canUseChat,

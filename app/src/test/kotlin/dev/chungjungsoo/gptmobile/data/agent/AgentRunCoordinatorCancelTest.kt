@@ -110,7 +110,7 @@ class AgentRunCoordinatorCancelTest {
             userMessages: List<MessageV2>,
             assistantMessages: List<List<MessageV2>>,
             platform: PlatformV2,
-            runId: String
+            runId: String, pluginSelection: String?
         ): Flow<ApiState> {
             providerCalls += runId
             return flowOf(ApiState.Success("reply"), ApiState.Done)

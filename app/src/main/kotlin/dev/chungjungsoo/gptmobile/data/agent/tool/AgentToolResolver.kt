@@ -67,11 +67,12 @@ class AgentToolResolver @Inject constructor(
         ).execute(java.util.UUID.randomUUID().toString(), arguments)
     }
 
-    suspend fun resolve(profileUid: String): List<ResolvedAgentTool> {
+    suspend fun resolve(profileUid: String, pluginSelection: String? = null): List<ResolvedAgentTool> {
         val resolved = mutableListOf(
             CurrentDateTool().resolved(null, null, BuiltInAgentTool.CURRENT_DATE)
         )
         val bindings = toolConnectionRepository.listBindingsWithConnections(profileUid)
+            .filter { pluginSelection == null || it.connection == null }
             .sortedWith(compareBy<AgentToolBindingWithConnection> { it.binding.toolName }.thenBy { it.binding.connectionUid ?: "" }.thenBy { it.binding.bindingUid })
         bindings
             .filterNot { it.connection?.type == ToolConnectionType.MCP }
@@ -92,7 +93,7 @@ class AgentToolResolver @Inject constructor(
             }
         context?.let { appContext ->
             toolConnectionRepository.listConnections()
-                .filter { GlobalPluginAccess.enabled(appContext, it) }
+                .filter { GlobalPluginAccess.enabled(appContext, it) && (pluginSelection == null || pluginSelection == it.connectionUid) }
                 .forEach { connection ->
                     try {
                         resolved += resolveMcpTools(connection, emptyList(), allTools = true)

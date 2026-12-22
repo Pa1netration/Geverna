@@ -48,7 +48,8 @@ data class AgentRunRequest(
     val assistantMessage: MessageV2,
     val platform: PlatformV2,
     val userMessages: List<MessageV2>,
-    val assistantMessages: List<List<MessageV2>>
+    val assistantMessages: List<List<MessageV2>>,
+    val pluginSelection: String? = null
 )
 
 data class ActiveAgentRun(
@@ -292,7 +293,8 @@ class AgentRunCoordinator @Inject constructor(
                     request.userMessages,
                     request.assistantMessages,
                     request.platform,
-                    request.runId
+                    request.runId,
+                    request.pluginSelection
                 ).collectApiStateUpdates(
                     onUpdate = { content, thoughts, timeline ->
                         assistantMessage = assistantMessage.copy(

@@ -225,6 +225,16 @@ class ChatViewModel @Inject constructor(
     // Background work returns values; it never touches them.
     private var pendingQuestionText: String? = null
     private var activeSend: OptimisticSend? = null
+    private val _pluginSelection = MutableStateFlow<String?>(null)
+    val pluginSelection = _pluginSelection.asStateFlow()
+    fun selectPlugin(uid: String?) { _pluginSelection.value = uid }
+    suspend fun composerPlugins(): List<Pair<String, String>> = withContext(Dispatchers.IO) {
+        val favorites = context.getSharedPreferences("plugin_favorites", 0).getStringSet("ids", emptySet()).orEmpty()
+        toolConnectionRepository.listConnections()
+            .filter { dev.chungjungsoo.gptmobile.data.agent.tool.GlobalPluginAccess.enabled(context, it) }
+            .sortedByDescending { it.connectionUid in favorites }
+            .map { it.connectionUid to ((if (it.connectionUid in favorites) "★ " else "") + it.name) }
+    }
     private var platformRefreshRevision = 0
     private var appliedPlatformRefreshRevision = -1
 
@@ -238,7 +248,8 @@ class ChatViewModel @Inject constructor(
     private class OptimisticSend(
         val message: MessageV2,
         val attachments: List<ChatAttachmentDraft>,
-        val runIds: Map<String, String>
+        val runIds: Map<String, String>,
+        val pluginSelection: String?
     ) {
         var stage = SendStage.PREPARING
         var cancelRequested = false
@@ -513,7 +524,8 @@ class ChatViewModel @Inject constructor(
                                 assistantMessage = persisted.assistantMessage,
                                 platform = platformWithChatModel,
                                 userMessages = contextMessages.userMessages,
-                                assistantMessages = contextMessages.assistantMessages
+                                assistantMessages = contextMessages.assistantMessages,
+                                pluginSelection = _pluginSelection.value
                             )
                         )
                     )
@@ -890,7 +902,8 @@ class ChatViewModel @Inject constructor(
                                 assistantMessage = persisted.assistantMessages[runIndex],
                                 platform = platform,
                                 userMessages = contextMessages.userMessages,
-                                assistantMessages = contextMessages.assistantMessages
+                                assistantMessages = contextMessages.assistantMessages,
+                                pluginSelection = _pluginSelection.value
                             )
                         }
                     )
@@ -1099,7 +1112,8 @@ class ChatViewModel @Inject constructor(
         val send = OptimisticSend(
             message = message,
             attachments = attachments,
-            runIds = enabledPlatformsInChat.associateWith { UUID.randomUUID().toString() }
+            runIds = enabledPlatformsInChat.associateWith { UUID.randomUUID().toString() },
+            pluginSelection = _pluginSelection.value
         )
         // Only these state updates happen on tap. Platform reload, draft validation, context
         // lookup, and the Room insert run in withContext(Dispatchers.IO) below.
@@ -1143,7 +1157,7 @@ class ChatViewModel @Inject constructor(
         val issues = withContext(Dispatchers.IO) {
             coroutineScope {
                 platforms.map { platform ->
-                    async { platform to chatRepository.validateDraftCapacity(platform, send.message) }
+                    async { platform to chatRepository.validateDraftCapacity(platform, send.message, send.pluginSelection) }
                 }.awaitAll()
             }
         }
@@ -1174,7 +1188,8 @@ class ChatViewModel @Inject constructor(
                 assistantMessage = persisted.assistantMessages[runIndex],
                 platform = platform,
                 userMessages = context.userMessages,
-                assistantMessages = context.assistantMessages
+                assistantMessages = context.assistantMessages,
+                pluginSelection = send.pluginSelection
             )
         }
         send.stage = SendStage.STARTED
