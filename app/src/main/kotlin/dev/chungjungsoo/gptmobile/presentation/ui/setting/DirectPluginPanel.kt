@@ -10,6 +10,13 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.buildJsonObject
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,6 +72,30 @@ private fun DirectPluginDialog(connection: ToolConnection, onClose: () -> Unit, 
     var output by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
+    var search by remember { mutableStateOf("") }
+    var rawMode by remember { mutableStateOf(false) }
+    var fields by remember { mutableStateOf(emptyMap<String, String>()) }
+    var history by remember { mutableStateOf(emptyList<String>()) }
+    fun buildArguments(tool: Tool): JsonObject {
+        val properties = tool.inputSchema.properties ?: JsonObject(emptyMap())
+        return buildJsonObject {
+            for ((name, value) in fields) {
+                if (value.isBlank() && name !in tool.inputSchema.required.orEmpty()) continue
+                val schema = properties[name] as? JsonObject
+                val type = (schema?.get("type") as? JsonPrimitive)?.contentOrNull
+                val element = if (type == "string") JsonPrimitive(value) else Json.parseToJsonElement(value)
+                require(when (type) {
+                    "boolean" -> element is JsonPrimitive && !element.isString && element.content in listOf("true", "false")
+                    "integer" -> element is JsonPrimitive && !element.isString && element.content.toLongOrNull() != null
+                    "number" -> element is JsonPrimitive && !element.isString && element.content.toDoubleOrNull()?.isFinite() == true
+                    "object" -> element is JsonObject
+                    "array" -> element is kotlinx.serialization.json.JsonArray
+                    else -> true
+                }) { "Invalid value for $name" }
+                put(name, element)
+            }
+        }
+    }
     fun runOperation(block: suspend () -> Unit) {
         if (busy) return
         busy = true
@@ -95,20 +126,53 @@ private fun DirectPluginDialog(connection: ToolConnection, onClose: () -> Unit, 
                         output = "Discovered ${tools.size} tools."
                     }
                 }) { Text("Discover / refresh tools") }
-                tools.forEach { tool ->
-                    TextButton(enabled = !busy, onClick = { selected = tool; arguments = "{}"; output = "" }) { Text(tool.name) }
+                if (tools.isNotEmpty()) OutlinedTextField(value = search, onValueChange = { search = it }, label = { Text("Search tools") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                tools.filter { it.name.contains(search, true) || it.description.orEmpty().contains(search, true) }.forEach { tool ->
+                    TextButton(enabled = !busy, onClick = { selected = tool; arguments = "{}"; fields = emptyMap(); rawMode = false; output = "" }) { Text(tool.name) }
                 }
                 selected?.let { tool ->
                     Text(tool.name)
                     Text(tool.description.orEmpty().take(2000))
                     Text("Required: ${tool.inputSchema.required.orEmpty().joinToString()}")
-                    Text(tool.inputSchema.properties?.toString()?.take(12000).orEmpty())
-                    OutlinedTextField(value = arguments, onValueChange = { arguments = it }, enabled = !busy,
-                        label = { Text("JSON arguments") }, modifier = Modifier.fillMaxWidth())
-                    TextButton(enabled = !busy, onClick = { confirm = true }) { Text("Run selected tool") }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Advanced JSON", modifier = Modifier.weight(1f))
+                        Switch(checked = rawMode, enabled = !busy, onCheckedChange = { next ->
+                            if (next) arguments = runCatching { buildArguments(tool).toString() }.getOrDefault("{}")
+                            rawMode = next
+                        })
+                    }
+                    if (rawMode) {
+                        Text(tool.inputSchema.properties?.toString()?.take(12000).orEmpty())
+                        OutlinedTextField(value = arguments, onValueChange = { arguments = it }, enabled = !busy,
+                            label = { Text("JSON arguments") }, modifier = Modifier.fillMaxWidth())
+                    } else {
+                        tool.inputSchema.properties.orEmpty().forEach { (name, definition) ->
+                            val schema = definition as? JsonObject
+                            val type = (schema?.get("type") as? JsonPrimitive)?.contentOrNull ?: "JSON"
+                            val required = name in tool.inputSchema.required.orEmpty()
+                            OutlinedTextField(value = fields[name].orEmpty(), onValueChange = { fields = fields + (name to it) },
+                                enabled = !busy, label = { Text(name + if (required) " *" else "") },
+                                supportingText = { Text(type + " · " + ((schema?.get("description") as? JsonPrimitive)?.contentOrNull.orEmpty())) },
+                                modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                    TextButton(enabled = !busy, onClick = {
+                        val parsed = runCatching { if (rawMode) Json.parseToJsonElement(arguments) as JsonObject else buildArguments(tool) }.getOrNull()
+                        if (parsed == null || parsed.toString().length > 65536 || !parsed.keys.containsAll(tool.inputSchema.required.orEmpty())) {
+                            output = "Check required fields and JSON values."
+                        } else { arguments = parsed.toString(); confirm = true }
+                    }) { Text("Run selected tool") }
                 }
                 if (busy) Text("Contacting plugin…")
-                if (output.isNotEmpty()) Text(output)
+                if (output.isNotEmpty()) {
+                    Text("Latest result", style = MaterialTheme.typography.titleMedium)
+                    androidx.compose.foundation.text.selection.SelectionContainer { Text(output) }
+                }
+                if (history.isNotEmpty()) {
+                    Text("Session activity", style = MaterialTheme.typography.titleMedium)
+                    history.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                    TextButton(onClick = { history = emptyList() }) { Text("Clear activity") }
+                }
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text(if (busy) "Cancel / close" else "Close") } }
@@ -121,7 +185,10 @@ private fun DirectPluginDialog(connection: ToolConnection, onClose: () -> Unit, 
                 val name = selected?.name
                 val parsed = if (arguments.length <= 65536) runCatching { Json.parseToJsonElement(arguments) as? JsonObject }.getOrNull() else null
                 if (name == null || parsed == null) output = "Enter a valid JSON object (maximum 65536 characters)."
-                else runOperation { output = viewModel.execute(connection, name, parsed) }
+                else runOperation {
+                    output = viewModel.execute(connection, name, parsed)
+                    history = (listOf(name + if (output.startsWith("Result:")) " · Completed" else " · Tool error") + history).take(20)
+                }
             }) { Text("Confirm run") } },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } })
     }

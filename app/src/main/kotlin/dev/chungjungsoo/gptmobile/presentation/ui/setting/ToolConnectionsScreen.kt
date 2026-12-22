@@ -108,10 +108,13 @@ fun ToolConnectionsScreen(
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
+    var favoritesOnly by remember { mutableStateOf(false) }
     var deletingConnection by remember { mutableStateOf<ToolConnection?>(null) }
     var pendingOAuthConnection by remember { mutableStateOf<ToolConnection?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
+    val favoritePrefs = remember(context) { context.getSharedPreferences("plugin_favorites", 0) }
+    var favorites by remember { mutableStateOf(favoritePrefs.getStringSet("ids", emptySet()).orEmpty().toSet()) }
     val localNetworkPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -202,7 +205,15 @@ fun ToolConnectionsScreen(
                         .padding(bottom = 24.dp)
                 ) {
                     PluginHubHeader(uiState.connections.count { it.type == ToolConnectionType.MCP }, query, { query = it }, onAddConnectionClick, viewModel::refresh)
-                    val visible = uiState.connections.filter { it.name.contains(query, ignoreCase = true) || it.alias.contains(query, ignoreCase = true) }
+                    Text("${uiState.connections.count { it.type == ToolConnectionType.MCP && (it.authType == ToolConnectionAuthType.NONE || it.secretRef != null) }} MCP connections configured for access", modifier = Modifier.padding(horizontal = 16.dp))
+                    TextButton(onClick = { favoritesOnly = !favoritesOnly }, modifier = Modifier.padding(horizontal = 16.dp)) { Text(if (favoritesOnly) "Show all connections" else "Show favorites only") }
+                    val visible = uiState.connections.filter { (!favoritesOnly || it.connectionUid in favorites) && (it.name.contains(query, ignoreCase = true) || it.alias.contains(query, ignoreCase = true)) }.sortedByDescending { it.connectionUid in favorites }
+                    visible.forEach { connection ->
+                        TextButton(onClick = {
+                            favorites = if (connection.connectionUid in favorites) favorites - connection.connectionUid else favorites + connection.connectionUid
+                            favoritePrefs.edit().putStringSet("ids", favorites).apply()
+                        }, modifier = Modifier.padding(horizontal = 16.dp)) { Text((if (connection.connectionUid in favorites) "★ " else "☆ ") + connection.name) }
+                    }
                     val webSearchConnections = visible.filter { it.type != ToolConnectionType.MCP }
                     val mcpConnections = visible.filter { it.type == ToolConnectionType.MCP }
                     if (visible.isEmpty()) Text("No matching connections", modifier = Modifier.padding(24.dp))
