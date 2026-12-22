@@ -56,7 +56,11 @@ data class ChatCompletionRequest(
 
     @SerialName("tools")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val tools: List<ChatFunctionTool>? = null
+    val tools: List<ChatFunctionTool>? = null,
+
+    @SerialName("tool_choice")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val toolChoice: String? = null
 )
 
 @Serializable

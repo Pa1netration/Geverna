@@ -266,7 +266,8 @@ internal fun openChatCompletionsSession(
                 maxTokens = resolvedOutputTokenCap(platform, tools.isNotEmpty()),
                 reasoningEffort = reasoningFields.reasoningEffort,
                 reasoning = reasoningFields.reasoning,
-                tools = requestTools
+                tools = requestTools,
+                toolChoice = if (isCloudflareWorkersAi(platform.apiUrl) && requestTools != null) "auto" else null
             )
             val assembler = ChatCompletionsEventAssembler()
             var failed = false

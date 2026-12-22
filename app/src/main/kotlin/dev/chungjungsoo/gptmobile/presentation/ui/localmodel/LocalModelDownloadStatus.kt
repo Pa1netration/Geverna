@@ -96,6 +96,13 @@ fun LocalModelDownloadStatus(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp)
                     )
+                } else {
+                    Text(
+                        text = "Direct download · No token required",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
                 }
                 TextButton(onClick = onDownload) {
                     Text(stringResource(R.string.download))

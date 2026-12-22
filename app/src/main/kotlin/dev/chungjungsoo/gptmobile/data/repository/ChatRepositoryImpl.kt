@@ -19,6 +19,7 @@ import dev.chungjungsoo.gptmobile.data.agent.provider.MistralAdapter
 import dev.chungjungsoo.gptmobile.data.agent.provider.OpenAICompatibleAdapter
 import dev.chungjungsoo.gptmobile.data.agent.provider.OpenAIResponsesAdapter
 import dev.chungjungsoo.gptmobile.data.agent.provider.ProviderAttachmentEncoder
+import dev.chungjungsoo.gptmobile.data.agent.provider.isCloudflareWorkersAi
 import dev.chungjungsoo.gptmobile.data.agent.tool.AgentToolResolver
 import dev.chungjungsoo.gptmobile.data.agent.tool.ResolvedAgentTool
 import dev.chungjungsoo.gptmobile.data.context.AnthropicNativeCompactor
@@ -205,9 +206,18 @@ class ChatRepositoryImpl @Inject constructor(
     ): Flow<ApiState> = flow {
         emit(ApiState.Loading)
         try {
-            val resolvedTools = agentToolResolver.resolve(platform.uid)
+            val cloudflare = isCloudflareWorkersAi(platform.apiUrl)
+            val query = userMessages.lastOrNull()?.content.orEmpty()
+            val explicitPlugin = query.trimStart().startsWith("/plugin", ignoreCase = true)
+            val resolvedTools = agentToolResolver.resolve(platform.uid).filter { resolved ->
+                !cloudflare || resolved.connectionUid == null || explicitPlugin ||
+                    resolved.connectionName?.takeIf { it.isNotBlank() }?.let {
+                        query.contains(it, ignoreCase = true)
+                    } == true
+            }
             val chatId = userMessages.firstOrNull()?.chatId ?: 0
-            val toolEvidence = loadToolEvidence(assistantMessages, platform)
+            val toolEvidence = if (cloudflare && resolvedTools.none { it.connectionUid != null }) emptyList()
+                else loadToolEvidence(assistantMessages, platform)
             val toolDefinitionTokens = estimateAssignedToolDefinitionTokens(resolvedTools)
             val outputReserve = outputReserveTokens(platform, resolvedTools.isNotEmpty())
             val outcome = compactionCoordinator.prepare(

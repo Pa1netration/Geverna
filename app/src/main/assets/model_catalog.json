@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": 3,
+  "catalogVersion": 4,
   "models": [
     {
       "id": "gemma-4-e2b-it",
@@ -150,6 +150,29 @@
         "maxTokens": 4096
       },
       "minAppVersion": "0.8.0"
+    },
+    {
+      "id": "qwen2-0.5b-instruct",
+      "displayName": "Qwen2-0.5B-Instruct",
+      "downloadUrl": "https://huggingface.co/litert-community/Qwen2-0.5B-Instruct/resolve/main/Qwen2_0.5B_Instruct.litertlm?download=true",
+      "sizeInBytes": 647377840,
+      "minRamGb": 4,
+      "isGated": false,
+      "capabilities": {
+        "vision": false,
+        "tools": false,
+        "thinking": false
+      },
+      "supportedAccelerators": [
+        "cpu"
+      ],
+      "defaultConfig": {
+        "topK": 20,
+        "topP": 0.8,
+        "temperature": 0.7,
+        "maxTokens": 1024
+      },
+      "minAppVersion": "0.14.1"
     }
   ]
 }

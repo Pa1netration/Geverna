@@ -153,7 +153,7 @@ fun downloadFailureMessageRes(kind: DownloadFailureKind): Int = when (kind) {
 fun localModelCategory(id: String): String = when (id) {
     "gemma-4-e2b-it" -> "Plugins & sports information"
     "qwen2.5-1.5b-instruct", "deepseek-r1-distill-qwen-1.5b" -> "Coding & reasoning"
-    "gemma3-1b-it" -> "Lightweight smartphones"
+    "gemma3-1b-it", "qwen2-0.5b-instruct" -> "Lightweight smartphones"
     "gemma-3n-e2b-it" -> "Multimodal & general"
     else -> "Other models"
 }
@@ -163,6 +163,7 @@ fun localModelRecommendation(id: String): String = when (id) {
     "qwen2.5-1.5b-instruct" -> "Compact general model for basic coding and structured text."
     "deepseek-r1-distill-qwen-1.5b" -> "Reasoning and coding exercises; no native tools."
     "gemma3-1b-it" -> "Smallest bundled download; everyday chat."
+    "qwen2-0.5b-instruct" -> "Public compact CPU model; no native tools. Device compatibility not yet tested."
     "gemma-3n-e2b-it" -> "General and image questions; no native tools."
     else -> "Check model capabilities and device requirements."
 }
