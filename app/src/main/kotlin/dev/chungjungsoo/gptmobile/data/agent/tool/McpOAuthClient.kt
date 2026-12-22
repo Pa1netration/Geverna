@@ -2,6 +2,7 @@ package dev.chungjungsoo.gptmobile.data.agent.tool
 
 import dev.chungjungsoo.gptmobile.data.network.NetworkClient
 import io.ktor.client.HttpClient
+import io.ktor.client.request.header
 import io.ktor.client.request.accept
 import io.ktor.client.request.forms.FormDataContent
 import io.ktor.client.request.get
@@ -41,7 +42,8 @@ data class McpOAuthDiscovery(
     val authorizationEndpoint: String,
     val tokenEndpoint: String,
     val registrationEndpoint: String?,
-    val scopes: List<String>
+    val scopes: List<String>,
+    val tokenAuthMethods: List<String> = listOf("none")
 )
 
 @Serializable
@@ -52,7 +54,9 @@ data class McpOAuthPending(
     val resource: String,
     val redirectUri: String,
     val state: String,
-    val codeVerifier: String
+    val codeVerifier: String,
+    val clientSecret: String? = null,
+    val tokenAuthMethod: String = "none"
 )
 
 data class McpOAuthStart(
@@ -69,7 +73,9 @@ data class McpOAuthCredential(
     val tokenType: String,
     val refreshToken: String? = null,
     val expiresAtEpochSeconds: Long? = null,
-    val scope: String? = null
+    val scope: String? = null,
+    val clientSecret: String? = null,
+    val tokenAuthMethod: String = "none"
 )
 
 class McpOAuthException(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -136,9 +142,7 @@ class McpOAuthClient internal constructor(
             throw McpOAuthException("OAuth authorization server does not advertise PKCE S256.")
         }
         val tokenAuthMethods = authorizationMetadata.stringList("token_endpoint_auth_methods_supported")
-        if (tokenAuthMethods.isNotEmpty() && "none" !in tokenAuthMethods) {
-            throw McpOAuthException("OAuth authorization server does not support public clients.")
-        }
+
         val authorizationEndpoint = authorizationMetadata.requiredString("authorization_endpoint")
         val tokenEndpoint = authorizationMetadata.requiredString("token_endpoint")
         authorizationEndpoint.validatedUrl(allowCleartext, "OAuth authorization endpoint")
@@ -156,19 +160,30 @@ class McpOAuthClient internal constructor(
             authorizationEndpoint = authorizationEndpoint,
             tokenEndpoint = tokenEndpoint,
             registrationEndpoint = registrationEndpoint,
-            scopes = scopes
+            scopes = scopes,
+            tokenAuthMethods = tokenAuthMethods.ifEmpty { listOf("client_secret_basic") }
         )
     }
 
     suspend fun beginAuthorization(
         discovery: McpOAuthDiscovery,
         redirectUri: String,
-        suppliedClientId: String?
+        suppliedClientId: String?,
+        existingCredential: McpOAuthCredential? = null
     ): McpOAuthStart {
         require(redirectUri.isNotBlank()) { "OAuth redirect URI is required." }
         require(redirectUri.length <= MAX_OAUTH_URL_LENGTH) { "OAuth redirect URI is too long." }
-        val clientId = suppliedClientId?.takeIf { it.isNotBlank() }
-            ?: registerClient(discovery.registrationEndpoint, redirectUri)
+        val method = listOf("none", "client_secret_basic", "client_secret_post").firstOrNull { it in discovery.tokenAuthMethods }
+            ?: throw McpOAuthException("OAuth server has no supported client authentication method.")
+        val registration = when {
+            existingCredential != null && existingCredential.clientId == suppliedClientId &&
+                existingCredential.tokenEndpoint == discovery.tokenEndpoint && existingCredential.resource == discovery.resource &&
+                existingCredential.tokenAuthMethod in discovery.tokenAuthMethods ->
+                Registration(existingCredential.clientId, existingCredential.clientSecret, existingCredential.tokenAuthMethod)
+            !suppliedClientId.isNullOrBlank() && method == "none" -> Registration(suppliedClientId, null, method)
+            else -> registerClient(discovery.registrationEndpoint, redirectUri, method)
+        }
+        val clientId = registration.id
         clientId.validateClientId()
         val state = randomToken(32)
         val verifier = randomToken(64)
@@ -192,7 +207,9 @@ class McpOAuthClient internal constructor(
                 resource = discovery.resource,
                 redirectUri = redirectUri,
                 state = state,
-                codeVerifier = verifier
+                codeVerifier = verifier,
+                clientSecret = registration.secret,
+                tokenAuthMethod = registration.method
             )
         )
     }
@@ -227,7 +244,9 @@ class McpOAuthClient internal constructor(
             },
             clientId = pending.clientId,
             resource = pending.resource,
-            previousRefreshToken = null
+            previousRefreshToken = null,
+            clientSecret = pending.clientSecret,
+            tokenAuthMethod = pending.tokenAuthMethod
         )
     }
 
@@ -244,20 +263,25 @@ class McpOAuthClient internal constructor(
             },
             clientId = credential.clientId,
             resource = credential.resource,
-            previousRefreshToken = refreshToken
+            previousRefreshToken = refreshToken,
+            clientSecret = credential.clientSecret,
+            tokenAuthMethod = credential.tokenAuthMethod
         )
     }
 
-    private suspend fun registerClient(registrationEndpoint: String?, redirectUri: String): String {
+    private data class Registration(val id: String, val secret: String?, val method: String)
+
+    private suspend fun registerClient(registrationEndpoint: String?, redirectUri: String, method: String): Registration {
         val endpoint = registrationEndpoint
             ?: throw McpOAuthException("OAuth requires a pre-registered client ID or Dynamic Client Registration.")
+        if (method != "none") endpoint.validatedUrl(false, "OAuth registration endpoint")
         val response = httpClient.post(endpoint) {
             contentType(ContentType.Application.Json)
             setBody(
                 buildJsonObject {
                     put("client_name", "Geverna AI")
                     put("redirect_uris", buildJsonArray { add(JsonPrimitive(redirectUri)) })
-                    put("token_endpoint_auth_method", "none")
+                    put("token_endpoint_auth_method", method)
                     put(
                         "grant_types",
                         buildJsonArray {
@@ -269,7 +293,11 @@ class McpOAuthClient internal constructor(
                 }.toString()
             )
         }
-        return response.successfulJson("OAuth client registration").requiredString("client_id").also(String::validateClientId)
+        val result = response.successfulJson("OAuth client registration")
+        val actualMethod = result.string("token_endpoint_auth_method") ?: method
+        if (actualMethod != method) throw McpOAuthException("OAuth registration returned a different authentication method.")
+        val secret = if (method == "none") null else result.requiredString("client_secret").validatedToken("client secret")
+        return Registration(result.requiredString("client_id").also(String::validateClientId), secret, method)
     }
 
     private suspend fun requestToken(
@@ -277,11 +305,26 @@ class McpOAuthClient internal constructor(
         parameters: Parameters,
         clientId: String,
         resource: String,
-        previousRefreshToken: String?
+        previousRefreshToken: String?,
+        clientSecret: String?,
+        tokenAuthMethod: String
     ): McpOAuthCredential {
+        if (tokenAuthMethod != "none") endpoint.validatedUrl(false, "OAuth token endpoint")
+        val secret = if (tokenAuthMethod == "none") null else clientSecret
+            ?: throw McpOAuthException("OAuth client secret is missing.")
+        val form = Parameters.build {
+            parameters.entries().forEach { (key, values) ->
+                if (key != "client_id" || tokenAuthMethod != "client_secret_basic") appendAll(key, values)
+            }
+            if (tokenAuthMethod == "client_secret_post") append("client_secret", requireNotNull(secret))
+        }
         val response = httpClient.post(endpoint) {
+            if (tokenAuthMethod == "client_secret_basic") {
+                val encoded = java.net.URLEncoder.encode(clientId, "UTF-8") + ":" + java.net.URLEncoder.encode(requireNotNull(secret), "UTF-8")
+                header(HttpHeaders.Authorization, "Basic " + Base64.getEncoder().encodeToString(encoded.encodeToByteArray()))
+            }
             contentType(ContentType.Application.FormUrlEncoded)
-            setBody(FormDataContent(parameters))
+            setBody(FormDataContent(form))
         }.successfulJson("OAuth token request")
         val tokenType = response.requiredString("token_type")
         if (!tokenType.equals("Bearer", ignoreCase = true)) {
@@ -304,7 +347,9 @@ class McpOAuthClient internal constructor(
             tokenType = tokenType,
             refreshToken = refreshToken,
             expiresAtEpochSeconds = expiresIn?.let { nowEpochSeconds() + it },
-            scope = scope
+            scope = scope,
+            clientSecret = clientSecret,
+            tokenAuthMethod = tokenAuthMethod
         )
     }
 

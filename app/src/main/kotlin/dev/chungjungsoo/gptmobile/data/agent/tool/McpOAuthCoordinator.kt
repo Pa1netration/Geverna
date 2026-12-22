@@ -29,7 +29,8 @@ class McpOAuthCoordinator @Inject constructor(
             resourceUrl = connection.endpointUrl ?: throw McpOAuthException("MCP endpoint is required."),
             allowCleartext = connection.allowCleartext
         )
-        val start = oauthClient.beginAuthorization(discovery, redirectUri, connection.oauthClientId)
+        val existing = connection.secretRef?.let { readSecret<McpOAuthCredential>(it) }
+        val start = oauthClient.beginAuthorization(discovery, redirectUri, connection.oauthClientId, existing)
         if (start.pending.clientId != connection.oauthClientId) {
             connectionRepository.upsertConnection(connection.copy(oauthClientId = start.pending.clientId))
         }

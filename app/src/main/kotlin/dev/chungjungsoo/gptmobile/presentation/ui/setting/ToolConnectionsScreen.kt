@@ -40,6 +40,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -644,7 +645,7 @@ private fun ToolConnectionsTopBar(
     onAddClick: () -> Unit,
     showAddAction: Boolean
 ) {
-    LargeTopAppBar(
+    TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.background,
             titleContentColor = MaterialTheme.colorScheme.onBackground
@@ -763,7 +764,9 @@ private fun ToolConnectionItem(
                     maxLines = 2
                 )
             },
-            trailingContent = {
+            colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent)
+        )
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 if (isBusy) {
                     CircularProgressIndicator(
                         modifier = Modifier
@@ -802,9 +805,7 @@ private fun ToolConnectionItem(
                         }
                     }
                 }
-            },
-            colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent)
-        )
+        }
         if (connection.type == ToolConnectionType.MCP) {
             Text("Independent MCP · Confirm each remote action", modifier = Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall)
             DirectPluginPanel(connection, actionsEnabled && (connection.authType == ToolConnectionAuthType.NONE || connection.secretRef != null))
