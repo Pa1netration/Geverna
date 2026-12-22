@@ -1,5 +1,8 @@
 package com.geverna.presentation.ui.chat
 
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.BorderStroke
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -49,8 +52,9 @@ fun ThinkingEffortControl(
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Column(modifier = modifier.padding(start = 8.dp, top = 4.dp)) {
-        TextButton(
+    Column(modifier = modifier.padding(horizontal = 4.dp)) {
+        OutlinedButton(
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             onClick = { expanded = true },
             enabled = state.enabled
         ) {

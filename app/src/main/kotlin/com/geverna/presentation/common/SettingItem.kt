@@ -1,5 +1,11 @@
 package com.geverna.presentation.common
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.Alignment
+
+import androidx.compose.material3.MaterialTheme
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +37,7 @@ fun SettingItem(
     onItemClick: () -> Unit,
     showTrailingIcon: Boolean,
     showLeadingIcon: Boolean,
+    statusContent: (@Composable () -> Unit)? = null,
     leadingIcon: @Composable () -> Unit? = {}
 ) {
     val interactionModifier = if (enabled) {
@@ -55,6 +62,7 @@ fun SettingItem(
         headlineContent = {
             Text(
                 text = title,
+                style = MaterialTheme.typography.titleMedium,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1
             )
@@ -63,6 +71,8 @@ fun SettingItem(
             description?.let {
                 Text(
                     text = it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else colors.disabledHeadlineColor,
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 2
                 )
@@ -77,12 +87,15 @@ fun SettingItem(
         } else {
             null
         },
-        trailingContent = if (showTrailingIcon) {
+        trailingContent = if (showTrailingIcon || statusContent != null) {
             {
-                Icon(
-                    imageVector = ImageVector.vectorResource(id = R.drawable.ic_round_arrow_right),
-                    contentDescription = null
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    statusContent?.invoke()
+                    if (showTrailingIcon) Icon(
+                        imageVector = ImageVector.vectorResource(id = R.drawable.ic_round_arrow_right),
+                        contentDescription = null
+                    )
+                }
             }
         } else {
             null

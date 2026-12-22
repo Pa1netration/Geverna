@@ -1,5 +1,12 @@
 package com.geverna.presentation.ui.setting
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.TopAppBar
+
 import android.content.ClipData
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -64,6 +71,11 @@ fun AboutScreen(
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
+            Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Image(painterResource(R.drawable.aurora_logo), null, Modifier.size(96.dp))
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+                Text("v$version · Aurora", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             SettingsSection(title = stringResource(R.string.app_identity)) {
                 SettingItem(
                     title = stringResource(R.string.app_name),
@@ -105,7 +117,7 @@ fun AboutTopAppBar(
     scrollBehavior: TopAppBarScrollBehavior,
     navigationOnClick: () -> Unit
 ) {
-    LargeTopAppBar(
+    TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.background,
             titleContentColor = MaterialTheme.colorScheme.onBackground

@@ -1,7 +1,2 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="36dp" android:height="36dp" android:viewportWidth="120" android:viewportHeight="120">
-<group>
-<path android:fillColor="#24203F" android:pathData="M30,4 H90 Q116,4 116,30 V90 Q116,116 90,116 H30 Q4,116 4,90 V30 Q4,4 30,4 Z"/>
-<path android:fillColor="#00000000" android:strokeColor="#A99AFF" android:strokeWidth="10" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M84,35 A35,35 0,1 0,87 80 L87,60 H61"/>
-<path android:fillColor="#70E5D4" android:pathData="M91,17 L95,28 L106,32 L95,36 L91,47 L87,36 L76,32 L87,28 Z"/>
-</group>
-</vector>
+<?xml version="1.0" encoding="utf-8"?>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/aurora_logo" android:gravity="fill" />

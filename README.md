@@ -1,11 +1,11 @@
 <div align="center">
-<img width="160" height="160" src="images/geverna-logo.svg" alt="Geverna logo">
+<img width="160" height="160" src="images/logo.png" alt="Geverna logo">
 
 # Geverna
 
 Multi-provider chat, on-device models and custom plugins for Android.
 
-**v0.16.1 · Cloud Reliability Hotfix**
+**v0.16.2 · Aurora Redesign**
 </div>
 
 ## Features
@@ -16,7 +16,7 @@ Multi-provider chat, on-device models and custom plugins for Android.
 - Independent Plugin Hub, favorites, dynamic tool forms, direct execution and session activity.
 - Chat composer plugin controls: Automatic, Manual and Disabled.
 - Structured tool results, local chat history, attachment support and encrypted credentials.
-- Material 3 / Midnight Violet, dark mode and localized interface.
+- Material 3 / Aurora, dark mode and localized interface.
 
 ## Install and build
 
@@ -26,6 +26,7 @@ The installed application ID remains `com.geverna.ai` for update compatibility. 
 
 ## Documentation
 
+- [Aurora redesign and acceptance tests](docs/aurora-v0.16.2.md)
 - [Custom plugin setup](docs/custom-plugins.md)
 - [Plugin Hub](docs/plugin-hub.md)
 - [Agent tools and privacy](docs/agent-tools.md)

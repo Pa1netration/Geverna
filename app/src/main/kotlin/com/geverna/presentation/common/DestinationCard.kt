@@ -1,5 +1,7 @@
 package com.geverna.presentation.common
 
+import androidx.compose.foundation.border
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -54,6 +56,7 @@ fun DestinationCard(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium)
             .semantics(mergeDescendants = true) {
                 role = Role.Button
                 this.selected = selected

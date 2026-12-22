@@ -51,7 +51,7 @@ fun StartScreen(onStartClick: () -> Unit) {
 @Composable
 fun StartScreenLogo(modifier: Modifier = Modifier) {
     Image(
-        painter = painterResource(R.drawable.ic_geverna_no_padding),
+        painter = painterResource(R.drawable.aurora_logo),
         contentDescription = stringResource(R.string.geverna_introduction_logo),
         contentScale = ContentScale.FillHeight,
         modifier = modifier

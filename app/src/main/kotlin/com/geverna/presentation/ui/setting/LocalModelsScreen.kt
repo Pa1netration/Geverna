@@ -1,5 +1,7 @@
 package com.geverna.presentation.ui.setting
 
+import androidx.compose.material3.TopAppBar
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -163,7 +165,7 @@ private fun LocalModelsTopBar(
     scrollBehavior: TopAppBarScrollBehavior,
     onNavigationClick: () -> Unit
 ) {
-    LargeTopAppBar(
+    TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.background,
             titleContentColor = MaterialTheme.colorScheme.onBackground

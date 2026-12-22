@@ -1,5 +1,15 @@
 package com.geverna.presentation.ui.setting
 
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Build
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -107,7 +117,7 @@ fun SettingScreen(
                     title = stringResource(R.string.add_platform),
                     description = stringResource(R.string.add_platform_description),
                     onItemClick = onNavigateToAddPlatform,
-                    showTrailingIcon = false,
+                    showTrailingIcon = true,
                     showLeadingIcon = true,
                     leadingIcon = {
                         Icon(
@@ -122,7 +132,8 @@ fun SettingScreen(
                     description = stringResource(R.string.local_models_description),
                     onItemClick = onNavigateToLocalModels,
                     showTrailingIcon = true,
-                    showLeadingIcon = false
+                    showLeadingIcon = true,
+                    leadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_model), null, tint = MaterialTheme.colorScheme.primary) }
                 )
                 if (platformState.isEmpty()) {
                     Text(
@@ -133,6 +144,7 @@ fun SettingScreen(
                     )
                 } else {
                     platformState.forEach { platform ->
+                        HorizontalDivider(Modifier.padding(start = 56.dp, end = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                         PlatformItem(
                             platform = platform,
                             onItemClick = { onNavigateToPlatformSetting(platform.uid) }
@@ -146,7 +158,8 @@ fun SettingScreen(
                     description = stringResource(R.string.web_tools_description),
                     onItemClick = onNavigateToToolConnections,
                     showTrailingIcon = true,
-                    showLeadingIcon = false
+                    showLeadingIcon = true,
+                    leadingIcon = { Icon(Icons.Outlined.Build, null, tint = MaterialTheme.colorScheme.primary) }
                 )
             }
             SettingsSection(title = stringResource(R.string.settings_app)) {
@@ -166,7 +179,7 @@ private fun SettingTopBar(
     scrollBehavior: TopAppBarScrollBehavior,
     navigationOnClick: () -> Unit
 ) {
-    LargeTopAppBar(
+    TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.background,
             titleContentColor = MaterialTheme.colorScheme.onBackground
@@ -209,7 +222,8 @@ fun ThemeSetting(
         ),
         onItemClick = onItemClick,
         showTrailingIcon = true,
-        showLeadingIcon = false
+        showLeadingIcon = true,
+        leadingIcon = { Icon(Icons.Outlined.Settings, null, tint = MaterialTheme.colorScheme.primary) }
     )
 }
 
@@ -222,7 +236,8 @@ fun AboutPageItem(
         description = stringResource(R.string.about_description),
         onItemClick = onItemClick,
         showTrailingIcon = true,
-        showLeadingIcon = false
+        showLeadingIcon = true,
+        leadingIcon = { Icon(Icons.Outlined.Info, null, tint = MaterialTheme.colorScheme.primary) }
     )
 }
 
@@ -293,9 +308,16 @@ fun PlatformItem(
 ) {
     SettingItem(
         title = platform.name,
-        description = "${getClientTypeDisplayName(platform.compatibleType)} • ${if (platform.enabled) stringResource(R.string.enabled) else stringResource(R.string.disabled)}",
+        description = getClientTypeDisplayName(platform.compatibleType),
         onItemClick = onItemClick,
         showTrailingIcon = true,
-        showLeadingIcon = false
+        showLeadingIcon = true,
+        statusContent = {
+            val colors = MaterialTheme.colorScheme
+            Surface(shape = MaterialTheme.shapes.small, color = if (platform.enabled) colors.tertiaryContainer else colors.surfaceContainerHigh) {
+                Text(stringResource(if (platform.enabled) R.string.enabled else R.string.disabled), Modifier.padding(horizontal = 7.dp, vertical = 4.dp), color = if (platform.enabled) colors.onTertiaryContainer else colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            }
+        },
+        leadingIcon = { Icon(ImageVector.vectorResource(R.drawable.ic_model), null, tint = MaterialTheme.colorScheme.primary) }
     )
 }

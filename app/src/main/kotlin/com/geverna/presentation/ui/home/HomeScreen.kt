@@ -1,5 +1,27 @@
 package com.geverna.presentation.ui.home
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.Surface
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import com.geverna.presentation.theme.AuroraAction
+import com.geverna.presentation.theme.auroraBorderBrush
+import com.geverna.presentation.theme.auroraCardBrush
+import com.geverna.presentation.theme.ProviderChip
+import android.text.format.DateUtils
+
 import android.content.res.Configuration
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -181,7 +203,8 @@ fun HomeScreen(
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.padding(innerPadding),
-            state = listState
+            state = listState,
+            contentPadding = PaddingValues(bottom = 96.dp)
         ) {
             when {
                 chatListState.isLoading -> item {
@@ -225,15 +248,19 @@ fun HomeScreen(
 
                 else -> {
                     if (!chatListState.isSearchMode) {
-                        item { ChatsTitle(scrollBehavior) }
+                        item { ChatsTitle(scrollBehavior, chatListState.chats.size) }
                     }
                     itemsIndexed(chatListState.chats, key = { _, it -> it.id }) { idx, chatRoom ->
                         val usingPlatform = chatRoom.enabledPlatform.joinToString(", ") { uid -> platformState.getPlatformName(uid) }
+                        val relativeTime = DateUtils.getRelativeTimeSpanString(chatRoom.updatedAt * 1000L, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
+                        val cardShape = MaterialTheme.shapes.medium
                         ListItem(
                             modifier = Modifier
                                 .animateItem()
-                                .padding(horizontal = 16.dp, vertical = 4.dp)
-                                .clip(MaterialTheme.shapes.medium)
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                                .clip(cardShape)
+                                .background(auroraCardBrush())
+                                .border(1.dp, auroraBorderBrush(), cardShape)
                                 .combinedClickable(
                                     onLongClick = {
                                         if (!chatListState.isSearchMode) {
@@ -249,7 +276,7 @@ fun HomeScreen(
                                         }
                                     }
                                 ),
-                            headlineContent = { Text(text = chatRoom.title, style = MaterialTheme.typography.titleMedium) },
+                            headlineContent = { Text(text = chatRoom.title, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis) },
                             leadingContent = {
                                 if (chatListState.isSelectionMode) {
                                     Checkbox(
@@ -257,17 +284,20 @@ fun HomeScreen(
                                         onCheckedChange = { homeViewModel.selectChat(idx) }
                                     )
                                 } else {
-                                    Icon(
-                                        ImageVector.vectorResource(id = R.drawable.ic_rounded_chat),
-                                        contentDescription = null
-                                    )
+                                    Box(Modifier.size(44.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.small)
+                                        .border(1.dp, auroraBorderBrush(), MaterialTheme.shapes.small), contentAlignment = Alignment.Center) {
+                                        Icon(ImageVector.vectorResource(id = R.drawable.ic_rounded_chat), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    }
                                 }
                             },
                             supportingContent = {
-                                Text(text = stringResource(R.string.using_certain_platform, usingPlatform))
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)) {
+                                    Text(relativeTime, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                                    ProviderChip(stringResource(R.string.using_certain_platform, usingPlatform), provider = usingPlatform)
+                                }
                             },
                             colors = ListItemDefaults.colors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                                containerColor = Color.Transparent
                             )
                         )
                     }
@@ -315,7 +345,7 @@ fun HomeTopAppBar(
     onSearchQueryChanged: (String) -> Unit,
     searchQuery: String
 ) {
-    TopAppBar(
+    CenterAlignedTopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
             scrolledContainerColor = if (isSelectionMode) MaterialTheme.colorScheme.primaryContainer else Color.Unspecified,
             containerColor = if (isSelectionMode) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.background,
@@ -360,13 +390,10 @@ fun HomeTopAppBar(
                 }
 
                 else -> {
-                    Text(
-                        modifier = Modifier.padding(4.dp),
-                        text = stringResource(R.string.app_name),
-                        maxLines = 1,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Image(painterResource(R.drawable.aurora_logo), contentDescription = null, modifier = Modifier.size(38.dp))
+                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
         },
@@ -454,15 +481,13 @@ fun HomeTopAppBar(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ChatsTitle(scrollBehavior: TopAppBarScrollBehavior) {
-    Text(
-        modifier = Modifier
-            .padding(top = 32.dp)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        text = stringResource(R.string.chats),
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 1.0F - scrollBehavior.state.overlappedFraction),
-        style = MaterialTheme.typography.headlineLarge
-    )
+private fun ChatsTitle(scrollBehavior: TopAppBarScrollBehavior, count: Int) {
+    Row(Modifier.padding(start = 20.dp, top = 24.dp, end = 20.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.chats), style = MaterialTheme.typography.headlineLarge)
+        Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            Text(count.toString(), Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelLarge)
+        }
+    }
 }
 
 @Composable
@@ -496,13 +521,13 @@ fun NewChatButton(
     } else {
         modifier
     }
-    ExtendedFloatingActionButton(
-        modifier = fabModifier,
-        onClick = { onClick() },
-        expanded = expanded,
-        icon = { Icon(Icons.Filled.Add, stringResource(R.string.new_chat)) },
-        text = { Text(text = stringResource(R.string.new_chat)) }
-    )
+    Surface(modifier = fabModifier, shape = RoundedCornerShape(32.dp), shadowElevation = 5.dp, color = Color.Transparent) {
+        Row(Modifier.background(AuroraAction).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 20.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Add, stringResource(R.string.new_chat), tint = Color.White)
+            if (expanded) Text(stringResource(R.string.new_chat), color = Color.White, style = MaterialTheme.typography.labelLarge)
+        }
+    }
 }
 
 @Composable

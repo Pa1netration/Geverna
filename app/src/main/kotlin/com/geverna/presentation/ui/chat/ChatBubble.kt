@@ -1,5 +1,10 @@
 package com.geverna.presentation.ui.chat
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateFloatAsState
@@ -85,9 +90,11 @@ fun UserChatBubble(
     onCopyClick: () -> Unit = {},
     onEditClick: () -> Unit = {}
 ) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < .35f
+    val shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 22.dp, bottomEnd = 6.dp)
     val cardColor = CardColors(
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        containerColor = if (dark) Color.Transparent else MaterialTheme.colorScheme.primaryContainer,
+        contentColor = if (dark) Color.White else MaterialTheme.colorScheme.onPrimaryContainer,
         disabledContentColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.38f),
         disabledContainerColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.38f)
     )
@@ -97,7 +104,7 @@ fun UserChatBubble(
 
     Column(horizontalAlignment = Alignment.End) {
         Card(
-            modifier = modifier
+            modifier = modifier.clip(shape).then(if (dark) Modifier.background(Brush.linearGradient(listOf(Color(0xFF352599), Color(0xFF6029A2)))) else Modifier)
                 .semantics(mergeDescendants = true) {
                     onLongClick(label = messageActionsLabel) {
                         isActionsSheetOpen = true
@@ -107,7 +114,7 @@ fun UserChatBubble(
                 .pointerInput(contentIdentity) {
                     detectTapGestures(onLongPress = { isActionsSheetOpen = true })
                 },
-            shape = RoundedCornerShape(32.dp),
+            shape = shape,
             colors = cardColor
         ) {
             ChatMarkdown(
@@ -291,7 +298,7 @@ fun OpponentChatBubble(
 
             revisionIndexLabel?.let { label ->
                 Row(
-                    modifier = Modifier.padding(start = 8.dp),
+                    modifier = Modifier.padding(start = 8.dp, top = 8.dp).border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(
@@ -562,7 +569,7 @@ fun GevernaIcon(loading: Boolean) {
             .padding(start = 8.dp)
             .size(40.dp)
             .clip(RoundedCornerShape(40.dp))
-            .background(color = Color(0xFF24203F)),
+            .background(color = MaterialTheme.colorScheme.surfaceContainerLow),
         contentAlignment = Alignment.Center
     ) {
         if (loading) {
@@ -571,9 +578,9 @@ fun GevernaIcon(loading: Boolean) {
             )
         }
         Image(
-            painter = painterResource(R.drawable.ic_geverna_no_padding),
+            painter = painterResource(R.drawable.aurora_logo),
             contentDescription = null,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(36.dp)
         )
     }
 }

@@ -1,5 +1,13 @@
 package com.geverna.presentation.ui.chat
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.ui.graphics.Color
+import com.geverna.presentation.theme.AuroraSend
+import com.geverna.presentation.theme.ProviderChip
+
 import android.Manifest
 import android.content.ClipData
 import android.content.Context
@@ -257,7 +265,8 @@ fun ChatScreen(
                     } else {
                         isContextPlatformPickerOpen = true
                     }
-                }
+                },
+                providerName = chatRoom.enabledPlatform.singleOrNull()?.let { uid -> appAllPlatforms.firstOrNull { it.uid == uid }?.name }
             )
         }
     ) { innerPadding ->
@@ -324,7 +333,7 @@ fun ChatScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Image(
-                            painter = painterResource(R.drawable.ic_geverna_no_padding),
+                            painter = painterResource(R.drawable.aurora_logo),
                             contentDescription = null,
                             modifier = Modifier.size(76.dp)
                         )
@@ -592,6 +601,10 @@ private fun ChatMessagePair(
                         loadingStates = loadingStates
                     )
                 )
+                if (enabledPlatformsInChat.size <= 1) {
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium)
+                }
                 if (enabledPlatformsInChat.size > 1) {
                     Row(
                         modifier = Modifier
@@ -726,12 +739,18 @@ private fun ChatTopBar(
     onChatTitleItemClick: () -> Unit,
     onChatModelItemClick: () -> Unit,
     onExportChatItemClick: () -> Unit,
-    onChatContextItemClick: () -> Unit
+    onChatContextItemClick: () -> Unit,
+    providerName: String? = null
 ) {
     var isDropDownMenuExpanded by remember { mutableStateOf(false) }
 
     TopAppBar(
-        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(title, modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                providerName?.let { ProviderChip(it, modifier = Modifier.widthIn(max = 110.dp)) }
+            }
+        },
         navigationIcon = {
             IconButton(
                 onClick = onBackAction
@@ -907,74 +926,50 @@ fun ChatInputBox(
         shadowElevation = 0.dp
     ) {
         Column {
-            thinkingEffortState?.let { state ->
-                ThinkingEffortControl(
-                    state = state,
-                    onSelect = onThinkingEffortSelected
-                )
-            }
             if (selectedAttachments.isNotEmpty()) {
-                FileThumbnailRow(
-                    selectedAttachments = selectedAttachments,
-                    onFileRemoved = onFileRemoved
-                )
+                FileThumbnailRow(selectedAttachments = selectedAttachments, onFileRemoved = onFileRemoved)
             }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    enabled = chatEnabled,
-                    onClick = { filePickerLauncher.launch("image/*") }
-                ) {
-                    Icon(
-                        imageVector = ImageVector.vectorResource(R.drawable.ic_attach_file),
-                        contentDescription = stringResource(R.string.attach_file)
+            BoundedDraftEditor(
+                state = inputState,
+                enabled = chatEnabled,
+                textStyle = mergedStyle,
+                flushHandle = draftFlush,
+                onHasTextChange = { hasQuestionText = it },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).heightIn(min = 36.dp),
+                placeholder = {
+                    Text(
+                        modifier = Modifier.alpha(0.75f),
+                        text = if (chatEnabled) stringResource(R.string.ask_a_question) else stringResource(R.string.some_platforms_disabled)
                     )
                 }
-                BoundedDraftEditor(
-                    state = inputState,
-                    enabled = chatEnabled,
-                    textStyle = mergedStyle,
-                    flushHandle = draftFlush,
-                    onHasTextChange = { hasQuestionText = it },
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 8.dp),
-                    placeholder = {
-                        Text(
-                            modifier = Modifier.alpha(0.75f),
-                            text = if (chatEnabled) {
-                                stringResource(R.string.ask_a_question)
-                            } else {
-                                stringResource(R.string.some_platforms_disabled)
-                            }
-                        )
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(enabled = chatEnabled, onClick = { filePickerLauncher.launch("image/*") }) {
+                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.attach_file))
+                }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    thinkingEffortState?.let { state ->
+                        ThinkingEffortControl(state = state, onSelect = onThinkingEffortSelected)
                     }
-                )
+                }
+                val canSend = isRunning || (chatEnabled && sendButtonEnabled && hasQuestionText)
                 IconButton(
-                    enabled = isRunning || (chatEnabled && sendButtonEnabled && hasQuestionText),
-                    onClick = if (isRunning) {
-                        onCancelButtonClick
-                    } else {
-                        {
-                            draftFlush.flush(inputState)
-                            onSendButtonClick()
-                        }
+                    modifier = Modifier.size(48.dp).padding(3.dp).clip(CircleShape).then(
+                        if (canSend) Modifier.background(AuroraSend) else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    ),
+                    enabled = canSend,
+                    onClick = if (isRunning) onCancelButtonClick else {
+                        { draftFlush.flush(inputState); onSendButtonClick() }
                     }
                 ) {
                     if (isRunning) {
-                        Icon(
-                            imageVector = Icons.Filled.Stop,
-                            contentDescription = stringResource(R.string.cancel_active_runs)
-                        )
+                        Icon(Icons.Filled.Stop, contentDescription = stringResource(R.string.cancel_active_runs), tint = Color.White)
                     } else {
-                        Icon(
-                            imageVector = ImageVector.vectorResource(id = R.drawable.ic_send),
-                            contentDescription = stringResource(R.string.send)
-                        )
+                        Icon(ImageVector.vectorResource(R.drawable.ic_send), contentDescription = stringResource(R.string.send),
+                            tint = if (canSend) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
