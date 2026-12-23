@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2 — Aurora loading ring
+
+- Draw a full circular animated loading ring with a separate 52 dp avatar container and inset stroke.
+- Use a smaller ring instead of the streaming dot for replies, tool activity and thinking.
+- Preserve existing loading state, catalog, data, signing and optimized APK packaging. Device validation required.
+
 ## 1.1.1 — Aurora UI polish
 
 - Unify local model selection and download information in Aurora cards, with search and a no-token filter in the platform picker.

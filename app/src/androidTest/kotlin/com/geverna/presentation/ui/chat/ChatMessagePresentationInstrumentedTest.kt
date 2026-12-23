@@ -6,6 +6,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -82,7 +85,7 @@ class ChatMessagePresentationInstrumentedTest {
         composeRule.onNodeWithContentDescription("Copy Text").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("Message actions").assertDoesNotExist()
         composeRule.onNodeWithText("Answer").assertExists()
-        composeRule.onNodeWithText("●").assertExists()
+        composeRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertExists()
         composeRule.onNodeWithContentDescription("Tool in progress").assertDoesNotExist()
     }
 
@@ -103,7 +106,7 @@ class ChatMessagePresentationInstrumentedTest {
             }
         }
 
-        composeRule.onAllNodesWithText("●").assertCountEquals(1)
+        composeRule.onAllNodes(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertCountEquals(1)
         composeRule.onNodeWithText("Details").assertExists()
         composeRule.onNodeWithContentDescription("Tool in progress").assertDoesNotExist()
     }
@@ -116,11 +119,22 @@ class ChatMessagePresentationInstrumentedTest {
             }
         }
 
-        composeRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertExists()
+        composeRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate))
+            .assertExists()
+            .assertWidthIsEqualTo(52.dp)
+            .assertHeightIsEqualTo(52.dp)
     }
 
     @Test
-    fun expandedPostToolStreamingRetainsOneTrailingDot() {
+    fun idleLogoDoesNotShowProgressRing() {
+        composeRule.setContent {
+            GevernaTheme { GevernaIcon(loading = false) }
+        }
+        composeRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertDoesNotExist()
+    }
+
+    @Test
+    fun expandedPostToolStreamingRetainsOneTrailingRing() {
         composeRule.setContent {
             GevernaTheme {
                 OpponentChatBubble(
@@ -140,11 +154,11 @@ class ChatMessagePresentationInstrumentedTest {
 
         composeRule.onNodeWithText("Details").performClick()
 
-        composeRule.onAllNodesWithText("●").assertCountEquals(1)
+        composeRule.onAllNodes(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertCountEquals(1)
         composeRule.onNodeWithContentDescription("Tool in progress").assertDoesNotExist()
-        val dotTop = composeRule.onNodeWithText("●").fetchSemanticsNode().boundsInRoot.top
+        val ringTop = composeRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).fetchSemanticsNode().boundsInRoot.top
         val attachmentTop = composeRule.onNodeWithContentDescription("notes.txt").fetchSemanticsNode().boundsInRoot.top
-        assertTrue(dotTop < attachmentTop)
+        assertTrue(ringTop < attachmentTop)
     }
 
     @Test
@@ -162,8 +176,8 @@ class ChatMessagePresentationInstrumentedTest {
         composeRule.onNode(hasClickAction()).performClick()
 
         val contentBottom = composeRule.onNodeWithText("Detailed reasoning").fetchSemanticsNode().boundsInRoot.bottom
-        val dotTop = composeRule.onNodeWithText("●").fetchSemanticsNode().boundsInRoot.top
-        assertTrue(dotTop >= contentBottom)
+        val ringTop = composeRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).fetchSemanticsNode().boundsInRoot.top
+        assertTrue(ringTop >= contentBottom)
     }
 
     @Test

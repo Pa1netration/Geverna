@@ -39,7 +39,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardColors
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -351,9 +350,7 @@ private fun QuietAssistantContent(
                 modifier = Modifier.padding(16.dp)
             )
             if (showStreamingIndicator) {
-                Text(
-                    text = "●",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                AuroraChatLoadingRing(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
             }
@@ -502,9 +499,7 @@ private fun AssistantProcessContent(
         lastProcessIndex >= 0 &&
         timeline[lastProcessIndex].type == AssistantTimelineItemType.TOOL
     ) {
-        Text(
-            text = "●",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        AuroraChatLoadingRing(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
     }
@@ -554,9 +549,7 @@ private fun LegacyAssistantProcessContent(
         onViewFull = onViewFull
     )
     if (showStreamingIndicator && thoughts.isBlank()) {
-        Text(
-            text = "●",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        AuroraChatLoadingRing(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
     }
@@ -567,19 +560,17 @@ fun GevernaIcon(loading: Boolean) {
     Box(
         modifier = Modifier
             .padding(start = 8.dp)
-            .size(40.dp),
+            .size(52.dp),
         contentAlignment = Alignment.Center
     ) {
-        if (loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(40.dp)
-            )
-        }
         Image(
             painter = painterResource(R.drawable.aurora_logo),
             contentDescription = null,
             modifier = Modifier.size(36.dp)
         )
+        if (loading) {
+            AuroraChatLoadingRing(diameter = 52.dp, strokeWidth = 2.5.dp)
+        }
     }
 }
 
