@@ -2,7 +2,7 @@
 
 | Topic | Reference |
 | --- | --- |
-| Stable release and GitHub assets | [1.1.0](release-v1.1.0.md), [1.0.0](release-v1.0.0.md) |
+| Stable release and GitHub assets | [1.1.1](release-v1.1.1.md), [1.1.0](release-v1.1.0.md), [1.0.0](release-v1.0.0.md) |
 | Release candidate and acceptance gates | [0.18.0](release-candidate-v0.18.0.md) |
 | APK size and local context | [0.17.0 optimization](optimization-v0.17.0.md) |
 | Plugin store and manifests | [Plugin ecosystem](plugin-ecosystem-v0.16.3.md) |

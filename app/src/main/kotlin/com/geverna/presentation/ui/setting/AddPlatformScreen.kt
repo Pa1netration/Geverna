@@ -14,21 +14,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -53,13 +53,14 @@ import com.geverna.R
 import com.geverna.data.ModelConstants
 import com.geverna.data.database.entity.PlatformV2
 import com.geverna.data.model.ClientType
+import com.geverna.presentation.common.AuroraButton
 import com.geverna.presentation.common.DestinationCard
 import com.geverna.presentation.common.isPlatformApiKeyValid
 import com.geverna.presentation.common.isPlatformApiUrlValid
+import com.geverna.presentation.theme.ProviderChip
 import com.geverna.presentation.ui.localmodel.LocalModelDownloadDialogHost
 import com.geverna.presentation.ui.localmodel.rememberLocalModelDownloader
 import com.geverna.presentation.ui.setup.LocalModelCatalogPicker
-import com.geverna.util.pinnedExitUntilCollapsedScrollBehavior
 
 private enum class AddPlatformStep { API_TYPE, DETAILS }
 
@@ -81,9 +82,7 @@ fun AddPlatformScreen(
     var model by rememberSaveable { mutableStateOf("") }
     var isReasoningEnabled by rememberSaveable { mutableStateOf(false) }
     val scrollState = rememberScrollState()
-    val scrollBehavior = pinnedExitUntilCollapsedScrollBehavior(
-        canScroll = { scrollState.canScrollForward || scrollState.canScrollBackward }
-    )
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val catalogModels by viewModel.catalogLocalModels.collectAsStateWithLifecycle()
     val downloadState by viewModel.localModelDownloadState.collectAsStateWithLifecycle()
     val selectedLocalModelId by viewModel.selectedCatalogEntryId.collectAsStateWithLifecycle()
@@ -225,6 +224,7 @@ fun AddPlatformScreen(
                     }
                 } else {
                     val clientType = selectedClientType ?: ClientType.OPENAI
+                    ProviderChip(label = getClientTypeName(clientType))
                     val isMistralUrlError = clientType == ClientType.MISTRAL &&
                         apiUrl.isNotBlank() &&
                         !isPlatformApiUrlValid(clientType, apiUrl)
@@ -237,6 +237,7 @@ fun AddPlatformScreen(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
                     )
                     OutlinedTextField(
+                        shape = RoundedCornerShape(16.dp),
                         value = platformName,
                         onValueChange = { platformName = it },
                         label = { Text(stringResource(R.string.platform_name)) },
@@ -255,6 +256,7 @@ fun AddPlatformScreen(
                     )
                     if (clientType != ClientType.LITERT_LM) {
                         OutlinedTextField(
+                        shape = RoundedCornerShape(16.dp),
                             value = apiUrl,
                             onValueChange = { apiUrl = it },
                             label = { Text(stringResource(R.string.api_url)) },
@@ -274,6 +276,7 @@ fun AddPlatformScreen(
                             }
                         )
                         OutlinedTextField(
+                        shape = RoundedCornerShape(16.dp),
                             value = apiKey,
                             onValueChange = { apiKey = it },
                             label = { Text(stringResource(R.string.api_key)) },
@@ -292,6 +295,7 @@ fun AddPlatformScreen(
                             }
                         )
                         OutlinedTextField(
+                        shape = RoundedCornerShape(16.dp),
                             value = model,
                             onValueChange = { model = it },
                             label = { Text(stringResource(R.string.model)) },
@@ -379,7 +383,7 @@ private fun AddPlatformTopBar(
     onNavigationClick: () -> Unit,
     navigationEnabled: Boolean
 ) {
-    LargeTopAppBar(
+    TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, titleContentColor = MaterialTheme.colorScheme.onBackground),
         title = { Text(modifier = Modifier.padding(4.dp), text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
@@ -426,7 +430,7 @@ private fun AddPlatformSaveBar(
                         .padding(bottom = 8.dp)
                 )
             }
-            Button(
+            AuroraButton(
                 onClick = onSave,
                 enabled = isSaveEnabled,
                 modifier = Modifier

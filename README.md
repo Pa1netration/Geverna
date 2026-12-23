@@ -7,7 +7,7 @@
 
 Multi-provider chat, on-device intelligence and custom MCP plugins for Android.
 
-**v1.1.0 · Aurora**
+**v1.1.1 · Aurora**
 </div>
 
 ## Highlights
@@ -38,7 +38,7 @@ The v0.17.0 and v0.18.0 device tester reported 14 MB ARM64 and 24 MB universal (
 
 ## Build and validate
 
-Use the Gradle wrapper, JDK 17 and Android SDK/NDK versions in `app/build.gradle.kts`. The existing CI prepares native inputs and verifies licenses and native hashes. See [release procedure](docs/release-v1.1.0.md) for build, signing and acceptance gates. Do not commit signing keys or provider credentials.
+Use the Gradle wrapper, JDK 17 and Android SDK/NDK versions in `app/build.gradle.kts`. The existing CI prepares native inputs and verifies licenses and native hashes. See [release procedure](docs/release-v1.1.1.md) for build, signing and acceptance gates. Do not commit signing keys or provider credentials.
 
 The application ID `com.geverna.ai` and the MCP callback `com.geverna.ai://oauth/mcp/` remain unchanged for compatibility. The Kotlin namespace is `com.geverna`.
 

@@ -7,6 +7,8 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -29,18 +32,17 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedCard
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.runtime.key
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -49,12 +51,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -84,11 +88,14 @@ import com.geverna.R
 import com.geverna.data.database.entity.ToolConnection
 import com.geverna.data.database.entity.ToolConnectionAuthType
 import com.geverna.data.database.entity.ToolConnectionType
+import com.geverna.presentation.common.AuroraButton
+import com.geverna.presentation.common.AuroraPanel
 import com.geverna.presentation.common.DestinationCard
 import com.geverna.presentation.common.EmptyErrorState
 import com.geverna.presentation.common.PrimaryLongButton
 import com.geverna.presentation.common.RadioItem
 import com.geverna.presentation.common.SettingsSection
+import com.geverna.presentation.theme.ProviderChip
 import com.geverna.util.pinnedExitUntilCollapsedScrollBehavior
 import com.geverna.util.requiresLocalNetworkAccess
 
@@ -209,13 +216,11 @@ fun ToolConnectionsScreen(
                 ) {
                     PluginHubHeader(uiState.connections.count { it.type == ToolConnectionType.MCP }, query, { query = it }, onAddConnectionClick, viewModel::refresh)
                     Text("${uiState.connections.count { it.type == ToolConnectionType.MCP && (it.authType == ToolConnectionAuthType.NONE || it.secretRef != null) }} MCP connections configured for access", modifier = Modifier.padding(horizontal = 16.dp))
-                    TextButton(onClick = { favoritesOnly = !favoritesOnly }, modifier = Modifier.padding(horizontal = 16.dp)) { Text(if (favoritesOnly) "Show all connections" else "Show favorites only") }
+                    FilterChip(selected = favoritesOnly, onClick = { favoritesOnly = !favoritesOnly }, modifier = Modifier.padding(horizontal = 16.dp), label = { Text(if (favoritesOnly) "Favorites only" else "Show favorites only") })
                     val visible = uiState.connections.filter { (!favoritesOnly || it.connectionUid in favorites) && (it.name.contains(query, ignoreCase = true) || it.alias.contains(query, ignoreCase = true)) }.sortedByDescending { it.connectionUid in favorites }
-                    visible.forEach { connection ->
-                        TextButton(onClick = {
-                            favorites = if (connection.connectionUid in favorites) favorites - connection.connectionUid else favorites + connection.connectionUid
-                            favoritePrefs.edit().putStringSet("ids", favorites).apply()
-                        }, modifier = Modifier.padding(horizontal = 16.dp)) { Text((if (connection.connectionUid in favorites) "★ " else "☆ ") + connection.name) }
+                    val toggleFavorite: (ToolConnection) -> Unit = { connection ->
+                        favorites = if (connection.connectionUid in favorites) favorites - connection.connectionUid else favorites + connection.connectionUid
+                        favoritePrefs.edit().putStringSet("ids", favorites).apply()
                     }
                     val webSearchConnections = visible.filter { it.type != ToolConnectionType.MCP }
                     val mcpConnections = visible.filter { it.type == ToolConnectionType.MCP }
@@ -225,6 +230,8 @@ fun ToolConnectionsScreen(
                             title = stringResource(R.string.web_search),
                             connections = webSearchConnections,
                             uiState = uiState,
+                            favorites = favorites,
+                            onToggleFavorite = toggleFavorite,
                             onEditConnectionClick = onEditConnectionClick,
                             onOAuthClick = {},
                             onDeleteClick = { deletingConnection = it },
@@ -237,6 +244,8 @@ fun ToolConnectionsScreen(
                             title = "Custom plugins",
                             connections = mcpConnections,
                             uiState = uiState,
+                            favorites = favorites,
+                            onToggleFavorite = toggleFavorite,
                             onEditConnectionClick = onEditConnectionClick,
                             onOAuthClick = { connection ->
                                 val needsPermission = connection.endpointUrl?.let(::requiresLocalNetworkAccess) == true
@@ -717,16 +726,20 @@ private fun ConnectionSection(
     title: String,
     connections: List<ToolConnection>,
     uiState: ToolConnectionsViewModel.ToolConnectionsUiState,
+    favorites: Set<String>,
+    onToggleFavorite: (ToolConnection) -> Unit,
     onEditConnectionClick: (String) -> Unit,
     onOAuthClick: (ToolConnection) -> Unit,
     onDeleteClick: (ToolConnection) -> Unit,
     onClearRowError: (String) -> Unit
 ) {
-    SettingsSection(title = title) {
+    SettingsSection(title = title, framed = false) {
         connections.forEach { connection ->
             key(connection.connectionUid) {
             ToolConnectionItem(
                 connection = connection,
+                isFavorite = connection.connectionUid in favorites,
+                onToggleFavorite = { onToggleFavorite(connection) },
                 isBusy = uiState.busyConnectionUid == connection.connectionUid,
                 actionsEnabled = uiState.busyConnectionUid == null,
                 errorMessage = uiState.rowErrorMessage.takeIf {
@@ -745,6 +758,8 @@ private fun ConnectionSection(
 @Composable
 private fun ToolConnectionItem(
     connection: ToolConnection,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
     isBusy: Boolean,
     actionsEnabled: Boolean,
     errorMessage: String?,
@@ -764,13 +779,18 @@ private fun ToolConnectionItem(
         connection.secretRef == null -> stringResource(R.string.credential_not_set)
         else -> stringResource(R.string.credential_set)
     }
-    OutlinedCard(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+    AuroraPanel(modifier = Modifier.padding(vertical = 6.dp)) {
         ListItem(
             modifier = Modifier.fillMaxWidth(),
-            headlineContent = { Text(connection.name, overflow = TextOverflow.Ellipsis) },
+            headlineContent = { Text(connection.name, style = MaterialTheme.typography.titleMedium, overflow = TextOverflow.Ellipsis) },
             leadingContent = {
                 Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) {
                     Text(connection.name.take(1).uppercase(), modifier = Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+            },
+            trailingContent = {
+                TextButton(onClick = onToggleFavorite) {
+                    Text(if (isFavorite) "★" else "☆", modifier = Modifier.semantics { contentDescription = if (isFavorite) "Remove ${connection.name} from favorites" else "Add ${connection.name} to favorites" }, style = MaterialTheme.typography.titleLarge)
                 }
             },
             supportingContent = {
@@ -1293,15 +1313,21 @@ private fun providerLabel(type: String): String = ToolConnectionsViewModel.provi
 @Composable
 private fun PluginHubHeader(count: Int, query: String, onQuery: (String) -> Unit, onAdd: () -> Unit, onRefresh: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
-            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Extend your AI", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Text("$count custom plugins configured. Run MCP tools independently of your AI model.", color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Button(onClick = onAdd) { Text("Add connection / custom plugin") }
+        AuroraPanel {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                ProviderChip("$count custom plugins", provider = "local")
+                Text("Extend your AI", style = MaterialTheme.typography.headlineSmall)
+                Text("Run MCP tools independently of your AI model.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                AuroraButton(onClick = onAdd, modifier = Modifier.fillMaxWidth()) { Text("Add connection / custom plugin") }
             }
         }
-        OutlinedTextField(value = query, onValueChange = onQuery, singleLine = true, label = { Text("Search plugins") }, modifier = Modifier.fillMaxWidth())
-        TextButton(onClick = onRefresh) { Text("Refresh connections") }
+        OutlinedTextField(value = query, onValueChange = onQuery, singleLine = true,
+            label = { Text("Search plugins") }, shape = RoundedCornerShape(16.dp),
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) }, modifier = Modifier.fillMaxWidth())
+        TextButton(onClick = onRefresh) {
+            Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text("Refresh connections", modifier = Modifier.padding(start = 8.dp))
+        }
     }
 }
 

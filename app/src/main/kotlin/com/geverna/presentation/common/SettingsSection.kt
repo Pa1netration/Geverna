@@ -2,8 +2,6 @@ package com.geverna.presentation.common
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import java.util.Locale
-
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -19,11 +17,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import java.util.Locale
 
 @Composable
 fun SettingsSection(
     title: String,
     modifier: Modifier = Modifier,
+    framed: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Box(
@@ -44,7 +44,9 @@ fun SettingsSection(
                     .semantics { heading() }
                     .padding(vertical = 8.dp)
             )
-            Surface(
+            if (!framed) {
+                Column(content = content)
+            } else Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 shape = MaterialTheme.shapes.medium,

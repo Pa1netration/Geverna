@@ -5,9 +5,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -22,6 +28,7 @@ import com.geverna.data.catalog.CatalogCapabilities
 import com.geverna.data.catalog.ModelCatalogParser
 import com.geverna.data.localmodel.DownloadFailureKind
 import com.geverna.data.localmodel.DownloadProgress
+import com.geverna.presentation.common.AuroraButton
 import com.geverna.presentation.ui.setting.LocalModelItemStatus
 import com.geverna.presentation.ui.setting.LocalModelListItem
 import com.geverna.presentation.ui.setting.downloadFailureMessageRes
@@ -104,8 +111,10 @@ fun LocalModelDownloadStatus(
                         modifier = Modifier.padding(top = 8.dp)
                     )
                 }
-                TextButton(onClick = onDownload) {
-                    Text(stringResource(R.string.download))
+                Spacer(Modifier.height(8.dp))
+                AuroraButton(onClick = onDownload, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.download), modifier = Modifier.padding(start = 8.dp))
                 }
             }
 

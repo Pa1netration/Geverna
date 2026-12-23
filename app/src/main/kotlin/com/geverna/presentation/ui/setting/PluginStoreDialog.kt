@@ -4,18 +4,28 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.geverna.data.database.entity.ToolConnectionType
+import com.geverna.presentation.common.AuroraButton
+import com.geverna.presentation.common.AuroraPanel
+import com.geverna.presentation.theme.ProviderChip
 import com.geverna.util.readBoundedBytes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PluginStoreDialog(viewModel: ToolConnectionsViewModel, onDismiss: () -> Unit, onCustom: () -> Unit) {
     val context = LocalContext.current
@@ -53,32 +63,44 @@ internal fun PluginStoreDialog(viewModel: ToolConnectionsViewModel, onDismiss: (
             result.onSuccess { message = "Manifest exported" }.onFailure { message = "Export failed" }
         }
     }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Plugin Store") }, text = {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Discover. Connect. Extend.", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            OutlinedTextField(query, { query = it }, label = { Text("Search plugins") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("All", "Sports", "Developer").forEach { FilterChip(selected = category == it, onClick = { category = it }, label = { Text(it) }) } }
-            if (category != "Developer" && "Daash Garmin Sports".contains(query, true)) {
-                OutlinedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
-                    Text("Daash", style = MaterialTheme.typography.titleMedium); Text("Garmin MCP · OAuth · Sports")
-                    val installed = state.connections.any { it.alias == "daash" || it.endpointUrl?.trimEnd('/') == PluginManifest.daash.endpoint }
-                    Button(onClick = { pending = PluginManifest.daash }, enabled = !installed && !state.isSaving) { Text(if (installed) "Installed" else "Set up") }
-                } }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 680.dp).fillMaxWidth().fillMaxHeight(0.90f),
+            shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Plugin Store", style = MaterialTheme.typography.headlineSmall)
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Discover. Connect. Extend.", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                    OutlinedTextField(query, { query = it }, label = { Text("Search plugins") }, singleLine = true, shape = RoundedCornerShape(16.dp), leadingIcon = { Icon(Icons.Filled.Search, null) }, modifier = Modifier.fillMaxWidth())
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("All", "Sports", "Developer").forEach { FilterChip(selected = category == it, onClick = { category = it }, label = { Text(it) }) } }
+                    if (category != "Developer" && "Daash Garmin Sports".contains(query, true)) {
+                        AuroraPanel { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Daash", style = MaterialTheme.typography.titleLarge)
+                            Text("Garmin MCP · OAuth · Sports", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            val installed = state.connections.any { it.alias == "daash" || it.endpointUrl?.trimEnd('/') == PluginManifest.daash.endpoint }
+                            if (installed) ProviderChip("Installed", provider = "local")
+                            else AuroraButton(onClick = { pending = PluginManifest.daash }, enabled = !state.isSaving) { Text("Set up") }
+                        } }
+                    }
+                    if (category != "Sports" && "Custom MCP Developer".contains(query, true)) AuroraPanel { Column(Modifier.padding(16.dp)) { Text("Custom MCP", style = MaterialTheme.typography.titleMedium); TextButton(onClick = { onDismiss(); onCustom() }) { Text("Add custom MCP") } } }
+                    HorizontalDivider()
+                    TextButton(onClick = { importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Import plugin manifest") }
+                    Text("Export installed plugins", style = MaterialTheme.typography.titleSmall)
+                    state.connections.filter { it.type == ToolConnectionType.MCP }.forEach { connection ->
+                        val manifest = runCatching { PluginManifest.from(connection) }.getOrNull()
+                        AuroraPanel { Column(Modifier.padding(12.dp)) {
+                        Text("${connection.name} · AI Chat: " + if (com.geverna.data.agent.tool.GlobalPluginAccess.enabled(context, connection)) "Enabled" else "Disabled")
+                        TextButton(enabled = !diagnosing, onClick = { diagnosing = true; message = "Testing connection..."; viewModel.diagnosePlugin(connection) { message = it; diagnosing = false } }) { Text("Test connection") }
+                        if (manifest != null) TextButton(onClick = { export = manifest.encode(); exporter.launch("${manifest.id}.geverna.json") }) { Text("Export ${connection.name}") }
+                        } }
+                    }
+                    if (message.isNotEmpty()) Text(message)
+                    state.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+                HorizontalDivider()
+                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text("Close") }
             }
-            if (category != "Sports" && "Custom MCP Developer".contains(query, true)) TextButton(onClick = { onDismiss(); onCustom() }) { Text("Add custom MCP") }
-            HorizontalDivider()
-            TextButton(onClick = { importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Import plugin manifest") }
-            Text("Export installed plugins", style = MaterialTheme.typography.titleSmall)
-            state.connections.filter { it.type == ToolConnectionType.MCP }.forEach { connection ->
-                val manifest = runCatching { PluginManifest.from(connection) }.getOrNull()
-                Text("${connection.name} · AI Chat: " + if (com.geverna.data.agent.tool.GlobalPluginAccess.enabled(context, connection)) "Enabled" else "Disabled")
-                TextButton(enabled = !diagnosing, onClick = { diagnosing = true; message = "Testing connection..."; viewModel.diagnosePlugin(connection) { message = it; diagnosing = false } }) { Text("Test connection") }
-                if (manifest != null) TextButton(onClick = { export = manifest.encode(); exporter.launch("${manifest.id}.geverna.json") }) { Text("Export ${connection.name}") }
-            }
-            if (message.isNotEmpty()) Text(message)
-            state.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
-    }, confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } })
+    }
     pending?.let { manifest ->
         AlertDialog(onDismissRequest = { pending = null }, title = { Text("Install ${manifest.name}?") }, text = { Text("Endpoint: ${manifest.endpoint}\nAuthentication: ${manifest.auth}\nAI Chat access remains disabled until you enable it. Connect OAuth separately in Plugin Hub.") }, confirmButton = {
             Button(enabled = !state.isSaving && !state.isLoading, onClick = {

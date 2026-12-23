@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1 — Aurora UI polish
+
+- Unify local model selection and download information in Aurora cards, with search and a no-token filter in the platform picker.
+- Refresh provider selection, save/download actions, Plugin Hub, Plugin Store and About.
+- Move favorite controls into their connection cards and retain all existing plugin actions.
+- Preserve model catalog, inference, signing, data and optimized APK packaging. Device regression testing required.
+
 ## 1.1.0 — Local model expansion
 
 - Expand to 12 catalog options, including 11 public configurations and the existing gated Gemma 4.

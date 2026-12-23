@@ -1,7 +1,5 @@
 package com.geverna.presentation.ui.setting
 
-import androidx.compose.material3.TopAppBar
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,26 +8,29 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -40,6 +41,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.geverna.R
 import com.geverna.data.catalog.ModelCatalogParser
+import com.geverna.presentation.common.AuroraPanel
 import com.geverna.presentation.common.EmptyErrorState
 import com.geverna.presentation.common.SettingsSection
 import com.geverna.presentation.ui.localmodel.LocalModelDownloadDialogHost
@@ -129,15 +131,14 @@ fun LocalModelsScreen(
                         )
                     }
                     OutlinedTextField(
+                        shape = RoundedCornerShape(16.dp),
                         value = query,
                         onValueChange = { query = it },
                         label = { Text(stringResource(R.string.local_model_search)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
                     )
-                    TextButton(onClick = { publicOnly = !publicOnly }, modifier = Modifier.padding(horizontal = 20.dp)) {
-                        Text(stringResource(if (publicOnly) R.string.local_model_show_all else R.string.local_model_public_only))
-                    }
+                    FilterChip(selected = publicOnly, onClick = { publicOnly = !publicOnly }, modifier = Modifier.padding(horizontal = 20.dp), label = { Text(stringResource(R.string.local_model_public_only)) })
                     Text(stringResource(R.string.local_model_catalog_count, visibleItems.size, uiState.items.size), modifier = Modifier.padding(horizontal = 20.dp))
                     if (uiState.items.isEmpty()) {
                         EmptyErrorState(
@@ -150,8 +151,9 @@ fun LocalModelsScreen(
                         visibleItems.groupBy { localModelCategory(it.entry.id) }.forEach { (category, models) ->
                             Text(category, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp))
                             models.forEach { item ->
-                            SettingsSection(title = item.entry.displayName) {
-                                Text(localModelRecommendation(item.entry.id), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 20.dp))
+                            AuroraPanel(Modifier.padding(horizontal = 16.dp)) {
+                                Text(item.entry.displayName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp))
+                                Text(localModelRecommendation(item.entry.id), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
                                 LocalModelItem(
                                     item = item,
                                     isCheckingAccess = uiState.checkingAccessEntryId == item.entry.id,

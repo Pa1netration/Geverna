@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
@@ -31,6 +32,7 @@ fun RadioItem(
     title: String = stringResource(R.string.sample_item_title),
     description: String? = stringResource(R.string.sample_item_description),
     enabled: Boolean = true,
+    embedded: Boolean = false,
     onSelected: (String) -> Unit = { }
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -46,7 +48,7 @@ fun RadioItem(
     }
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = if (embedded) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
         shape = MaterialTheme.shapes.medium
     ) {
         Row(
@@ -61,7 +63,7 @@ fun RadioItem(
                     indication = LocalIndication.current,
                     role = Role.RadioButton
                 )
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = if (embedded) 12.dp else 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             RadioButton(
@@ -71,7 +73,7 @@ fun RadioItem(
                 interactionSource = interactionSource
             )
             Column(
-                modifier = Modifier.padding(start = 16.dp),
+                modifier = Modifier.weight(1f).padding(start = 12.dp),
                 horizontalAlignment = Alignment.Start
             ) {
                 Text(
