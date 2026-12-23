@@ -21,7 +21,8 @@ data class CatalogEntry(
     val supportedAccelerators: List<String> = emptyList(),
     val defaultConfig: CatalogDefaultConfig = CatalogDefaultConfig(),
     val minAppVersion: String = "0.0.0",
-    val socToModelFiles: Map<String, SocVariant> = emptyMap()
+    val socToModelFiles: Map<String, SocVariant> = emptyMap(),
+    val contextLimit: Int = 0
 )
 
 @Serializable

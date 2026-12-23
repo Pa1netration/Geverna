@@ -151,6 +151,15 @@ fun downloadFailureMessageRes(kind: DownloadFailureKind): Int = when (kind) {
 
 // Recommendations, not measured benchmarks. Preserve existing catalog IDs and downloads.
 fun localModelCategory(id: String): String = when (id) {
+    "smollm2-360m-instruct" -> "Lightweight smartphones"
+    "qwen3-0.6b-int4-nothink" -> "Lightweight smartphones"
+    "qwen3-0.6b-int4" -> "Coding & reasoning"
+    "qwen2-1.5b-instruct" -> "General & multilingual"
+    "smollm2-1.7b-instruct" -> "General & multilingual"
+    "tinyswallow-1.5b-instruct" -> "General & multilingual"
+    "qwen2.5-coder-1.5b-instruct" -> "Coding & reasoning"
+    "qwen2.5-coder-3b-instruct" -> "Coding & reasoning"
+
     "gemma-4-e2b-it" -> "Plugins & sports information"
     "qwen2.5-1.5b-instruct", "deepseek-r1-distill-qwen-1.5b" -> "Coding & reasoning"
     "gemma3-1b-it", "qwen2-0.5b-instruct" -> "Lightweight smartphones"
@@ -159,6 +168,15 @@ fun localModelCategory(id: String): String = when (id) {
 }
 
 fun localModelRecommendation(id: String): String = when (id) {
+    "smollm2-360m-instruct" -> "Compact English chat; test on CPU."
+    "qwen3-0.6b-int4-nothink" -> "Fixed no-think artifact for short replies; 1280-token cache."
+    "qwen3-0.6b-int4" -> "Reasoning variant; may emit thinking text. No native tool support claimed."
+    "qwen2-1.5b-instruct" -> "General text and multilingual chat; conservative context."
+    "smollm2-1.7b-instruct" -> "General English conversation; conservative context."
+    "tinyswallow-1.5b-instruct" -> "Japanese and English text; conservative context."
+    "qwen2.5-coder-1.5b-instruct" -> "Pinned older INT4 artifact for coding; CPU validation required."
+    "qwen2.5-coder-3b-instruct" -> "Larger code model; high memory requirement, conservative context."
+
     "gemma-4-e2b-it" -> "Native tools; Daash integration passed user testing in v0.14.0."
     "qwen2.5-1.5b-instruct" -> "Compact general model for basic coding and structured text."
     "deepseek-r1-distill-qwen-1.5b" -> "Reasoning and coding exercises; no native tools."

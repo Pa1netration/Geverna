@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 — Local model expansion
+
+- Expand to 12 catalog options, including 11 public configurations and the existing gated Gemma 4.
+- Preserve manual downloads, existing IDs, authentication and signing. Add model search and no-token filter.
+- Use conservative context ceilings for new artifacts and pin their revisions. Device testing required.
+
 ## 1.0.0 — Stable release
 
 - Promote the accepted v0.18.1 Aurora logo hotfix baseline without changing runtime features, database, signing or APK optimization.

@@ -82,6 +82,13 @@ class LocalEngineMaxTokensTest {
         assertEquals(1, resolvedEngineMaxTokens(0, LocalAccelerators.CPU, null, ""))
     }
 
+    @Test
+    fun `new model context policy clamps CPU context`() {
+        val entry = CatalogEntry(id = "new-model", contextLimit = 1280)
+        assertEquals(1280, resolvedEngineMaxTokens(4096, LocalAccelerators.CPU, entry, ""))
+        assertEquals(1024, resolvedEngineMaxTokens(1024, LocalAccelerators.CPU, entry, ""))
+    }
+
     private fun npuEntry() = CatalogEntry(
         id = "gemma3-1b-it",
         supportedAccelerators = listOf("gpu", "cpu", "npu"),

@@ -15,7 +15,8 @@ fun localContextLimit(accelerator: String, entry: CatalogEntry?, deviceSocModel:
     val artifactLimit = if (entry.id == "qwen2.5-1.5b-instruct" &&
         entry.downloadUrl.contains("_ekv4096.litertlm")) 4096 else null
     return minOf(LOCAL_CONTEXT_CEILING, variantLimit ?: LOCAL_CONTEXT_CEILING,
-        artifactLimit ?: LOCAL_CONTEXT_CEILING)
+        artifactLimit ?: LOCAL_CONTEXT_CEILING,
+        entry.contextLimit.takeIf { it > 0 } ?: LOCAL_CONTEXT_CEILING)
 }
 
 fun resolvedEngineMaxTokens(

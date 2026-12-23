@@ -22,6 +22,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
@@ -57,6 +61,13 @@ fun LocalModelsScreen(
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val requestDownload = rememberLocalModelDownloader(viewModel::onDownloadClick)
+    var query by rememberSaveable { mutableStateOf("") }
+    var publicOnly by rememberSaveable { mutableStateOf(false) }
+    val visibleItems = uiState.items.filter { item ->
+        (!publicOnly || !item.entry.isGated) &&
+            (query.isBlank() || item.entry.displayName.contains(query.trim(), ignoreCase = true) ||
+                localModelCategory(item.entry.id).contains(query.trim(), ignoreCase = true))
+    }
 
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -117,13 +128,26 @@ fun LocalModelsScreen(
                             modifier = Modifier.padding(20.dp)
                         )
                     }
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        label = { Text(stringResource(R.string.local_model_search)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
+                    )
+                    TextButton(onClick = { publicOnly = !publicOnly }, modifier = Modifier.padding(horizontal = 20.dp)) {
+                        Text(stringResource(if (publicOnly) R.string.local_model_show_all else R.string.local_model_public_only))
+                    }
+                    Text(stringResource(R.string.local_model_catalog_count, visibleItems.size, uiState.items.size), modifier = Modifier.padding(horizontal = 20.dp))
                     if (uiState.items.isEmpty()) {
                         EmptyErrorState(
                             title = stringResource(R.string.local_models_empty_title),
                             description = stringResource(R.string.local_models_empty)
                         )
+                    } else if (visibleItems.isEmpty()) {
+                        Text(stringResource(R.string.local_model_search_empty), modifier = Modifier.padding(horizontal = 20.dp))
                     } else {
-                        uiState.items.groupBy { localModelCategory(it.entry.id) }.forEach { (category, models) ->
+                        visibleItems.groupBy { localModelCategory(it.entry.id) }.forEach { (category, models) ->
                             Text(category, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp))
                             models.forEach { item ->
                             SettingsSection(title = item.entry.displayName) {
