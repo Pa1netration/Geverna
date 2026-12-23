@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0 — Stable release
+
+- Promote the accepted v0.18.1 Aurora logo hotfix baseline without changing runtime features, database, signing or APK optimization.
+- Prepare a stable GitHub Release draft with the exact device-tested ARM64 and universal APKs, SHA-256 checksums, certificate information and APK size report.
+- Require successful build and validation runs from the same main-branch commit before preparing the release. Publication remains manual.
+
 ## 0.18.1 — Logo polish
 
 - Correct the shared in-app Aurora logo: opaque deep-black background, antialiased rounded corners and no translucent interior artifacts in light or dark themes.

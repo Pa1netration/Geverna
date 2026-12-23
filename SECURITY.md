@@ -2,7 +2,7 @@
 
 ## Status
 
-Geverna 0.18.0 is a release candidate. This repository does not claim an independent security audit. Use the latest device-tested build, verify its signing certificate and review the release notes before upgrading.
+Geverna 1.0.0 is the first stable release target. This repository does not claim an independent security audit. Use the latest device-tested build, verify its signing certificate and review the release notes before upgrading.
 
 ## Reporting
 
@@ -19,4 +19,4 @@ Use the repository's private vulnerability reporting feature (if enabled), or co
 
 ## Limitations
 
-This RC adds bounded reads and release verification, not a complete penetration test, dependency vulnerability assessment or proof against prompt injection. Live OAuth, network security, backup/restore and all provider/backend combinations require device testing.
+Geverna includes bounded reads and release verification, not a complete penetration test, dependency vulnerability assessment or proof against prompt injection. Live OAuth, network security, backup/restore and all provider/backend combinations require device testing.
