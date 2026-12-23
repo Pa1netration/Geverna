@@ -7,7 +7,7 @@
 
 Multi-provider chat, on-device intelligence and custom MCP plugins for Android.
 
-**v0.18.0 · Release Candidate · Aurora**
+**v0.18.1 · Release Candidate · Aurora**
 </div>
 
 ## Highlights

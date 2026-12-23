@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.1 — Logo polish
+
+- Correct the shared in-app Aurora logo: opaque deep-black background, antialiased rounded corners and no translucent interior artifacts in light or dark themes.
+- Remove the assistant avatar’s redundant circular clipping and background while retaining the loading indicator.
+- Keep launcher, signing, runtime, database and release packaging unchanged.
+
 ## 0.18.0 — Release Candidate
 
 - Add signed APK SHA-256 verification artifact and compare package identity and signing certificates.

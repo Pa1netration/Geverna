@@ -567,9 +567,7 @@ fun GevernaIcon(loading: Boolean) {
     Box(
         modifier = Modifier
             .padding(start = 8.dp)
-            .size(40.dp)
-            .clip(RoundedCornerShape(40.dp))
-            .background(color = MaterialTheme.colorScheme.surfaceContainerLow),
+            .size(40.dp),
         contentAlignment = Alignment.Center
     ) {
         if (loading) {
