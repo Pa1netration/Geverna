@@ -151,6 +151,8 @@ fun downloadFailureMessageRes(kind: DownloadFailureKind): Int = when (kind) {
 
 // Recommendations, not measured benchmarks. Preserve existing catalog IDs and downloads.
 fun localModelCategory(id: String): String = when (id) {
+    "smollm2-135m-instruct" -> "Lightweight smartphones"
+    "smollm3-3b-int4", "qwen3-1.7b", "qwen3-4b-instruct-2507" -> "General & multilingual"
     "smollm2-360m-instruct" -> "Lightweight smartphones"
     "qwen3-0.6b-int4-nothink" -> "Lightweight smartphones"
     "qwen3-0.6b-int4" -> "Coding & reasoning"
@@ -168,6 +170,10 @@ fun localModelCategory(id: String): String = when (id) {
 }
 
 fun localModelRecommendation(id: String): String = when (id) {
+    "smollm2-135m-instruct" -> "Compact text chat; CPU candidate."
+    "qwen3-1.7b" -> "Pinned earlier INT8 artifact; CPU validation required."
+    "smollm3-3b-int4" -> "Multilingual INT4; CPU validation required."
+    "qwen3-4b-instruct-2507" -> "Larger instruct model; experimental CPU candidate."
     "smollm2-360m-instruct" -> "Compact English chat; test on CPU."
     "qwen3-0.6b-int4-nothink" -> "Fixed no-think artifact for short replies; 1280-token cache."
     "qwen3-0.6b-int4" -> "Reasoning variant; may emit thinking text. No native tool support claimed."

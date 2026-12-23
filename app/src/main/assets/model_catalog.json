@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogVersion": 6,
+  "catalogVersion": 8,
   "models": [
     {
       "id": "qwen2-0.5b-instruct",
@@ -307,6 +307,102 @@
           "quantization": "q4"
         }
       }
+    },
+    {
+      "id": "smollm2-135m-instruct",
+      "displayName": "SmolLM2-135M-Instruct",
+      "downloadUrl": "https://huggingface.co/litert-community/SmolLM2-135M-Instruct/resolve/749fc23bc8d7ef89db031d075004289c88f41c2f/SmolLM2_135M_Instruct.litertlm?download=true",
+      "sizeInBytes": 142819328,
+      "minRamGb": 4,
+      "isGated": false,
+      "capabilities": {
+        "vision": false,
+        "tools": false,
+        "thinking": false
+      },
+      "supportedAccelerators": [
+        "cpu"
+      ],
+      "defaultConfig": {
+        "topK": 20,
+        "topP": 0.8,
+        "temperature": 0.7,
+        "maxTokens": 1024
+      },
+      "minAppVersion": "1.2.0",
+      "contextLimit": 1024
+    },
+    {
+      "id": "smollm3-3b-int4",
+      "displayName": "SmolLM3-3B INT4",
+      "downloadUrl": "https://huggingface.co/litert-community/SmolLM3-3B/resolve/a2f0c541adb831d7fe5b01367f7c21b49b0ae390/SmolLM3-3B_q4_block32_ekv4096.litertlm?download=true",
+      "sizeInBytes": 2002257840,
+      "minRamGb": 8,
+      "isGated": false,
+      "capabilities": {
+        "vision": false,
+        "tools": false,
+        "thinking": false
+      },
+      "supportedAccelerators": [
+        "cpu"
+      ],
+      "defaultConfig": {
+        "topK": 20,
+        "topP": 0.8,
+        "temperature": 0.7,
+        "maxTokens": 2048
+      },
+      "minAppVersion": "1.2.0",
+      "contextLimit": 4096
+    },
+    {
+      "id": "qwen3-4b-instruct-2507",
+      "displayName": "Qwen3-4B-Instruct-2507 INT4",
+      "downloadUrl": "https://huggingface.co/litert-community/Qwen3-4B-Instruct-2507/resolve/6ee6014fa9193ea4dbb309f3305d6ee0d78db5a0/qwen3_4b_instruct_2507_mixed_int4.litertlm?download=true",
+      "sizeInBytes": 2659057664,
+      "minRamGb": 10,
+      "isGated": false,
+      "capabilities": {
+        "vision": false,
+        "tools": false,
+        "thinking": false
+      },
+      "supportedAccelerators": [
+        "cpu"
+      ],
+      "defaultConfig": {
+        "topK": 20,
+        "topP": 0.8,
+        "temperature": 0.7,
+        "maxTokens": 1024
+      },
+      "minAppVersion": "1.2.0",
+      "contextLimit": 1024
+    },
+    {
+      "id": "qwen3-1.7b",
+      "displayName": "Qwen3-1.7B",
+      "downloadUrl": "https://huggingface.co/litert-community/Qwen3-1.7B/resolve/4b46d76eccd6033af5032ebe2f186e3377dd1d10/Qwen3_1.7B.litertlm?download=true",
+      "sizeInBytes": 2056729520,
+      "minRamGb": 8,
+      "isGated": false,
+      "capabilities": {
+        "vision": false,
+        "tools": false,
+        "thinking": true
+      },
+      "supportedAccelerators": [
+        "cpu"
+      ],
+      "defaultConfig": {
+        "topK": 20,
+        "topP": 0.8,
+        "temperature": 0.7,
+        "maxTokens": 1024
+      },
+      "minAppVersion": "1.2.0",
+      "contextLimit": 1024
     }
   ]
 }

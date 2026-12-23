@@ -1,0 +1,9 @@
+# Geverna v1.2.0 — Advanced Local Intelligence
+
+Version code 51. Follow [the stable release procedure](release-v1.0.0.md) with tag `v1.2.0` and same-commit build/validation runs. Test the exact signed APK before publishing.
+
+Settings → Local Models: refresh device statistics, filter downloaded models and estimated device fit, view last local generation, release idle model. Use Run CPU benchmark on a downloaded compatible model. Benchmarks wait for exclusive engine access, use a fixed prompt and 512-token context, and release the engine afterwards. Cancellation/timeout are cooperative; native initialization may not stop immediately. No prompt or output is recorded by the diagnostic layer. Visible characters/sec is end-to-end, not decode tokens/sec; context estimates exclude templates and are not available for tool/image/thinking sessions. RAM PSS is a point-in-time process snapshot, not peak model RAM. Recommendation is a heuristic, not a guarantee. No automatic download or backend switching.
+
+The uploaded 1.1.2 archive had 12 catalog entries, despite 15 choices in prior acceptance results. Restored SmolLM2 135M, Qwen3 1.7B, SmolLM3 3B INT4 using independently pinned artifacts and exact pointer sizes. Prior installed IDs/revisions for those three were unavailable: a model replacement prompt may be required if the stored revision differs; no files are proactively removed. Qwen3 4B Instruct 2507 is experimental; verify download and inference on device. All 12 entries from the uploaded catalog are unchanged. The 20-choice target and runtime upgrade remain pending compatibility tests. Image generation is not included.
+
+Acceptance: verify 16 choices, 15 public, downloaded/fit filters, refresh, benchmark success/error/cancel, subsequent local chat, active generation unaffected by idle release, existing Cloud AI and MCP, R8, theme, signing, APK size and update without uninstall.

@@ -13,17 +13,17 @@ class ModelCatalogExpansionTests(unittest.TestCase):
 
     def test_bundled_catalog_matches_root(self):
         self.assertEqual(self.catalog, json.loads((ROOT / 'app/src/main/assets/model_catalog.json').read_text()))
-        self.assertEqual(self.catalog['catalogVersion'], 6)
+        self.assertEqual(self.catalog['catalogVersion'], 8)
 
     def test_unique_choices_and_public_count(self):
-        self.assertEqual(len(self.models), 12)
-        self.assertEqual(len({m['id'] for m in self.models}), 12)
-        self.assertEqual(sum(not m['isGated'] for m in self.models), 11)
+        self.assertEqual(len(self.models), 16)
+        self.assertEqual(len({m['id'] for m in self.models}), 16)
+        self.assertEqual(sum(not m['isGated'] for m in self.models), 15)
         self.assertEqual([m['id'] for m in self.models if m['isGated']], ['gemma-4-e2b-it'])
 
     def test_new_downloads_pinned_and_context_bounded(self):
         for m in self.models:
-            if m['minAppVersion'] != '1.1.0':
+            if m['minAppVersion'] not in ('1.1.0', '1.2.0'):
                 continue
             url = urlsplit(m['downloadUrl'])
             self.assertEqual((url.scheme, url.netloc), ('https', 'huggingface.co'))

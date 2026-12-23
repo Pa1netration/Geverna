@@ -65,8 +65,15 @@ fun LocalModelsScreen(
     val requestDownload = rememberLocalModelDownloader(viewModel::onDownloadClick)
     var query by rememberSaveable { mutableStateOf("") }
     var publicOnly by rememberSaveable { mutableStateOf(false) }
+    var installedOnly by rememberSaveable { mutableStateOf(false) }
+    var recommendedOnly by rememberSaveable { mutableStateOf(false) }
+    val device by viewModel.device.collectAsStateWithLifecycle()
+    val diagnostics by viewModel.diagnostics.collectAsStateWithLifecycle()
+    val benchmark by viewModel.benchmark.collectAsStateWithLifecycle()
     val visibleItems = uiState.items.filter { item ->
         (!publicOnly || !item.entry.isGated) &&
+            (!installedOnly || item.status == LocalModelItemStatus.READY) &&
+            (!recommendedOnly || device?.let { fitsDevice(item, it) } == true) &&
             (query.isBlank() || item.entry.displayName.contains(query.trim(), ignoreCase = true) ||
                 localModelCategory(item.entry.id).contains(query.trim(), ignoreCase = true))
     }
@@ -114,6 +121,7 @@ fun LocalModelsScreen(
                         .padding(bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(24.dp)
                 ) {
+                    LocalIntelligencePanel(device, diagnostics, uiState, benchmark, viewModel::refreshDevice, viewModel::releaseIdleModel, viewModel::cancelBenchmark)
                     HuggingFaceAccountSection(
                         hasToken = uiState.hasHuggingFaceToken,
                         onAddToken = viewModel::openAccessTokenDialog,
@@ -139,6 +147,8 @@ fun LocalModelsScreen(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
                     )
                     FilterChip(selected = publicOnly, onClick = { publicOnly = !publicOnly }, modifier = Modifier.padding(horizontal = 20.dp), label = { Text(stringResource(R.string.local_model_public_only)) })
+                    FilterChip(selected = installedOnly, onClick = { installedOnly = !installedOnly }, modifier = Modifier.padding(horizontal = 20.dp), label = { Text("Downloaded only") })
+                    FilterChip(selected = recommendedOnly, onClick = { recommendedOnly = !recommendedOnly }, enabled = device != null, modifier = Modifier.padding(horizontal = 20.dp), label = { Text("Fits device (estimate)") })
                     Text(stringResource(R.string.local_model_catalog_count, visibleItems.size, uiState.items.size), modifier = Modifier.padding(horizontal = 20.dp))
                     if (uiState.items.isEmpty()) {
                         EmptyErrorState(
@@ -154,6 +164,11 @@ fun LocalModelsScreen(
                             AuroraPanel(Modifier.padding(horizontal = 16.dp)) {
                                 Text(item.entry.displayName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp))
                                 Text(localModelRecommendation(item.entry.id), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
+                                Text("Catalog backends: ${item.entry.supportedAccelerators.joinToString { it.uppercase() }}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 20.dp))
+                                if (item.status == LocalModelItemStatus.READY && item.entry.supportedAccelerators.contains("cpu")) {
+                                    TextButton(onClick = { viewModel.runBenchmark(item.entry) }, enabled = !benchmark.running && device?.let { fitsDevice(item, it) } == true,
+                                        modifier = Modifier.padding(horizontal = 16.dp)) { Text("Run CPU benchmark") }
+                                }
                                 LocalModelItem(
                                     item = item,
                                     isCheckingAccess = uiState.checkingAccessEntryId == item.entry.id,

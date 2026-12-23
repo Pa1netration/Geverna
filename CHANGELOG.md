@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 — Advanced Local Intelligence
+
+- Add Local Models dashboard, memory and storage snapshot, estimated device-fit and downloaded-only filters.
+- Record local engine load and visible text timing; approximate text-only context counts.
+- Manual CPU benchmark (fixed prompt, serialized runtime, no tools); release idle engine.
+- Restore three catalog entries missing in the uploaded 1.1.2 archive and add Qwen3 4B Instruct as an experimental CPU candidate (16 choices, 15 public). Runtime remains 0.17.0.
+
 ## 1.1.2 — Aurora loading ring
 
 - Draw a full circular animated loading ring with a separate 52 dp avatar container and inset stroke.

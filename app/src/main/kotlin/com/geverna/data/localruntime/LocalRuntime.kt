@@ -1,6 +1,7 @@
 package com.geverna.data.localruntime
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flow
 
 data class LocalEngineSpec(
@@ -68,6 +69,9 @@ sealed interface LocalRuntimeEvent {
 }
 
 interface LocalRuntime {
+    val diagnostics: kotlinx.coroutines.flow.StateFlow<LocalDiagnostics>
+        get() = EmptyLocalDiagnostics
+
     fun isNpuAvailable(): Boolean = false
 
     suspend fun loadEngine(spec: LocalEngineSpec)

@@ -1,6 +1,23 @@
 package com.geverna.presentation.ui.setting
 
 import android.content.Intent
+import android.content.Context
+import android.app.ActivityManager
+import android.os.Debug
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.TimeoutCancellationException
+import com.geverna.data.localruntime.LocalEngineSpec
+import com.geverna.data.localruntime.LocalConversationConfig
+import com.geverna.data.localruntime.LocalSamplerConfig
+import com.geverna.data.localruntime.LocalRuntimeEvent
+import com.geverna.data.localruntime.LocalDiagnostics
+import com.geverna.data.localruntime.localModelExecutionTargets
+import com.geverna.data.localruntime.matches
+import com.geverna.data.localruntime.resolvedEngineMaxTokens
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -23,6 +40,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -36,8 +54,101 @@ class LocalModelsViewModel @Inject constructor(
     downloadGuards: LocalDownloadGuards,
     huggingFaceAuthClient: HuggingFaceAuthClient,
     @param:DeviceSocModel private val deviceSocModel: String,
-    private val localRuntime: LocalRuntime
+    private val localRuntime: LocalRuntime,
+    @param:ApplicationContext private val context: Context? = null
 ) : ViewModel() {
+
+    val diagnostics = localRuntime.diagnostics
+    private val _device = MutableStateFlow<DeviceSnapshot?>(null)
+    val device = _device.asStateFlow()
+
+    private val _benchmark = MutableStateFlow(LocalBenchmarkState())
+    val benchmark = _benchmark.asStateFlow()
+    private var benchmarkJob: Job? = null
+
+    fun runBenchmark(entry: CatalogEntry) {
+        val appContext = context ?: return
+        if (benchmarkJob?.isActive == true) return
+        _benchmark.value = LocalBenchmarkState(running = true, model = entry.displayName)
+        benchmarkJob = viewModelScope.launch {
+            try {
+                val result = withTimeout(180_000L) {
+                    localRuntime.runExclusive {
+                        val record = localModelRepository.getById(entry.id) ?: error("Model is not downloaded")
+                        val target = localModelExecutionTargets(entry, "cpu", deviceSocModel, false)
+                            .firstOrNull { it.download.matches(record) }
+                            ?: error("Downloaded artifact is not compatible with CPU benchmark")
+                        val path = localModelRepository.resolveDownloadedPath(entry.id) ?: error("Model file is unavailable")
+                        val ram = withContext(Dispatchers.IO) {
+                            ActivityManager.MemoryInfo().also { info ->
+                                (appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(info)
+                            }
+                        }
+                        check(!ram.lowMemory && ram.totalMem >= entry.minRamGb * 900_000_000L) { "Device memory is below the recommended minimum" }
+                        try {
+                            unloadEngine()
+                            loadEngine(LocalEngineSpec(path, target.accelerator,
+                                resolvedEngineMaxTokens(512, target.accelerator, entry, deviceSocModel)))
+                            createConversation(LocalConversationConfig(LocalSamplerConfig(20, 0.8f, 0.2f), null, emptyList()))
+                            var done = false
+                            var failure = false
+                            sendMessage("Describe how a garden grows in five short sentences.").collect { event ->
+                                when (event) {
+                                    LocalRuntimeEvent.Done -> done = true
+                                    is LocalRuntimeEvent.Error -> failure = true
+                                    else -> Unit
+                                }
+                            }
+                            val measured = this.diagnostics.value
+                            val sample = measured.lastSample
+                            check(done && !failure && sample != null && sample.completed && sample.characters > 0) { "Benchmark did not complete with visible text" }
+                            measured
+                        } finally {
+                            withContext(NonCancellable) { unloadEngine() }
+                        }
+                    }
+                }
+                _benchmark.value = LocalBenchmarkState(model = entry.displayName, result = result)
+            } catch (_: TimeoutCancellationException) {
+                _benchmark.value = LocalBenchmarkState(model = entry.displayName, message = "Benchmark timed out")
+            } catch (error: CancellationException) {
+                _benchmark.value = LocalBenchmarkState(model = entry.displayName, message = "Benchmark cancelled")
+                throw error
+            } catch (_: Exception) {
+                _benchmark.value = LocalBenchmarkState(model = entry.displayName, message = "Benchmark failed; check model compatibility and available memory")
+            } finally {
+                refreshDevice()
+            }
+        }
+    }
+
+    fun cancelBenchmark() { benchmarkJob?.cancel() }
+
+    fun refreshDevice() {
+        val appContext = context ?: return
+        viewModelScope.launch {
+            _device.value = withContext(Dispatchers.IO) {
+                try {
+                    val manager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+                    val info = ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }
+                    val process = Debug.MemoryInfo().also { Debug.getMemoryInfo(it) }
+                    DeviceSnapshot(info.totalMem, info.availMem, appContext.noBackupFilesDir.usableSpace,
+                        process.totalPss.toLong() * 1024L, info.lowMemory, localRuntime.isNpuAvailable())
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        }
+    }
+
+    fun releaseIdleModel() {
+        viewModelScope.launch {
+            localRuntime.trimIdleEngine()
+            refreshDevice()
+        }
+    }
 
     private val downloadActions = LocalModelDownloadActions(
         localModelRepository = localModelRepository,
@@ -80,6 +191,7 @@ class LocalModelsViewModel @Inject constructor(
             hasHuggingFaceToken.value = huggingFaceTokenStore.readAccessToken() != null
         }
         retryLoad()
+        refreshDevice()
     }
 
     fun retryLoad() {
@@ -211,3 +323,11 @@ private data class LocalModelsListState(
     val loadError: String? = null,
     val totalStorageBytes: Long = 0L
 )
+
+
+data class DeviceSnapshot(val totalRam: Long, val availableRam: Long, val freeStorage: Long,
+    val processPss: Long, val lowMemory: Boolean, val npuAvailable: Boolean)
+
+
+data class LocalBenchmarkState(val running: Boolean = false, val model: String? = null,
+    val result: LocalDiagnostics? = null, val message: String? = null)

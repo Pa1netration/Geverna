@@ -15,3 +15,5 @@
 | Historical pre-Geverna records | [0.8.0 notes](archive/release-notes-v0.8.0.md), [0.8.0 validation](archive/release-validation-v0.8.0.md) |
 
 Historical validation is retained for provenance; it is not evidence of current release testing.
+
+- [v1.2.0 release and diagnostics](release-v1.2.0.md)
