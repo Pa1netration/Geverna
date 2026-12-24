@@ -47,3 +47,6 @@
 #-renamesourcefileattribute SourceFile
 # WorkManager persists worker class names across application updates.
 -keepnames class com.geverna.data.worker.LocalModelDownloadWorker
+
+# JNI entry points for the bounded native probe.
+-keep class com.geverna.presentation.ui.studio.NativeProbe { *; }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.1 — Native Bridge Prototype
+
+- Add a bounded JNI arithmetic and ABI probe with elapsed time and process native heap snapshots.
+- Pin CMake and allow the first-party probe library in the existing packaging audit.
+- No diffusion engine, model weights or offline generation. Prerelease only.
+
 ## 1.6.0 — Local Image Readiness Preview
 
 - Add Cloud / Local preview selector in Image Studio.

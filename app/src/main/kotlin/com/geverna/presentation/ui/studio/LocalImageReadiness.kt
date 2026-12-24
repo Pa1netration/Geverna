@@ -3,6 +3,8 @@ package com.geverna.presentation.ui.studio
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
+import android.os.Debug
+import android.os.SystemClock
 import android.os.PowerManager
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -13,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.geverna.presentation.common.AuroraPanel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 internal data class LocalImageDeviceSnapshot(
@@ -54,6 +57,9 @@ private fun thermalLabel(status: Int?) = when (status) {
 @Composable
 internal fun LocalImageReadinessPanel() {
     val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    var probing by remember { mutableStateOf(false) }
+    var probeResult by remember { mutableStateOf<String?>(null) }
     var snapshot by remember { mutableStateOf<LocalImageDeviceSnapshot?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(true) }
@@ -75,7 +81,7 @@ internal fun LocalImageReadinessPanel() {
     AuroraPanel {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Local Image Studio", style = MaterialTheme.typography.headlineSmall)
-            Text("Experimental readiness preview")
+            Text("Experimental native bridge prototype")
             Text("Offline generation is not available in this build. No diffusion runtime, model weights or validated content safety pipeline are installed.", style = MaterialTheme.typography.bodyMedium)
             HorizontalDivider()
             Text("Device snapshot", style = MaterialTheme.typography.titleMedium)
@@ -95,7 +101,46 @@ internal fun LocalImageReadinessPanel() {
             Text("Snapshots are informational, not a guarantee of model compatibility. GPU/NPU support and inference memory requirements have not been validated.", style = MaterialTheme.typography.bodySmall)
             OutlinedButton(onClick = { refresh++ }, enabled = !loading) { Text("Refresh device snapshot") }
             HorizontalDivider()
-            Text("Runtime: Not integrated")
+            Text("Native bridge self-test", style = MaterialTheme.typography.titleMedium)
+            Text("Tests library loading, JNI and fixed CPU arithmetic only. No diffusion or GPU inference.")
+            OutlinedButton(enabled = !probing && !loading, onClick = {
+                probing = true
+                probeResult = null
+                scope.launch {
+                    try {
+                        probeResult = withContext(Dispatchers.IO) {
+                            val before = readDevice(context)
+                            if (before.lowMemory || (before.thermalStatus ?: Int.MAX_VALUE) >= PowerManager.THERMAL_STATUS_SEVERE) {
+                                "Skipped: memory pressure or thermal status unsafe/unavailable."
+                            } else {
+                                val heapBefore = Debug.getNativeHeapAllocatedSize()
+                                val start = SystemClock.elapsedRealtimeNanos()
+                                val abi = NativeProbe.run()
+                                val ms = (SystemClock.elapsedRealtimeNanos() - start) / 1_000_000.0
+                                val heapAfter = Debug.getNativeHeapAllocatedSize()
+                                val after = readDevice(context)
+                                "PASS: JNI / CPU arithmetic, ABI: $abi\n" +
+                                    "Elapsed: ${String.format(Locale.ROOT, "%.2f", ms)} ms\n" +
+                                    "Native heap delta: ${heapAfter - heapBefore} bytes (process snapshot)\n" +
+                                    "Available RAM: ${gib(before.availableRam)} → ${gib(after.availableRam)}\n" +
+                                    "Thermal: ${thermalLabel(before.thermalStatus)} → ${thermalLabel(after.thermalStatus)}"
+                            }
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: LinkageError) {
+                        probeResult = "FAIL: native library or JNI entry point unavailable."
+                    } catch (_: Exception) {
+                        probeResult = "FAIL: native self-test or device snapshot failed."
+                    } finally {
+                        probing = false
+                    }
+                }
+            }) { Text("Run native self-test") }
+            if (probing) LinearProgressIndicator(Modifier.fillMaxWidth())
+            probeResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            Text("Diffusion runtime: Not integrated")
+            Text("GPU / NPU: Not tested")
             Text("Image models: Not available")
             Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("Generate locally — unavailable") }
             Text("No network request is made by this panel. Switch to Cloud to use the existing image providers.", style = MaterialTheme.typography.bodySmall)

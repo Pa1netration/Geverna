@@ -16,7 +16,7 @@ ABIS = ("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
 ALLOWED_LIBRARIES = {
     f"lib/{abi}/{name}"
     for abi in ABIS
-    for name in ("libandroidx.graphics.path.so", "libdatastore_shared_counter.so")
+    for name in ("libandroidx.graphics.path.so", "libdatastore_shared_counter.so", "libgeverna_probe.so")
 } | {
     "lib/arm64-v8a/liblitertlm_jni.so",
     "lib/x86_64/liblitertlm_jni.so",

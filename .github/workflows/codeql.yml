@@ -84,6 +84,9 @@ jobs:
         ANDROID_NDK: "28.2.13676358"
       run: bash scripts/ci/install-android-build-packages.sh
 
+    - name: Install pinned CMake
+      run: sdkmanager "cmake;3.22.1"
+
     # Initializes the CodeQL tools for scanning.
     - name: Initialize CodeQL
       uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6

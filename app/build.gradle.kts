@@ -41,8 +41,8 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.geverna.ai"
         minSdk = 31
         targetSdk = 37
-        versionCode = 58
-        versionName = "1.6.0"
+        versionCode = 59
+        versionName = "1.6.1"
 
         packageAbi?.let { abi -> ndk { abiFilters.add(abi) } }
 
@@ -65,6 +65,13 @@ extensions.configure<ApplicationExtension> {
             "HF_OAUTH_REDIRECT_URI",
             "\"REPLACE_WITH_YOUR_REDIRECT_URI_IN_HUGGINGFACE_APP\""
         )
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 
     androidResources {

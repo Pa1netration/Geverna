@@ -64,6 +64,9 @@ jobs:
           LD_LIBRARY_PATH: ""
         run: bash scripts/ci/install-android-build-packages.sh
 
+      - name: Install pinned CMake
+        run: sdkmanager "cmake;3.22.1"
+
       - name: Install F-Droid tools
         if: matrix.kind == 'fdroid'
         run: |
