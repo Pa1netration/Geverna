@@ -71,17 +71,26 @@ internal fun PluginStoreDialog(viewModel: ToolConnectionsViewModel, onDismiss: (
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Discover. Connect. Extend.", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                     OutlinedTextField(query, { query = it }, label = { Text("Search plugins") }, singleLine = true, shape = RoundedCornerShape(16.dp), leadingIcon = { Icon(Icons.Filled.Search, null) }, modifier = Modifier.fillMaxWidth())
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("All", "Sports", "Developer").forEach { FilterChip(selected = category == it, onClick = { category = it }, label = { Text(it) }) } }
-                    if (category != "Developer" && "Daash Garmin Sports".contains(query, true)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("All", "Sports", "Developer", "Installed").forEach { FilterChip(selected = category == it, onClick = { category = it }, label = { Text(it) }) }
+                    }
+                    val visible = PluginPreset.catalog.filter { preset ->
+                        val installed = state.connections.any { preset.matches(it.alias, it.endpointUrl) }
+                        preset.matchesQuery(query) && (category == "All" || category == preset.category || (category == "Installed" && installed))
+                    }
+                    if (visible.isEmpty()) Text("No matching presets", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    visible.forEach { preset ->
+                        val installed = state.connections.any { preset.matches(it.alias, it.endpointUrl) }
                         AuroraPanel { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Daash", style = MaterialTheme.typography.titleLarge)
-                            Text("Garmin MCP · OAuth · Sports", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            val installed = state.connections.any { it.alias == "daash" || it.endpointUrl?.trimEnd('/') == PluginManifest.daash.endpoint }
+                            Text(preset.name, style = MaterialTheme.typography.titleLarge)
+                            Text(preset.description, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(preset.category + " · " + preset.authenticationLabel, style = MaterialTheme.typography.bodySmall)
+                            Text(preset.endpoint, style = MaterialTheme.typography.bodySmall)
                             if (installed) ProviderChip("Installed", provider = "local")
-                            else AuroraButton(onClick = { pending = PluginManifest.daash }, enabled = !state.isSaving) { Text("Set up") }
+                            else AuroraButton(onClick = { pending = PluginManifest(preset.id, preset.name, preset.endpoint, preset.auth) }, enabled = !state.isSaving && !state.isLoading) { Text("Set up") }
                         } }
                     }
-                    if (category != "Sports" && "Custom MCP Developer".contains(query, true)) AuroraPanel { Column(Modifier.padding(16.dp)) { Text("Custom MCP", style = MaterialTheme.typography.titleMedium); TextButton(onClick = { onDismiss(); onCustom() }) { Text("Add custom MCP") } } }
+                    if (category in listOf("All", "Developer") && "Custom MCP Developer".contains(query.trim(), true)) AuroraPanel { Column(Modifier.padding(16.dp)) { Text("Custom MCP", style = MaterialTheme.typography.titleMedium); TextButton(onClick = { onDismiss(); onCustom() }) { Text("Add custom MCP") } } }
                     HorizontalDivider()
                     TextButton(onClick = { importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Import plugin manifest") }
                     Text("Export installed plugins", style = MaterialTheme.typography.titleSmall)

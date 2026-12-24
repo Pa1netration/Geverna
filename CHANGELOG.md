@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 — Expanded Plugin Ecosystem
+
+- Add Microsoft Learn and Context7 OAuth presets; retain Daash and Custom MCP.
+- Search preset metadata, filter installed presets and show endpoint/authentication before install.
+- Report discovery duration and direct execution session status/duration without recording arguments or outputs in activity entries.
+- Preserve explicit AI Chat consent, direct execution confirmation, local models and runtime. Remote compatibility requires device testing.
+
 ## 1.2.0 — Advanced Local Intelligence
 
 - Add Local Models dashboard, memory and storage snapshot, estimated device-fit and downloaded-only filters.

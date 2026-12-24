@@ -17,3 +17,5 @@
 Historical validation is retained for provenance; it is not evidence of current release testing.
 
 - [v1.2.0 release and diagnostics](release-v1.2.0.md)
+
+- [v1.3.0 plugin expansion](release-v1.3.0.md)

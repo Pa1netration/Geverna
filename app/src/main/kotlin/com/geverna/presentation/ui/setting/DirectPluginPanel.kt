@@ -186,8 +186,18 @@ private fun DirectPluginDialog(connection: ToolConnection, onClose: () -> Unit, 
                 val parsed = if (arguments.length <= 65536) runCatching { Json.parseToJsonElement(arguments) as? JsonObject }.getOrNull() else null
                 if (name == null || parsed == null) output = "Enter a valid JSON object (maximum 65536 characters)."
                 else runOperation {
-                    output = viewModel.execute(connection, name, parsed)
-                    history = (listOf(name + if (output.startsWith("Result:")) " · Completed" else " · Tool error") + history).take(20)
+                    val started = android.os.SystemClock.elapsedRealtime()
+                    try {
+                        output = viewModel.execute(connection, name, parsed)
+                        val status = if (output.startsWith("Result:")) "Completed" else "Tool error"
+                        history = (listOf("$name · $status · ${android.os.SystemClock.elapsedRealtime() - started} ms") + history).take(20)
+                    } catch (error: CancellationException) {
+                        history = (listOf("$name · Interrupted (remote outcome unknown)") + history).take(20)
+                        throw error
+                    } catch (error: Exception) {
+                        history = (listOf("$name · Request failed (remote outcome unknown)") + history).take(20)
+                        throw error
+                    }
                 }
             }) { Text("Confirm run") } },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } })

@@ -82,8 +82,10 @@ class ToolConnectionsViewModel @Inject constructor(
     internal fun diagnosePlugin(connection: ToolConnection, onResult: (String) -> Unit) {
         viewModelScope.launch {
             try {
+                val started = android.os.SystemClock.elapsedRealtime()
                 val tools = kotlinx.coroutines.withTimeout(30000L) { requireNotNull(agentToolResolver).discoverMcpTools(connection) }
-                onResult("Connection successful: ${tools.size} tools discovered.")
+                val elapsed = android.os.SystemClock.elapsedRealtime() - started
+                onResult("Connection successful: ${tools.size} tools discovered in ${elapsed} ms. No tools executed.")
             } catch (error: kotlinx.coroutines.TimeoutCancellationException) {
                 onResult("Connection timed out.")
             } catch (error: CancellationException) {
