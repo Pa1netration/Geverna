@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.1 — MCP Compatibility Hotfix
+
+- Add separate Context7 Bearer API key preset; preserve existing OAuth connections.
+- Show diagnostic results per connection with fixed stage labels and HTTP status when available.
+- Preserve OAuth refresh on HTTP 401; no automatic tool execution or permission grants.
+- Bearer manifests contain configuration only, never credentials.
+
 ## 1.3.0 — Expanded Plugin Ecosystem
 
 - Add Microsoft Learn and Context7 OAuth presets; retain Daash and Custom MCP.

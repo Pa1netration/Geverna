@@ -21,6 +21,7 @@ internal data class PluginPreset(
         val catalog = listOf(
             PluginPreset("daash", "Daash", "https://mcp.garmin.daash.run/mcp", "OAUTH", "Sports", "Garmin MCP integration", "OAuth"),
             PluginPreset("microsoft_learn", "Microsoft Learn", "https://learn.microsoft.com/api/mcp", "NONE", "Developer", "Search official Microsoft documentation and code samples", "No login required"),
+            PluginPreset("context7_key", "Context7 (API key)", "https://mcp.context7.com/mcp", "BEARER", "Developer", "Alternative connection using a Context7 API key", "Bearer API key"),
             PluginPreset("context7", "Context7", "https://mcp.context7.com/mcp/oauth", "OAUTH", "Developer", "Library documentation and code examples", "OAuth"),
         )
     }

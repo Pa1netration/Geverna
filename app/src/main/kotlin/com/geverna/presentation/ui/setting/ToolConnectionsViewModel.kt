@@ -91,19 +91,23 @@ class ToolConnectionsViewModel @Inject constructor(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                onResult("Connection failed. Check endpoint, network and authentication.")
+                onResult(com.geverna.data.agent.tool.safeMcpDiagnostic(error))
             }
         }
     }
 
-    internal fun installManifest(manifest: PluginManifest, onSuccess: () -> Unit) {
+    internal fun installManifest(manifest: PluginManifest, credential: String = "", onSuccess: () -> Unit) {
         if (_uiState.value.isSaving || _uiState.value.isLoading) return
+        if (manifest.auth == "BEARER" && (credential.isBlank() || credential.contains('\r') || credential.contains('\n'))) {
+            _uiState.update { it.copy(errorMessage = "A valid bearer credential is required.") }
+            return
+        }
         if (_uiState.value.connections.any { it.alias == manifest.id || it.endpointUrl?.trimEnd('/') == manifest.endpoint.trimEnd('/') }) {
             _uiState.update { it.copy(errorMessage = "Plugin alias or endpoint already installed.") }
             return
         }
         saveConnection(null, providers.first { it.type == ToolConnectionType.MCP }, manifest.name,
-            manifest.id, manifest.endpoint, manifest.auth, "", "", false, false, onSuccess)
+            manifest.id, manifest.endpoint, manifest.auth, credential, "", false, false, onSuccess)
     }
 
     fun saveConnection(

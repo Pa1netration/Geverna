@@ -36,7 +36,9 @@ internal fun PluginStoreDialog(viewModel: ToolConnectionsViewModel, onDismiss: (
     var pending by remember { mutableStateOf<PluginManifest?>(null) }
     var export by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf("") }
-    var diagnosing by remember { mutableStateOf(false) }
+    var diagnosing by remember { mutableStateOf<String?>(null) }
+    val diagnostics = remember { mutableStateMapOf<String, String>() }
+    var credential by remember(pending) { mutableStateOf("") }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             val result = withContext(Dispatchers.IO) {
@@ -98,7 +100,8 @@ internal fun PluginStoreDialog(viewModel: ToolConnectionsViewModel, onDismiss: (
                         val manifest = runCatching { PluginManifest.from(connection) }.getOrNull()
                         AuroraPanel { Column(Modifier.padding(12.dp)) {
                         Text("${connection.name} · AI Chat: " + if (com.geverna.data.agent.tool.GlobalPluginAccess.enabled(context, connection)) "Enabled" else "Disabled")
-                        TextButton(enabled = !diagnosing, onClick = { diagnosing = true; message = "Testing connection..."; viewModel.diagnosePlugin(connection) { message = it; diagnosing = false } }) { Text("Test connection") }
+                        TextButton(enabled = diagnosing == null, onClick = { diagnosing = connection.connectionUid; diagnostics[connection.connectionUid] = "Testing connection..."; viewModel.diagnosePlugin(connection) { diagnostics[connection.connectionUid] = it; diagnosing = null } }) { Text("Test connection") }
+                        diagnostics[connection.connectionUid]?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         if (manifest != null) TextButton(onClick = { export = manifest.encode(); exporter.launch("${manifest.id}.geverna.json") }) { Text("Export ${connection.name}") }
                         } }
                     }
@@ -111,9 +114,13 @@ internal fun PluginStoreDialog(viewModel: ToolConnectionsViewModel, onDismiss: (
         }
     }
     pending?.let { manifest ->
-        AlertDialog(onDismissRequest = { pending = null }, title = { Text("Install ${manifest.name}?") }, text = { Text("Endpoint: ${manifest.endpoint}\nAuthentication: ${manifest.auth}\nAI Chat access remains disabled until you enable it. Connect OAuth separately in Plugin Hub.") }, confirmButton = {
-            Button(enabled = !state.isSaving && !state.isLoading, onClick = {
-                viewModel.installManifest(manifest) { message = "Plugin installed. Configure authentication in Plugin Hub."; pending = null }
+        AlertDialog(onDismissRequest = { pending = null }, title = { Text("Install ${manifest.name}?") }, text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Endpoint: ${manifest.endpoint}\nAuthentication: ${manifest.auth}\nAI Chat access remains disabled until you enable it.")
+            if (manifest.auth == "OAUTH") Text("Connect OAuth separately in Plugin Hub.")
+            if (manifest.auth == "BEARER") OutlinedTextField(credential, { credential = it }, label = { Text("API key / bearer token") }, singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
+        } }, confirmButton = {
+            Button(enabled = !state.isSaving && !state.isLoading && (manifest.auth != "BEARER" || credential.isNotBlank()), onClick = {
+                viewModel.installManifest(manifest, credential) { credential = ""; message = "Plugin installed. Configure authentication in Plugin Hub."; pending = null }
             }) { Text("Install") }
         }, dismissButton = { TextButton(onClick = { pending = null }) { Text("Cancel") } })
     }

@@ -28,7 +28,7 @@ internal data class PluginManifest(val id: String, val name: String, val endpoin
             val uri = URI(endpoint)
             require(uri.scheme == "https" && uri.host != null && uri.userInfo == null && uri.fragment == null && uri.rawQuery == null) { "Use an HTTPS endpoint without credentials or query parameters" }
             val auth = connection.getString("authentication").uppercase(java.util.Locale.ROOT)
-            require(auth in setOf("NONE", "OAUTH")) { "Only OAuth and unauthenticated manifests are supported" }
+            require(auth in setOf("NONE", "OAUTH", "BEARER")) { "Unsupported authentication mode" }
             return PluginManifest(id, name, endpoint, auth)
         }
         fun from(connection: ToolConnection): PluginManifest = decode(PluginManifest(connection.alias, connection.name, connection.endpointUrl.orEmpty(), connection.authType).encode())

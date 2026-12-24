@@ -1,0 +1,3 @@
+# v1.3.1 MCP Compatibility Hotfix
+
+Test Context7 OAuth again and record the stage/status. If it fails, install Context7 (API key) separately using an existing Context7 key. No migration or deletion of existing OAuth connections is required. Keep AI Chat disabled until explicitly enabled. Test Microsoft Learn, Daash, manifest import/export, local models and cloud chat before publishing. Diagnostics discover tools only and never display raw exception messages. OAuth root cause is not confirmed. See [v1.3.0 release procedure](release-v1.3.0.md) for build and verification steps; use tag v1.3.1 and version code 53.

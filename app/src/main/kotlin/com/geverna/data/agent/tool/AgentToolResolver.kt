@@ -38,18 +38,27 @@ class AgentToolResolver @Inject constructor(
     @ApplicationContext private val context: Context? = null
 ) {
     suspend fun discoverMcpTools(connection: ToolConnection): List<Tool> {
-        val config = mcpConfig(connection)
+        val config = try {
+            mcpConfig(connection)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            throw McpDiagnosticException("Authentication preparation", error)
+        }
         return try {
             mcpClientManager.listTools(config)
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: Exception) {
             if (connection.authType != ToolConnectionAuthType.OAUTH || !error.isUnauthorized()) throw error
-            mcpClientManager.listTools(
-                mcpConfig(
-                    connection,
-                    forceOAuthRefresh = true,
-                    rejectedAuthorizationHeader = config.authorizationHeader
-                )
-            )
+            val refreshed = try {
+                mcpConfig(connection, forceOAuthRefresh = true, rejectedAuthorizationHeader = config.authorizationHeader)
+            } catch (refreshError: CancellationException) {
+                throw refreshError
+            } catch (refreshError: Exception) {
+                throw McpDiagnosticException("OAuth refresh after HTTP 401", refreshError)
+            }
+            mcpClientManager.listTools(refreshed)
         }
     }
 

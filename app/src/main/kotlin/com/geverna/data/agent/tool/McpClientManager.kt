@@ -49,9 +49,13 @@ class McpClientManager internal constructor(
         var cursor: String? = null
         do {
             check(++pageCount <= MAX_TOOL_PAGES) { "MCP server returned too many tool pages." }
-            val page = client.listTools(
-                request = if (cursor == null) ListToolsRequest() else ListToolsRequest(PaginatedRequestParams(cursor))
-            )
+            val page = try {
+                client.listTools(request = if (cursor == null) ListToolsRequest() else ListToolsRequest(PaginatedRequestParams(cursor)))
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                throw McpDiagnosticException("MCP tool discovery", error)
+            }
             tools += page.tools
             check(tools.size <= MAX_DISCOVERED_TOOLS) { "MCP server returned too many tools." }
             cursor = page.nextCursor
@@ -128,7 +132,8 @@ class McpClientManager internal constructor(
                     Session(key, client)
                 } catch (error: Exception) {
                     withContext(NonCancellable) { runCatching { client.close() } }
-                    throw error
+                    if (error is CancellationException) throw error
+                    throw McpDiagnosticException("MCP initialization", error)
                 }
             }
             withContext(NonCancellable) {
