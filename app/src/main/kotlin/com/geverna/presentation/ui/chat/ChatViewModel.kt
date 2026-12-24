@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.geverna.R
+import com.geverna.data.agent.provider.cloudVisionBlockReason
 import com.geverna.data.agent.AgentRunCoordinator
 import com.geverna.data.agent.AgentRunRequest
 import com.geverna.data.agent.LiveAgentResponseSnapshot
@@ -1160,6 +1161,11 @@ class ChatViewModel @Inject constructor(
             return
         }
         if (send.message.attachments.isNotEmpty()) {
+            val cloudIssue = platforms.firstNotNullOfOrNull { cloudVisionBlockReason(it, true) }
+            if (cloudIssue != null) {
+                rollBackSend(send, cloudIssue)
+                return
+            }
             val unsupported = platforms.firstOrNull { platform ->
                 platform.compatibleType == com.geverna.data.model.ClientType.LITERT_LM &&
                     _catalogEntries.value.firstOrNull { it.id == platform.model }?.capabilities?.vision != true

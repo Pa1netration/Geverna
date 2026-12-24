@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.1 — Cloud Vision Compatibility
+
+- Block known text-only cloud models before image submission and before encoding conversation history.
+- Preserve text serialization and existing local vision.
+- Remove empty user text bubbles and add larger clickable image previews.
+
 ## 1.4.0 — Multimodal Foundation
 
 - Multiple image selection, sampled image previews in drafts and messages, image-only composer sends.

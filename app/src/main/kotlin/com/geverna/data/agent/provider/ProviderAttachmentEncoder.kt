@@ -101,9 +101,9 @@ class ProviderAttachmentEncoder @Inject constructor(
         message.attachments.forEach { attachment ->
             val filePath = attachment.preparedFilePath.ifBlank { attachment.localFilePath }
             val mimeType = attachment.mimeType.ifBlank { FileUtils.getMimeType(context, filePath) }
-            encodedAttachment(filePath, mimeType)?.let { encoded ->
-                content += OpenAIImageContent(ImageUrl("data:${encoded.mimeType};base64,${encoded.base64Data}"))
-            }
+            val encoded = encodedAttachment(filePath, mimeType)
+                ?: throw IllegalArgumentException("An image in this conversation could not be read. Remove or reattach the image and try again.")
+            content += OpenAIImageContent(ImageUrl("data:${encoded.mimeType};base64,${encoded.base64Data}"))
         }
         return ChatMessage(
             role = if (isUser) OpenAIRole.USER else OpenAIRole.ASSISTANT,

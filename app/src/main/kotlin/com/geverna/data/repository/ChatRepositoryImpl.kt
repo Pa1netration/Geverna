@@ -20,6 +20,7 @@ import com.geverna.data.agent.provider.MistralAdapter
 import com.geverna.data.agent.provider.OpenAICompatibleAdapter
 import com.geverna.data.agent.provider.OpenAIResponsesAdapter
 import com.geverna.data.agent.provider.ProviderAttachmentEncoder
+import com.geverna.data.agent.provider.cloudVisionBlockReason
 import com.geverna.data.agent.provider.isCloudflareWorkersAi
 import com.geverna.data.agent.tool.PluginRoutingPolicy
 import com.geverna.data.agent.tool.AgentToolResolver
@@ -873,6 +874,9 @@ class ChatRepositoryImpl @Inject constructor(
         prepared: PreparedContext? = null,
         onUnconfirmedRemoteCancellation: (suspend (String) -> Unit)? = null
     ): AgentProviderSession {
+        cloudVisionBlockReason(platform, turns.any {
+            it.userMessage.attachments.isNotEmpty() || it.assistantMessage?.attachments?.isNotEmpty() == true
+        })?.let { throw IllegalArgumentException(it) }
         val preparedTurns = ensureProviderReferencesForTurns(turns, platform)
         validateInlineBudgetIfNeeded(preparedTurns, platform)
         return when (platform.compatibleType) {

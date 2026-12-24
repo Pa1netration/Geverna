@@ -397,7 +397,7 @@ fun ChatScreen(
                 mediaNotice = if (effortPlatforms.any { it.compatibleType != com.geverna.data.model.ClientType.LITERT_LM })
                     "Images and conversation history may be sent to selected cloud providers."
                 else "Images are processed by the selected local model. Enabled plugins may still use the network.",
-                visionNotice = effortPlatforms.filter { it.compatibleType == com.geverna.data.model.ClientType.LITERT_LM && mediaCatalog.firstOrNull { entry -> entry.id == it.model }?.capabilities?.vision != true }.takeIf { it.isNotEmpty() }?.joinToString { it.name }?.let { "Image support unavailable: $it" },
+                visionNotice = effortPlatforms.firstNotNullOfOrNull { com.geverna.data.agent.provider.cloudVisionBlockReason(it, true) } ?: effortPlatforms.filter { it.compatibleType == com.geverna.data.model.ClientType.LITERT_LM && mediaCatalog.firstOrNull { entry -> entry.id == it.model }?.capabilities?.vision != true }.takeIf { it.isNotEmpty() }?.joinToString { it.name }?.let { "Image support unavailable: $it" },
                 onCopyFailed = chatViewModel::notifyAttachmentCopyFailed,
                 onFileSelected = { filePath -> chatViewModel.addSelectedFile(filePath) },
                 onFileRemoved = { filePath -> chatViewModel.removeSelectedFile(filePath) },

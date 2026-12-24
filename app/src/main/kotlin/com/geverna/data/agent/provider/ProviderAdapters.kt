@@ -174,6 +174,9 @@ class OpenAICompatibleAdapter @Inject constructor(
     private val attachmentEncoder: ProviderAttachmentEncoder
 ) {
     suspend fun openSession(turns: List<ConversationTurn>, platform: PlatformV2): AgentProviderSession {
+        cloudVisionBlockReason(platform, turns.any {
+            it.userMessage.attachments.isNotEmpty() || it.assistantMessage?.attachments?.isNotEmpty() == true
+        })?.let { throw IllegalArgumentException(it) }
         val initialMessages = attachmentEncoder.openAIChatMessages(turns, platform.systemPrompt)
         if (platform.compatibleType == ClientType.GROQ) {
             val config = ProviderRequestConfig(platform.apiUrl, platform.token)

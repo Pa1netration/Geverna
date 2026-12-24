@@ -102,7 +102,7 @@ fun UserChatBubble(
     val messageActionsLabel = stringResource(R.string.message_actions)
 
     Column(horizontalAlignment = Alignment.End) {
-        Card(
+        if (text.isNotBlank()) Card(
             modifier = modifier.clip(shape).then(if (dark) Modifier.background(Brush.linearGradient(listOf(Color(0xFF352599), Color(0xFF6029A2)))) else Modifier)
                 .semantics(mergeDescendants = true) {
                     onLongClick(label = messageActionsLabel) {
@@ -677,6 +677,10 @@ private fun MessageFileThumbnail(
 ) {
     val file = File(filePath)
     val isImage = isImageFile(file.extension)
+    var viewerOpen by rememberSaveable(filePath) { mutableStateOf(false) }
+    val thumbnailSize = if (isImage) 104.dp else 48.dp
+    val itemWidth = if (isImage) 112.dp else 56.dp
+    if (viewerOpen && isImage) MediaImageViewer(filePath) { viewerOpen = false }
     val containerColor = if (usePrimaryColors) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
     } else {
@@ -689,17 +693,18 @@ private fun MessageFileThumbnail(
     }
 
     Column(
-        modifier = Modifier.width(56.dp),
+        modifier = Modifier.width(itemWidth),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
             modifier = Modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .size(thumbnailSize)
+                .clip(RoundedCornerShape(12.dp))
                 .background(containerColor)
+                .then(if (isImage) Modifier.clickable { viewerOpen = true } else Modifier)
         ) {
             if (isImage) {
-                MediaThumbnail(filePath, Modifier.size(48.dp))
+                MediaThumbnail(filePath, Modifier.size(thumbnailSize))
             } else {
                 Icon(
                     imageVector = ImageVector.vectorResource(R.drawable.ic_file),
@@ -721,7 +726,7 @@ private fun MessageFileThumbnail(
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             modifier = Modifier
                 .padding(top = 4.dp)
-                .width(56.dp)
+                .width(itemWidth)
         )
     }
 }
