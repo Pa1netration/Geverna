@@ -22,6 +22,7 @@ object Route {
     const val OLLAMA_API_ADDRESS = "ollama_api_address"
 
     const val CHAT_LIST = "chat_list"
+    const val IMAGE_STUDIO = "image_studio"
     const val CHAT_ROOM = "chat_room/{chatRoomId}?enabled={enabledPlatforms}"
 
     const val SETTING_ROUTE = "setting_route"

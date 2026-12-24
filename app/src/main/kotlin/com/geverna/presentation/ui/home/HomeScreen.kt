@@ -45,6 +45,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Image as StudioImageIcon
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Settings
@@ -109,6 +115,9 @@ import com.geverna.util.getPlatformName
 fun HomeScreen(
     homeViewModel: HomeViewModel = hiltViewModel(),
     settingOnClick: () -> Unit,
+    onStudioClick: () -> Unit = {},
+    onLocalClick: () -> Unit = {},
+    onPluginsClick: () -> Unit = {},
     onExistingChatClick: (ChatRoomV2) -> Unit,
     navigateToNewChat: (enabledPlatforms: List<String>) -> Unit
 ) {
@@ -186,6 +195,16 @@ fun HomeScreen(
                 onSearchQueryChanged = homeViewModel::updateSearchQuery,
                 searchQuery = searchQuery
             )
+        },
+        bottomBar = {
+            if (!chatListState.isSelectionMode && !chatListState.isSearchMode) {
+                NavigationBar {
+                    NavigationBarItem(selected = true, onClick = {}, icon = { Icon(Icons.Outlined.ChatBubbleOutline, null) }, label = { Text("Chats") })
+                    NavigationBarItem(selected = false, onClick = onStudioClick, icon = { Icon(Icons.Outlined.StudioImageIcon, null) }, label = { Text("Studio") })
+                    NavigationBarItem(selected = false, onClick = onLocalClick, icon = { Icon(Icons.Outlined.Memory, null) }, label = { Text("Local AI") })
+                    NavigationBarItem(selected = false, onClick = onPluginsClick, icon = { Icon(Icons.Outlined.Extension, null) }, label = { Text("Plugins") })
+                }
+            }
         },
         floatingActionButton = {
             if (!chatListState.isSelectionMode &&

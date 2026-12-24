@@ -23,6 +23,7 @@ import com.geverna.presentation.theme.fastEffectsSpec
 import com.geverna.presentation.theme.fastSpatialSpec
 import com.geverna.presentation.ui.chat.ChatScreen
 import com.geverna.presentation.ui.home.HomeScreen
+import com.geverna.presentation.ui.studio.ImageStudioScreen
 import com.geverna.presentation.ui.migrate.MigrateScreen
 import com.geverna.presentation.ui.setting.AboutScreen
 import com.geverna.presentation.ui.setting.AddPlatformScreen
@@ -156,9 +157,13 @@ fun NavGraphBuilder.setupNavigation(
 }
 
 fun NavGraphBuilder.homeScreenNavigation(navController: NavHostController) {
+    composable(Route.IMAGE_STUDIO) { ImageStudioScreen(onBack = { navController.navigateUp() }) }
     composable(Route.CHAT_LIST) {
         HomeScreen(
             settingOnClick = { navController.navigate(Route.SETTING_ROUTE) { launchSingleTop = true } },
+            onStudioClick = { navController.navigate(Route.IMAGE_STUDIO) { launchSingleTop = true } },
+            onLocalClick = { navController.navigate(Route.LOCAL_MODELS) { launchSingleTop = true } },
+            onPluginsClick = { navController.navigate(Route.TOOL_CONNECTIONS) { launchSingleTop = true } },
             onExistingChatClick = { chatRoom ->
                 val enabledPlatformString = chatRoom.enabledPlatform.joinToString(",")
                 navController.navigate(

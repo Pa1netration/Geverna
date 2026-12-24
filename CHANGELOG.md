@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0 — Cloud Image Generation
+
+- Add standalone Aurora Image Studio with Cloudflare Phoenix, Google Gemini image and OpenAI image adapters.
+- Add Home navigation shortcuts for Studio, Local AI and Plugins.
+- Add explicit confirmation, bounded image decoding, separate optional encrypted Studio keys, cancellation and local image history.
+- Reuse full-screen viewer; export to Android gallery and share via FileProvider.
+- Preserve chat, local model catalog, database, signing and R8 settings. Live provider and Android device validation pending.
+
 ## 1.4.1 — Cloud Vision Compatibility
 
 - Block known text-only cloud models before image submission and before encoding conversation history.
