@@ -37,6 +37,7 @@ import com.geverna.presentation.ui.chat.MediaThumbnail
 internal fun ImageStudioScreen(onBack: () -> Unit, viewModel: StudioViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    var localPreview by rememberSaveable { mutableStateOf(false) }
     var modelName by rememberSaveable { mutableStateOf(StudioModel.PHOENIX.name) }
     val model = StudioModel.valueOf(modelName)
     var ratio by rememberSaveable { mutableStateOf("1:1") }
@@ -63,6 +64,14 @@ internal fun ImageStudioScreen(onBack: () -> Unit, viewModel: StudioViewModel = 
     }) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = !localPreview, onClick = { localPreview = false }, label = { Text("Cloud") }, enabled = !state.busy)
+                FilterChip(selected = localPreview, onClick = { localPreview = true }, label = { Text("Local preview") }, enabled = !state.busy)
+            }
+            if (localPreview) {
+                LocalImageReadinessPanel()
+                return@Column
+            }
             AuroraPanel {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("GEVERNA AURORA", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)

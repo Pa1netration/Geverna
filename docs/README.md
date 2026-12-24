@@ -29,3 +29,5 @@ Historical validation is retained for provenance; it is not evidence of current 
 - [v1.5.0 Image Studio](release-v1.5.0.md)
 
 - [v1.5.1 Image Studio Enhancement](release-v1.5.1.md)
+
+- [v1.6.0 Local Image Readiness Preview](release-v1.6.0.md)

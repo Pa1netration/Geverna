@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0 — Local Image Readiness Preview
+
+- Add Cloud / Local preview selector in Image Studio.
+- Show on-demand RAM, storage, ARM64, low-memory and thermal snapshots.
+- Keep offline generation unavailable pending runtime, model and content safety validation. No new native dependencies or model weights.
+- Preserve existing cloud image generation and chat. Draft release is a prerelease.
+
+
 ## 1.5.1 — Image Studio Enhancement
 
 - Remember Cloudflare account ID in the encrypted vault alongside the optional token; restore on entry and clear both together.
