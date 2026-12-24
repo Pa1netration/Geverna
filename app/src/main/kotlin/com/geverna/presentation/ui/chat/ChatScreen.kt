@@ -164,6 +164,7 @@ fun ChatScreen(
     val attachmentNotice by chatViewModel.attachmentNotice.collectAsStateWithLifecycle()
     val needsLocalNetworkAccess by chatViewModel.needsLocalNetworkAccess.collectAsStateWithLifecycle()
     val appEnabledPlatforms by chatViewModel.enabledPlatformsInApp.collectAsStateWithLifecycle()
+    val mediaCatalog by chatViewModel.catalogEntries.collectAsStateWithLifecycle()
     val appAllPlatforms by chatViewModel.platformsInApp.collectAsStateWithLifecycle()
     val chatPlatformModels by chatViewModel.chatPlatformModels.collectAsStateWithLifecycle()
     val downloadedLocalModels by chatViewModel.downloadedLocalModels.collectAsStateWithLifecycle()
@@ -393,6 +394,11 @@ fun ChatScreen(
                 },
                 onThinkingEffortSelected = chatViewModel::updateThinkingEffort,
                 selectedAttachments = selectedAttachments,
+                mediaNotice = if (effortPlatforms.any { it.compatibleType != com.geverna.data.model.ClientType.LITERT_LM })
+                    "Images and conversation history may be sent to selected cloud providers."
+                else "Images are processed by the selected local model. Enabled plugins may still use the network.",
+                visionNotice = effortPlatforms.filter { it.compatibleType == com.geverna.data.model.ClientType.LITERT_LM && mediaCatalog.firstOrNull { entry -> entry.id == it.model }?.capabilities?.vision != true }.takeIf { it.isNotEmpty() }?.joinToString { it.name }?.let { "Image support unavailable: $it" },
+                onCopyFailed = chatViewModel::notifyAttachmentCopyFailed,
                 onFileSelected = { filePath -> chatViewModel.addSelectedFile(filePath) },
                 onFileRemoved = { filePath -> chatViewModel.removeSelectedFile(filePath) },
                 onCancelButtonClick = chatViewModel::cancelActiveRuns
@@ -891,6 +897,9 @@ fun ChatInputBox(
     thinkingEffortState: ThinkingEffortControlState? = null,
     onThinkingEffortSelected: (String?) -> Unit = {},
     selectedAttachments: List<ChatAttachmentDraft> = emptyList(),
+    mediaNotice: String? = null,
+    visionNotice: String? = null,
+    onCopyFailed: () -> Unit = {},
     onFileSelected: (String) -> Unit = {},
     onFileRemoved: (String) -> Unit = {},
     onCancelButtonClick: () -> Unit = {},
@@ -902,16 +911,22 @@ fun ChatInputBox(
     val scope = rememberCoroutineScope()
     val draftFlush = remember { DraftFlushHandle() }
     var hasQuestionText by remember { mutableStateOf(false) }
+    var copyingMedia by remember { mutableStateOf(false) }
 
     val filePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri ->
-        uri?.let {
-            scope.launch {
-                val filePath = withContext(Dispatchers.IO) {
-                    copyFileToAppDirectory(context, it)
+        contract = ActivityResultContracts.GetMultipleContents()
+    ) { uris ->
+        copyingMedia = true
+        scope.launch {
+            try {
+                val remaining = (10 - selectedAttachments.size).coerceAtLeast(0)
+                if (uris.size > remaining) Toast.makeText(context, "Up to 10 images per message.", Toast.LENGTH_SHORT).show()
+                for (uri in uris.take(remaining)) {
+                    val filePath = withContext(Dispatchers.IO) { copyFileToAppDirectory(context, uri) }
+                    if (filePath != null) onFileSelected(filePath) else onCopyFailed()
                 }
-                filePath?.let { path -> onFileSelected(path) }
+            } finally {
+                copyingMedia = false
             }
         }
     }
@@ -926,8 +941,11 @@ fun ChatInputBox(
         shadowElevation = 0.dp
     ) {
         Column {
+            if (copyingMedia) Text("Preparing selected images…", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             if (selectedAttachments.isNotEmpty()) {
                 FileThumbnailRow(selectedAttachments = selectedAttachments, onFileRemoved = onFileRemoved)
+                mediaNotice?.let { Text(it, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+                visionNotice?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
             }
             BoundedDraftEditor(
                 state = inputState,
@@ -947,7 +965,7 @@ fun ChatInputBox(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(enabled = chatEnabled, onClick = { filePickerLauncher.launch("image/*") }) {
+                IconButton(enabled = chatEnabled && !isRunning && !copyingMedia && selectedAttachments.size < 10, onClick = { filePickerLauncher.launch("image/*") }) {
                     Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.attach_file))
                 }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
@@ -955,7 +973,7 @@ fun ChatInputBox(
                         ThinkingEffortControl(state = state, onSelect = onThinkingEffortSelected)
                     }
                 }
-                val canSend = isRunning || (chatEnabled && sendButtonEnabled && hasQuestionText)
+                val canSend = isRunning || (chatEnabled && sendButtonEnabled && !copyingMedia && (hasQuestionText || selectedAttachments.any { it.status == ChatAttachmentDraft.Status.Ready }) && selectedAttachments.all { it.status == ChatAttachmentDraft.Status.Ready } && (selectedAttachments.isEmpty() || visionNotice == null))
                 IconButton(
                     modifier = Modifier.size(48.dp).padding(3.dp).clip(CircleShape).then(
                         if (canSend) Modifier.background(AuroraSend) else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
@@ -1017,12 +1035,7 @@ internal fun FileThumbnail(
                 .background(MaterialTheme.colorScheme.surfaceVariant)
         ) {
             if (isImage) {
-                Icon(
-                    imageVector = ImageVector.vectorResource(R.drawable.ic_image),
-                    contentDescription = file.name,
-                    modifier = Modifier.fillMaxSize(),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                MediaThumbnail(file.absolutePath, Modifier.fillMaxSize())
             } else {
                 Icon(
                     imageVector = ImageVector.vectorResource(R.drawable.ic_file),
@@ -1109,7 +1122,6 @@ internal fun FileThumbnail(
 
 internal fun copyFileToAppDirectory(context: Context, uri: android.net.Uri): String? {
     return try {
-        val inputStream = context.contentResolver.openInputStream(uri) ?: return null
         val rawFileName = getFileName(context, uri)
         val sanitizedFileName = sanitizeFileName(rawFileName)
 
@@ -1123,9 +1135,9 @@ internal fun copyFileToAppDirectory(context: Context, uri: android.net.Uri): Str
             val nameWithoutExt = sanitizedFileName.substringBeforeLast(".")
             val ext = sanitizedFileName.substringAfterLast(".", "")
             val uniqueName = if (ext.isNotEmpty()) {
-                "${nameWithoutExt}_${System.currentTimeMillis()}.$ext"
+                "${nameWithoutExt}_${java.util.UUID.randomUUID()}.$ext"
             } else {
-                "${sanitizedFileName}_${System.currentTimeMillis()}"
+                "${sanitizedFileName}_${java.util.UUID.randomUUID()}"
             }
             targetFile = File(attachmentsDir, uniqueName)
         }
@@ -1139,10 +1151,16 @@ internal fun copyFileToAppDirectory(context: Context, uri: android.net.Uri): Str
             return null
         }
 
-        inputStream.use { input ->
-            targetFile.outputStream().use { output ->
-                input.copyTo(output)
+        val inputStream = context.contentResolver.openInputStream(uri) ?: return null
+        try {
+            inputStream.use { input ->
+                targetFile.outputStream().use { output ->
+                    com.geverna.util.copyBoundedMedia(input, output, com.geverna.util.FileUtils.MAX_UPLOAD_SIZE_BYTES)
+                }
             }
+        } catch (error: Exception) {
+            targetFile.delete()
+            throw error
         }
 
         targetFile.absolutePath

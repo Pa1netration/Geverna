@@ -699,14 +699,7 @@ private fun MessageFileThumbnail(
                 .background(containerColor)
         ) {
             if (isImage) {
-                Icon(
-                    imageVector = ImageVector.vectorResource(R.drawable.ic_image),
-                    contentDescription = file.name,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(8.dp),
-                    tint = contentColor
-                )
+                MediaThumbnail(filePath, Modifier.size(48.dp))
             } else {
                 Icon(
                     imageVector = ImageVector.vectorResource(R.drawable.ic_file),

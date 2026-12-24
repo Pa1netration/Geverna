@@ -117,6 +117,14 @@ class LiteRtLmAdapter(
                 val runToolsByName = registeredTools.associateBy { it.definition.name }
                 val runToolEventSink: suspend (ProviderEvent) -> Unit = { event -> send(event) }
                 val latestAttachments = turns.lastOrNull()?.userMessage?.attachments.orEmpty()
+                if (latestAttachments.isNotEmpty() && !visionCapable) {
+                    send(ProviderEvent.Failed("The selected local model has no declared image support. Remove images or select a vision model."))
+                    return@channelFlow
+                }
+                if (latestAttachments.size > MAX_IMAGES_PER_MESSAGE) {
+                    send(ProviderEvent.Failed("Too many images for the selected local model."))
+                    return@channelFlow
+                }
                 attachmentNotices(visionCapable, turns, latestAttachments).forEach { notice ->
                     send(notice)
                 }
@@ -143,6 +151,10 @@ class LiteRtLmAdapter(
                         .mapNotNull { attachment -> loadImageBytes(attachment) }
                 } else {
                     emptyList()
+                }
+                if (visionCapable && latestImages.size != latestAttachments.size) {
+                    send(ProviderEvent.Failed("One or more images could not be read. Please reattach them."))
+                    return@channelFlow
                 }
                 val history = historyMessages(
                     priorTurns = turns.dropLast(1),

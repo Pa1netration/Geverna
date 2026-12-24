@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0 — Multimodal Foundation
+
+- Multiple image selection, sampled image previews in drafts and messages, image-only composer sends.
+- Local vision capability checks, cloud media notice and bounded attachment copying/cache.
+- Existing provider encoders and runtime retained.
+
 ## 1.3.1 — MCP Compatibility Hotfix
 
 - Add separate Context7 Bearer API key preset; preserve existing OAuth connections.

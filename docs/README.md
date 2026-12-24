@@ -21,3 +21,5 @@ Historical validation is retained for provenance; it is not evidence of current 
 - [v1.3.0 plugin expansion](release-v1.3.0.md)
 
 - [v1.3.1 MCP hotfix](release-v1.3.1.md)
+
+- [v1.4.0 multimodal foundation](release-v1.4.0.md)

@@ -949,6 +949,11 @@ class ChatViewModel @Inject constructor(
         onNotice: (String?) -> Unit = {}
     ) {
         if (currentAttachments().any { it.sourceFilePath == filePath }) return
+        if (currentAttachments().size >= 10) {
+            deleteDraftFiles(ChatAttachmentDraft(sourceFilePath = filePath))
+            onNotice("Up to 10 images per message.")
+            return
+        }
 
         updateAttachments(currentAttachments() + ChatAttachmentDraft(sourceFilePath = filePath))
         preprocessDraftAttachment(
@@ -1154,6 +1159,16 @@ class ChatViewModel @Inject constructor(
             rollBackSend(send, string(R.string.chat_send_no_platform, "Select a platform before sending."))
             return
         }
+        if (send.message.attachments.isNotEmpty()) {
+            val unsupported = platforms.firstOrNull { platform ->
+                platform.compatibleType == com.geverna.data.model.ClientType.LITERT_LM &&
+                    _catalogEntries.value.firstOrNull { it.id == platform.model }?.capabilities?.vision != true
+            }
+            if (unsupported != null) {
+                rollBackSend(send, "Image support unavailable for ${unsupported.name}. Remove images or select a vision model.")
+                return
+            }
+        }
         val issues = withContext(Dispatchers.IO) {
             coroutineScope {
                 platforms.map { platform ->
@@ -1211,7 +1226,7 @@ class ChatViewModel @Inject constructor(
         }
         val chatRoom = _chatRoom.value.copy(
             title = if (_chatRoom.value.id == 0) {
-                send.message.content.replace('\n', ' ').take(50)
+                send.message.content.replace('\n', ' ').take(50).ifBlank { "Image chat" }
             } else {
                 _chatRoom.value.title
             },
