@@ -49,7 +49,10 @@ internal fun ImageStudioScreen(onBack: () -> Unit, viewModel: StudioViewModel = 
     var delete by remember { mutableStateOf(false) }
     var viewer by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
-    LaunchedEffect(model) { viewModel.checkKey(model) }
+    LaunchedEffect(Unit) { viewModel.checkKey(model) }
+    LaunchedEffect(model, state.credentialsLoading, state.savedAccount) {
+        if (!state.credentialsLoading && model.provider == "Cloudflare" && state.savedAccount.isNotEmpty()) account = state.savedAccount
+    }
     val back = { if (state.busy) leaving = true else onBack() }
     BackHandler(state.busy) { leaving = true }
 
@@ -72,31 +75,33 @@ internal fun ImageStudioScreen(onBack: () -> Unit, viewModel: StudioViewModel = 
                     Text("Image model", style = MaterialTheme.typography.titleMedium)
                     StudioModel.entries.forEach { choice ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = model == choice, enabled = !state.busy, onClick = { modelName = choice.name; ratio = "1:1" })
+                            RadioButton(selected = model == choice, enabled = !state.busy && !state.credentialsLoading, onClick = { if (model != choice) { viewModel.checkKey(choice); modelName = choice.name; ratio = "1:1"; account = "" } })
                             Column(Modifier.weight(1f)) { Text(choice.title); Text(choice.provider, style = MaterialTheme.typography.labelMedium) }
                         }
                     }
                     if (model.provider == "Cloudflare") OutlinedTextField(account, { account = it.take(32) }, Modifier.fillMaxWidth(),
-                        label = { Text("Cloudflare account ID") }, singleLine = true, enabled = !state.busy)
+                        label = { Text("Cloudflare account ID") }, singleLine = true, enabled = !state.busy && !state.credentialsLoading)
                     OutlinedTextField(key, { key = it.take(4096) }, Modifier.fillMaxWidth(),
                         label = { Text(if (state.savedKey) "API key (saved key available)" else "API key") },
-                        visualTransformation = PasswordVisualTransformation(), singleLine = true, enabled = !state.busy)
+                        visualTransformation = PasswordVisualTransformation(), singleLine = true, enabled = !state.busy && !state.credentialsLoading)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = rememberKey, onCheckedChange = { rememberKey = it }, enabled = !state.busy)
-                        Text("Save key securely for Studio")
+                        Checkbox(checked = rememberKey, onCheckedChange = { rememberKey = it }, enabled = !state.busy && !state.credentialsLoading)
+                        Text(if (model.provider == "Cloudflare") "Remember account ID and key securely" else "Save key securely for Studio")
                     }
-                    if (state.savedKey) TextButton(onClick = { viewModel.forgetKey(model) }, enabled = !state.busy) { Text("Remove saved key") }
+                    if (state.savedKey || state.savedAccount.isNotEmpty()) TextButton(onClick = { viewModel.forgetKey(model); account = ""; key = ""; rememberKey = false }, enabled = !state.busy && !state.credentialsLoading) { Text("Clear saved configuration") }
                     Text("Studio credentials are separate from chat. The selected provider receives your prompt; API usage may incur charges.", style = MaterialTheme.typography.bodySmall)
                 }
             }
             AuroraPanel {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(prompt, { prompt = it.take(4000) }, Modifier.fillMaxWidth(), label = { Text("Describe your image") }, minLines = 4, enabled = !state.busy)
-                    Text("Aspect ratio", style = MaterialTheme.typography.titleMedium)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(model.ratios) { value -> FilterChip(selected = ratio == value, onClick = { ratio = value }, label = { Text(value) }, enabled = !state.busy) }
+                    if (model == StudioModel.FLUX) Text("FLUX uses provider default dimensions; prompt limit 2048 characters.", style = MaterialTheme.typography.bodySmall) else {
+                        Text("Aspect ratio", style = MaterialTheme.typography.titleMedium)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(model.ratios) { value -> FilterChip(selected = ratio == value, onClick = { ratio = value }, label = { Text(value) }, enabled = !state.busy) }
+                        }
                     }
-                    AuroraButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy && prompt.isNotBlank() && (key.isNotBlank() || state.savedKey) && (model.provider != "Cloudflare" || account.matches(Regex("[a-fA-F0-9]{32}")))) { Text(if (state.selected == null) "Generate image" else "Generate / regenerate") }
+                    AuroraButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy && !state.credentialsLoading && prompt.isNotBlank() && (model != StudioModel.FLUX || prompt.length <= 2048) && (key.isNotBlank() || state.savedKey) && (model.provider != "Cloudflare" || account.matches(Regex("[a-fA-F0-9]{32}")))) { Text(if (state.selected == null) "Generate image" else "Generate / regenerate") }
                     if (state.busy) {
                         LinearProgressIndicator(Modifier.fillMaxWidth())
                         Text("Working…")
@@ -111,6 +116,12 @@ internal fun ImageStudioScreen(onBack: () -> Unit, viewModel: StudioViewModel = 
                     val selected = state.selected
                     if (selected == null) Text("Your generated images will appear here.") else {
                         MediaThumbnail(selected.absolutePath, Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(12.dp)).clickable { viewer = true }, maxDimension = 1024, scale = ContentScale.Fit)
+                        state.metadata[selected.name]?.let { details ->
+                            val previous = StudioModel.entries.firstOrNull { it.name == details.model }
+                            Text(details.prompt, style = MaterialTheme.typography.bodyMedium)
+                            Text("${previous?.title ?: details.model} · ${details.width} × ${details.height} · ${details.ratio}", style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = { prompt = details.prompt; previous?.let { if (model != it) { viewModel.checkKey(it); modelName = it.name; account = "" }; ratio = details.ratio.takeIf { r -> r in it.ratios } ?: it.ratios.first() } }, enabled = !state.busy && !state.credentialsLoading) { Text("Reuse prompt") }
+                        } ?: Text("Original prompt not available for this image.", style = MaterialTheme.typography.bodySmall)
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             TextButton(onClick = viewModel::saveToGallery, enabled = !state.busy) { Text("Save") }
                             TextButton(onClick = {

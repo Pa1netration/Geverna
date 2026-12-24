@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.1 — Image Studio Enhancement
+
+- Remember Cloudflare account ID in the encrypted vault alongside the optional token; restore on entry and clear both together.
+- Add FLUX.1 Schnell with provider default dimensions and 2048-character prompt limit.
+- Add status-specific diagnostics and numeric Retry-After hints, without raw response bodies or automatic retries.
+- Persist prompt, model, requested ratio and actual image dimensions in local sidecars; reuse prompts without sending a request. Older images remain available.
+- Keep existing chat, vision, local models and signing.
+
 ## 1.5.0 — Cloud Image Generation
 
 - Add standalone Aurora Image Studio with Cloudflare Phoenix, Google Gemini image and OpenAI image adapters.

@@ -18,6 +18,20 @@ class StudioEngineInstrumentedTest {
         assertEquals(576, request.json.getInt("height"))
     }
 
+    @Test fun fluxUsesPromptOnlyAndSharedCloudflareCredential() {
+        val request = StudioEngine.request(StudioModel.FLUX, "a".repeat(32), "A tree", "1:1")
+        assertEquals("A tree", request.json.getString("prompt"))
+        assertFalse(request.json.has("width"))
+        assertEquals(StudioModel.PHOENIX.secretRef, StudioModel.FLUX.secretRef)
+        assertThrows(IllegalArgumentException::class.java) { StudioEngine.request(StudioModel.FLUX, "a".repeat(32), "x".repeat(2049), "1:1") }
+    }
+
+    @Test fun diagnosticsOnlyDisplaySafeRetryHint() {
+        assertTrue(StudioDiagnostics.message(429, "Google", "30").contains("30 seconds"))
+        assertFalse(StudioDiagnostics.message(429, "Google", "secret-value").contains("secret-value"))
+        assertTrue(StudioDiagnostics.message(401, "Cloudflare", null).contains("Authentication rejected"))
+    }
+
     @Test fun rejectsInvalidAccountAndUnsupportedRatio() {
         assertThrows(IllegalArgumentException::class.java) { StudioEngine.request(StudioModel.PHOENIX, "../../other", "A mountain", "1:1") }
         assertThrows(IllegalArgumentException::class.java) { StudioEngine.request(StudioModel.OPENAI, "", "A mountain", "16:9") }

@@ -17,6 +17,7 @@ import org.json.JSONArray
 
 internal enum class StudioModel(val title: String, val provider: String, val modelId: String, val ratios: List<String>) {
     PHOENIX("Phoenix 1.0", "Cloudflare", "@cf/leonardo/phoenix-1.0", listOf("1:1", "16:9", "9:16", "4:3")),
+    FLUX("FLUX.1 Schnell", "Cloudflare", "@cf/black-forest-labs/flux-1-schnell", listOf("1:1")),
     GOOGLE("Gemini 2.5 Flash Image", "Google", "gemini-2.5-flash-image", listOf("1:1", "16:9", "9:16", "4:3")),
     OPENAI("GPT Image 2.6 Flare", "OpenAI", "gpt-image-2.6-flare", listOf("1:1", "3:2", "2:3"));
 
@@ -24,7 +25,7 @@ internal enum class StudioModel(val title: String, val provider: String, val mod
 }
 
 internal data class StudioRequest(val url: String, val json: JSONObject)
-internal data class StudioImage(val bytes: ByteArray, val extension: String, val mime: String)
+internal data class StudioImage(val bytes: ByteArray, val extension: String, val mime: String, val width: Int, val height: Int)
 internal class StudioFailure(message: String) : Exception(message)
 
 internal object StudioEngine {
@@ -32,14 +33,15 @@ internal object StudioEngine {
     private const val MAX_IMAGE = 16 * 1024 * 1024
 
     fun request(model: StudioModel, account: String, prompt: String, ratio: String): StudioRequest {
-        require(prompt.isNotBlank() && prompt.length <= 4000)
+        require(prompt.isNotBlank() && prompt.length <= (if (model == StudioModel.FLUX) 2048 else 4000))
         require(ratio in model.ratios)
         val body = JSONObject()
         val url = when (model.provider) {
             "Cloudflare" -> {
                 require(account.matches(Regex("[a-fA-F0-9]{32}"))) { "Enter a valid Cloudflare account ID." }
                 val (w,h) = when (ratio) { "16:9" -> 1024 to 576; "9:16" -> 576 to 1024; "4:3" -> 1024 to 768; else -> 1024 to 1024 }
-                body.put("prompt", prompt).put("width", w).put("height", h)
+                body.put("prompt", prompt)
+                if (model != StudioModel.FLUX) body.put("width", w).put("height", h)
                 "https://api.cloudflare.com/client/v4/accounts/$account/ai/run/${model.modelId}"
             }
             "Google" -> {
@@ -80,7 +82,7 @@ internal object StudioEngine {
                 else header(HttpHeaders.Authorization, "Bearer $key")
                 setBody(req.json.toString())
             }.execute { response ->
-                if (!response.status.isSuccess()) throw StudioFailure("Image request failed (HTTP ${response.status.value}). Check access, model availability, billing or provider limits. No automatic retry.")
+                if (!response.status.isSuccess()) throw StudioFailure(StudioDiagnostics.message(response.status.value, model.provider, response.headers[HttpHeaders.RetryAfter]))
                 val channel = response.bodyAsChannel()
                 val out = ByteArrayOutputStream()
                 val buffer = ByteArray(8192)
@@ -136,6 +138,6 @@ internal object StudioEngine {
         val sample = BitmapFactory.Options().apply { inSampleSize = 4 }
         val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, sample) ?: throw StudioFailure("Invalid image returned by provider.")
         bitmap.recycle()
-        return StudioImage(bytes, extension, mime)
+        return StudioImage(bytes, extension, mime, bounds.outWidth, bounds.outHeight)
     }
 }
