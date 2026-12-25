@@ -10,6 +10,7 @@ Java_com_geverna_presentation_ui_studio_MnnProbe_version(JNIEnv* env, jobject) {
 
 #include <MNN/expr/ExprCreator.hpp>
 #include <MNN/expr/Executor.hpp>
+#include <MNN/expr/ExecutorScope.hpp>
 #include <cmath>
 
 // Fixed-size inputs, dedicated CPU executor, no external model or user data.
