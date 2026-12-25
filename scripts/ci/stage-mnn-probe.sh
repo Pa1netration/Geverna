@@ -21,6 +21,7 @@ git -C "$src" submodule update --init --recursive --depth 1
   -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-31 -DANDROID_STL=c++_static \
   -DCMAKE_BUILD_TYPE=Release -DMNN_BUILD_SHARED_LIBS=ON -DMNN_LOW_MEMORY=ON \
+  -DMNN_BUILD_FOR_ANDROID_COMMAND=ON \
   -DMNN_BUILD_DIFFUSION=ON -DMNN_BUILD_OPENCV=ON -DMNN_IMGCODECS=ON -DMNN_BUILD_LLM=OFF -DMNN_OPENCL=OFF -DMNN_SEP_BUILD=OFF -DMNN_SUPPORT_TRANSFORMER_FUSE=ON
 "$cmake" --build "$work/build" --target MNN --parallel 2
 mapfile -t libs < <(find "$work/build" -type f -name libMNN.so)
