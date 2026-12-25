@@ -60,6 +60,7 @@ internal fun LocalImageReadinessPanel() {
     val scope = rememberCoroutineScope()
     var probing by remember { mutableStateOf(false) }
     var probeResult by remember { mutableStateOf<String?>(null) }
+    var mnnResult by remember { mutableStateOf<String?>(null) }
     var snapshot by remember { mutableStateOf<LocalImageDeviceSnapshot?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(true) }
@@ -81,8 +82,8 @@ internal fun LocalImageReadinessPanel() {
     AuroraPanel {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Local Image Studio", style = MaterialTheme.typography.headlineSmall)
-            Text("Experimental native bridge prototype")
-            Text("Offline generation is not available in this build. No diffusion runtime, model weights or validated content safety pipeline are installed.", style = MaterialTheme.typography.bodyMedium)
+            Text("Experimental MNN core loading probe")
+            Text("Offline generation is not available in this build. The optional MNN core can be tested below. Diffusion execution, model weights and validated content safety are not integrated.", style = MaterialTheme.typography.bodyMedium)
             HorizontalDivider()
             Text("Device snapshot", style = MaterialTheme.typography.titleMedium)
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -139,6 +140,45 @@ internal fun LocalImageReadinessPanel() {
             }) { Text("Run native self-test") }
             if (probing) LinearProgressIndicator(Modifier.fillMaxWidth())
             probeResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            HorizontalDivider()
+            Text("MNN core self-test", style = MaterialTheme.typography.titleMedium)
+            Text("Loads the optional ARM64 MNN library and queries its real version through JNI. No model or inference is executed.")
+            OutlinedButton(enabled = !probing && !loading, onClick = {
+                probing = true
+                mnnResult = null
+                scope.launch {
+                    try {
+                        mnnResult = withContext(Dispatchers.IO) {
+                            val before = readDevice(context)
+                            if (!before.arm64 || !android.os.Process.is64Bit() || before.lowMemory ||
+                                (before.thermalStatus ?: Int.MAX_VALUE) >= PowerManager.THERMAL_STATUS_SEVERE) {
+                                "Skipped: unsupported ABI, memory pressure or thermal status unsafe/unavailable."
+                            } else {
+                                val heapBefore = Debug.getNativeHeapAllocatedSize()
+                                val start = SystemClock.elapsedRealtimeNanos()
+                                val version = MnnProbe.run()
+                                val elapsed = (SystemClock.elapsedRealtimeNanos() - start) / 1_000_000.0
+                                val heapAfter = Debug.getNativeHeapAllocatedSize()
+                                val after = readDevice(context)
+                                "PASS: MNN core JNI version $version\n" +
+                                    "Elapsed: ${String.format(Locale.ROOT, "%.2f", elapsed)} ms\n" +
+                                    "Native heap delta: ${heapAfter - heapBefore} bytes (process snapshot)\n" +
+                                    "Available RAM: ${gib(before.availableRam)} → ${gib(after.availableRam)}\n" +
+                                    "Thermal: ${thermalLabel(before.thermalStatus)} → ${thermalLabel(after.thermalStatus)}"
+                            }
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: LinkageError) {
+                        mnnResult = "FAIL: optional MNN library or JNI entry point unavailable."
+                    } catch (_: Exception) {
+                        mnnResult = "FAIL: MNN core version or device snapshot verification failed."
+                    } finally {
+                        probing = false
+                    }
+                }
+            }) { Text("Test MNN core runtime") }
+            mnnResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             Text("Diffusion runtime: Not integrated")
             Text("GPU / NPU: Not tested")
             Text("Image models: Not available")

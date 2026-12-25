@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.2 — MNN Core Loading Preview
+
+- Source-pinned optional ARM64 MNN core and fixed JNI version query. No model or diffusion inference.
+- Preserve runner JDK fix, strict F-Droid default audit and existing chat/cloud features.
+
 ## 1.6.1 — Native Bridge Prototype
 
 - Add a bounded JNI arithmetic and ABI probe with elapsed time and process native heap snapshots.

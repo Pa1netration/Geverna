@@ -7,12 +7,12 @@
 
 Multi-provider chat, on-device intelligence and custom MCP plugins for Android.
 
-**v1.6.1 · Aurora · Native Bridge Prototype**
+**v1.6.2 · Aurora · MNN Core Loading Preview**
 </div>
 
 ## Highlights
 
-- Local Image Studio native bridge self-test and readiness preview: RAM, app storage, ARM64 and thermal snapshots. No local diffusion engine or offline generation in this build.
+- Local Image Studio native bridge self-test and readiness preview: RAM, app storage, ARM64 and thermal snapshots. GitHub APKs also stage the ARM64 MNN core and a fixed JNI version query. No diffusion execution or offline generation.
 
 - Image Studio: cloud text-to-image, local image history, full-screen preview, export and share. Requires a supported provider account and API key.
 
@@ -42,7 +42,7 @@ The v0.17.0 and v0.18.0 device tester reported 14 MB ARM64 and 24 MB universal (
 
 ## Build and validate
 
-Use the Gradle wrapper, JDK 17 and Android SDK/NDK versions in `app/build.gradle.kts`. The existing CI prepares native inputs and verifies licenses and native hashes. See [release procedure](docs/release-v1.6.1.md) for build, signing and acceptance gates. Do not commit signing keys or provider credentials.
+Use the Gradle wrapper, JDK 17 and Android SDK/NDK versions in `app/build.gradle.kts`. The existing CI prepares native inputs and verifies licenses and native hashes. See [release procedure](docs/release-v1.6.2.md) for build, signing and acceptance gates. Do not commit signing keys or provider credentials.
 
 The application ID `com.geverna.ai` and the MCP callback `com.geverna.ai://oauth/mcp/` remain unchanged for compatibility. The Kotlin namespace is `com.geverna`.
 

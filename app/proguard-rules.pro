@@ -50,3 +50,5 @@
 
 # JNI entry points for the bounded native probe.
 -keep class com.geverna.presentation.ui.studio.NativeProbe { *; }
+
+-keep class com.geverna.presentation.ui.studio.MnnProbe { *; }

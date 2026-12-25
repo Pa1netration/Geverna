@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Stage only the ARM64 MNN core and a fixed version-query JNI bridge.
+set -euo pipefail
+repo=$(cd "$(dirname "$0")/../.." && pwd)
+sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK unavailable}}"
+ndk="$sdk/ndk/28.2.13676358"
+cmake="$sdk/cmake/3.22.1/bin/cmake"
+toolchain="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
+commit=d407447ed56c4121a11ccbd266dc184ca1ead0c2
+work=$(mktemp -d "${RUNNER_TEMP:-/tmp}/geverna-mnn.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+src="$work/source"
+git init "$src"
+git -C "$src" remote add origin https://github.com/alibaba/MNN.git
+git -C "$src" fetch --depth=1 origin "$commit"
+git -C "$src" checkout --detach FETCH_HEAD
+test "$(git -C "$src" rev-parse HEAD)" = "$commit"
+git -C "$src" submodule update --init --recursive --depth 1
+"$cmake" -S "$src" -B "$work/build" -G Ninja \
+  -DCMAKE_MAKE_PROGRAM="$sdk/cmake/3.22.1/bin/ninja" \
+  -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
+  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-31 -DANDROID_STL=c++_static \
+  -DCMAKE_BUILD_TYPE=Release -DMNN_BUILD_SHARED_LIBS=ON -DMNN_LOW_MEMORY=ON \
+  -DMNN_BUILD_DIFFUSION=OFF -DMNN_OPENCL=OFF -DMNN_SEP_BUILD=OFF -DMNN_SUPPORT_TRANSFORMER_FUSE=ON
+"$cmake" --build "$work/build" --target MNN --parallel 2
+mapfile -t libs < <(find "$work/build" -type f -name libMNN.so)
+test "${#libs[@]}" -eq 1
+stage="$work/stage"
+mkdir -p "$stage/jni/arm64-v8a" "$stage/assets/mnn-probe-notices"
+cp "${libs[0]}" "$stage/jni/arm64-v8a/libMNN.so"
+"$toolchain/aarch64-linux-android31-clang++" -std=c++17 -shared -fPIC -O2 \
+  -fvisibility=hidden -static-libstdc++ -Wl,--no-undefined \
+  -Wl,-soname,libgeverna_mnn_probe.so -I"$src/include" \
+  "$repo/app/src/main/cpp/mnn_version_probe.cpp" \
+  -L"$stage/jni/arm64-v8a" -lMNN -o "$stage/jni/arm64-v8a/libgeverna_mnn_probe.so"
+for lib in "$stage/jni/arm64-v8a/"*.so; do
+  "$toolchain/llvm-readelf" -h "$lib" | grep -E 'Machine:.*AArch64'
+  "$toolchain/llvm-readelf" -d "$lib"
+  # Fail closed for unexpected packaged dependencies. No shared C++ runtime collision.
+  while IFS= read -r needed; do
+    case "$needed" in libMNN.so|libc.so|libm.so|libdl.so|liblog.so|libandroid.so|libz.so) ;; *) echo "Unexpected dependency: $needed" >&2; exit 1;; esac
+  done < <("$toolchain/llvm-readelf" -d "$lib" | sed -n 's/.*(NEEDED).*\[\([^]]*\)\].*/\1/p')
+  "$toolchain/llvm-strip" --strip-unneeded "$lib"
+  size_line="$(basename "$lib"): $(stat -c%s "$lib") bytes"
+  echo "$size_line"
+  if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then echo "$size_line" >> "$GITHUB_STEP_SUMMARY"; fi
+done
+cp "$src/LICENSE" "$stage/assets/mnn-probe-notices/LICENSE"
+if test -f "$src/NOTICE"; then cp "$src/NOTICE" "$stage/assets/mnn-probe-notices/NOTICE"; fi
+printf 'MNN source: https://github.com/alibaba/MNN\nCommit: %s\nCPU core version probe only; no model or diffusion execution.\n' "$commit" > "$stage/assets/mnn-probe-notices/SOURCE.txt"
+(cd "$stage/jni" && sha256sum arm64-v8a/*.so) > "$stage/assets/mnn-probe-notices/SHA256SUMS.txt"
+# Staging only after all checks succeed.
+rm -rf "$repo/third_party/mnn-probe"
+mkdir -p "$repo/third_party"
+mv "$stage" "$repo/third_party/mnn-probe"

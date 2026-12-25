@@ -72,6 +72,11 @@ jobs:
       - name: Install pinned CMake
         run: sdkmanager "cmake;3.22.1"
 
+      - name: Stage source-built ARM64 MNN core probe
+        env:
+          LD_LIBRARY_PATH: ""
+        run: bash scripts/ci/stage-mnn-probe.sh
+
       - name: Set reproducible build timestamp
         run: echo "SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)" >> "$GITHUB_ENV"
 
@@ -99,7 +104,7 @@ jobs:
       - name: Verify Tensor dispatch in debug APK
         run: |
           apk=app/build/outputs/apk/debug/app-debug.apk
-          python3 scripts/ci/fdroid-audit.py apk "$apk"
+          python3 scripts/ci/fdroid-audit.py apk "$apk" --require-mnn-probe
           library=libnpu_dispatch_google_tensor.so
           expected=$(jq -er --arg name "$library" '.[$name]' third_party/npu/debug-apk-sha256.json)
           unzip -p "$apk" "lib/arm64-v8a/$library" | sha256sum | grep -F "$expected"
@@ -133,7 +138,7 @@ jobs:
         run: |
           set -euo pipefail
           for apk in "$RUNNER_TEMP/unsigned/"*.apk; do
-            python3 scripts/ci/fdroid-audit.py apk "$apk"
+            python3 scripts/ci/fdroid-audit.py apk "$apk" --require-mnn-probe
             python3 scripts/ci/check-license-texts.py "$apk"
             library=libnpu_dispatch_google_tensor.so
             expected=$(jq -er --arg name "$library" '.[$name]' third_party/npu/native-sha256.json)

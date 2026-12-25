@@ -35,3 +35,5 @@ Historical validation is retained for provenance; it is not evidence of current 
 - [v1.6.1 Native Bridge Prototype](release-v1.6.1.md)
 
 - [Manual MNN Android compile audit](mnn-runtime-audit.md)
+
+- [v1.6.2 MNN core loading preview](release-v1.6.2.md)

@@ -1,6 +1,7 @@
 """Require a Tensor-only native manifest and APK payload."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -40,7 +41,11 @@ def audit_source(repo):
         raise ValueError(f"Expected notices {sorted(PACKAGED_NOTICES)}; found {sorted(licenses)}")
 
 
-def audit_apk(path):
+MNN_PROBE_LIBRARIES = {"lib/arm64-v8a/libMNN.so", "lib/arm64-v8a/libgeverna_mnn_probe.so"}
+MNN_PROBE_NOTICES = {"assets/mnn-probe-notices/" + name for name in ("LICENSE", "SOURCE.txt", "SHA256SUMS.txt")}
+
+
+def audit_apk(path, require_mnn_probe=False):
     with ZipFile(path) as apk:
         bad_entry = apk.testzip()
         if bad_entry is not None:
@@ -54,13 +59,31 @@ def audit_apk(path):
             for name in files
             if (
                 ((name.startswith("lib/") or name.lower().endswith(".so")) and
-                 name not in ALLOWED_LIBRARIES)
+                 name not in (ALLOWED_LIBRARIES | (MNN_PROBE_LIBRARIES if require_mnn_probe else set())))
                 or (name.startswith(NOTICE_PREFIX) and name not in REQUIRED_NOTICES)
                 or FORBIDDEN.search(name)
             )
         }
         if unexpected:
             raise ValueError(f"Unexpected native libraries or vendor files: {sorted(unexpected)}")
+        if require_mnn_probe:
+            for name in MNN_PROBE_LIBRARIES | MNN_PROBE_NOTICES:
+                if name not in files or apk.getinfo(name).file_size == 0:
+                    raise ValueError(f"Missing or empty MNN probe file: {name}")
+            manifest = apk.read("assets/mnn-probe-notices/SHA256SUMS.txt").decode("ascii")
+            checksums = {}
+            for line in manifest.splitlines():
+                match = re.fullmatch(r"([a-f0-9]{64})  (arm64-v8a/[^/]+\.so)", line)
+                if not match or "lib/" + match[2] in checksums:
+                    raise ValueError("Invalid MNN probe checksum manifest")
+                checksums["lib/" + match[2]] = match[1]
+            if set(checksums) != MNN_PROBE_LIBRARIES:
+                raise ValueError("Incomplete MNN probe checksum manifest")
+            for name, expected in checksums.items():
+                if hashlib.sha256(apk.read(name)).hexdigest() != expected:
+                    raise ValueError(f"MNN probe checksum mismatch: {name}")
+            if b"d407447ed56c4121a11ccbd266dc184ca1ead0c2" not in apk.read("assets/mnn-probe-notices/SOURCE.txt"):
+                raise ValueError("Unexpected MNN source commit")
         for name in (TENSOR_DISPATCH, *sorted(REQUIRED_NOTICES)):
             if name not in files or apk.getinfo(name).file_size == 0:
                 raise ValueError(f"Missing or empty required Tensor file: {name}")
@@ -70,9 +93,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("kind", choices=("source", "apk"))
     parser.add_argument("path", type=Path)
+    parser.add_argument("--require-mnn-probe", action="store_true")
     args = parser.parse_args()
     try:
-        (audit_source if args.kind == "source" else audit_apk)(args.path)
+        audit_source(args.path) if args.kind == "source" else audit_apk(args.path, args.require_mnn_probe)
     except (OSError, ValueError, BadZipFile) as error:
         raise SystemExit(f"F-Droid {args.kind} audit failed: {error}") from error
-    print(f"F-Droid {args.kind} audit passed: expected Tensor dispatch and approved notices.")
+    print(f"APK/source {args.kind} audit passed: expected Tensor dispatch and approved notices" + ("; MNN probe checksums verified." if args.require_mnn_probe and args.kind == "apk" else "."))

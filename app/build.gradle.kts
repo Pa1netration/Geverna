@@ -41,8 +41,8 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.geverna.ai"
         minSdk = 31
         targetSdk = 37
-        versionCode = 59
-        versionName = "1.6.1"
+        versionCode = 60
+        versionName = "1.6.2"
 
         packageAbi?.let { abi -> ndk { abiFilters.add(abi) } }
 
@@ -103,6 +103,8 @@ extensions.configure<ApplicationExtension> {
     }
     packaging {
         jniLibs.useLegacyPackaging = true
+        // The staged MNN probe binaries are already stripped and checksummed.
+        jniLibs.keepDebugSymbols += setOf("**/libMNN.so", "**/libgeverna_mnn_probe.so")
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
             excludes += "META-INF/INDEX.LIST"
@@ -123,6 +125,9 @@ extensions.configure<ApplicationExtension> {
     sourceSets.getByName("release").jniLibs.srcDir(npuRoot.resolve("jni"))
     sourceSets.getByName("debug").jniLibs.srcDir(if (useDebugDispatch) debugJniRoot else npuRoot.resolve("jni"))
     sourceSets.getByName("main").assets.srcDir(npuRoot.resolve("notices"))
+    // Optional source-built MNN core, staged by GitHub build jobs only.
+    sourceSets.getByName("main").jniLibs.srcDir(file("../third_party/mnn-probe/jni"))
+    sourceSets.getByName("main").assets.srcDir(file("../third_party/mnn-probe/assets"))
 }
 
 extensions.configure<ApplicationAndroidComponentsExtension> {
