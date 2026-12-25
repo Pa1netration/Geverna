@@ -45,7 +45,10 @@ for lib in "$stage/jni/arm64-v8a/"*.so; do
   echo "$size_line"
   if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then echo "$size_line" >> "$GITHUB_STEP_SUMMARY"; fi
 done
-cp "$src/LICENSE" "$stage/assets/mnn-probe-notices/LICENSE"
+# The pinned MNN revision uses LICENSE.txt (not LICENSE).
+# Keep license collection mandatory; never stage unlicensed binaries.
+test -s "$src/LICENSE.txt"
+cp "$src/LICENSE.txt" "$stage/assets/mnn-probe-notices/LICENSE"
 if test -f "$src/NOTICE"; then cp "$src/NOTICE" "$stage/assets/mnn-probe-notices/NOTICE"; fi
 printf 'MNN source: https://github.com/alibaba/MNN\nCommit: %s\nCPU core version probe only; no model or diffusion execution.\n' "$commit" > "$stage/assets/mnn-probe-notices/SOURCE.txt"
 (cd "$stage/jni" && sha256sum arm64-v8a/*.so) > "$stage/assets/mnn-probe-notices/SHA256SUMS.txt"
