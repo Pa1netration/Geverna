@@ -44,3 +44,14 @@ Java_com_geverna_presentation_ui_studio_MnnProbe_tensor(JNIEnv* env, jobject) {
         return array;
     } catch (...) { return nullptr; }
 }
+
+#include <diffusion/diffusion.hpp>
+
+// Link against the actual upstream factory, but never invoke it.
+// Volatile storage prevents the compiler from optimizing away the relocation.
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_geverna_presentation_ui_studio_MnnProbe_diffusionLinked(JNIEnv*, jobject) {
+    using Factory = decltype(&MNN::DIFFUSION::Diffusion::createDiffusion);
+    Factory volatile factory = &MNN::DIFFUSION::Diffusion::createDiffusion;
+    return factory != nullptr ? JNI_TRUE : JNI_FALSE;
+}

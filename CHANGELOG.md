@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.2 Phase C2 — Diffusion Linkage Preview (code 62)
+
+- Build MNN with diffusion objects and verify JNI linkage to its factory without invoking it.
+- Retain tensor checks, mandatory license and SHA-256 audit, and creators credits.
+- No model, engine initialization or offline generation enabled.
+
 ## 1.6.2 Phase C1 — MNN Tensor Preview (code 61)
 
 - Add fixed four-element CPU tensor addition with output verification.

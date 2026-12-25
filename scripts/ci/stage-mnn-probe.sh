@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stage only the ARM64 MNN core and a fixed version and tensor JNI bridge.
+# Stage ARM64 MNN with diffusion objects and fixed diagnostic JNI bridge.
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK unavailable}}"
@@ -21,7 +21,7 @@ git -C "$src" submodule update --init --recursive --depth 1
   -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-31 -DANDROID_STL=c++_static \
   -DCMAKE_BUILD_TYPE=Release -DMNN_BUILD_SHARED_LIBS=ON -DMNN_LOW_MEMORY=ON \
-  -DMNN_BUILD_DIFFUSION=OFF -DMNN_OPENCL=OFF -DMNN_SEP_BUILD=OFF -DMNN_SUPPORT_TRANSFORMER_FUSE=ON
+  -DMNN_BUILD_DIFFUSION=ON -DMNN_BUILD_OPENCV=ON -DMNN_IMGCODECS=ON -DMNN_BUILD_LLM=OFF -DMNN_OPENCL=OFF -DMNN_SEP_BUILD=OFF -DMNN_SUPPORT_TRANSFORMER_FUSE=ON
 "$cmake" --build "$work/build" --target MNN --parallel 2
 mapfile -t libs < <(find "$work/build" -type f -name libMNN.so)
 test "${#libs[@]}" -eq 1
@@ -30,7 +30,7 @@ mkdir -p "$stage/jni/arm64-v8a" "$stage/assets/mnn-probe-notices"
 cp "${libs[0]}" "$stage/jni/arm64-v8a/libMNN.so"
 "$toolchain/aarch64-linux-android31-clang++" -std=c++17 -shared -fPIC -O2 \
   -fvisibility=hidden -static-libstdc++ -Wl,--no-undefined \
-  -Wl,-soname,libgeverna_mnn_probe.so -I"$src/include" \
+  -Wl,-soname,libgeverna_mnn_probe.so -I"$src/include" -I"$src/transformers/diffusion/engine/include" \
   "$repo/app/src/main/cpp/mnn_version_probe.cpp" \
   -L"$stage/jni/arm64-v8a" -lMNN -o "$stage/jni/arm64-v8a/libgeverna_mnn_probe.so"
 for lib in "$stage/jni/arm64-v8a/"*.so; do
@@ -50,7 +50,7 @@ done
 test -s "$src/LICENSE.txt"
 cp "$src/LICENSE.txt" "$stage/assets/mnn-probe-notices/LICENSE"
 if test -f "$src/NOTICE"; then cp "$src/NOTICE" "$stage/assets/mnn-probe-notices/NOTICE"; fi
-printf 'MNN source: https://github.com/alibaba/MNN\nCommit: %s\nCPU core version and fixed tensor probe only; no model or diffusion execution.\n' "$commit" > "$stage/assets/mnn-probe-notices/SOURCE.txt"
+printf 'MNN source: https://github.com/alibaba/MNN\nCommit: %s\nCPU core, fixed tensor and diffusion API linkage probe only; no model or diffusion execution.\n' "$commit" > "$stage/assets/mnn-probe-notices/SOURCE.txt"
 (cd "$stage/jni" && sha256sum arm64-v8a/*.so) > "$stage/assets/mnn-probe-notices/SHA256SUMS.txt"
 # Staging only after all checks succeed.
 rm -rf "$repo/third_party/mnn-probe"

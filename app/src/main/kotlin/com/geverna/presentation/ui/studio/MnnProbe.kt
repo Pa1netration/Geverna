@@ -3,6 +3,14 @@ package com.geverna.presentation.ui.studio
 internal object MnnProbe {
     private external fun version(): String?
     private external fun tensor(): FloatArray?
+    private external fun diffusionLinked(): Boolean
+
+    @Synchronized
+    fun runDiffusionLinkage(): String {
+        val version = run()
+        check(diffusionLinked()) { "Diffusion API linkage failed" }
+        return "PASS: MNN $version diffusion factory linked (no engine instance or model loaded)"
+    }
 
     @Synchronized
     fun runTensor(): String {

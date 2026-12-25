@@ -39,3 +39,5 @@ Historical validation is retained for provenance; it is not evidence of current 
 - [v1.6.2 MNN core loading preview](release-v1.6.2.md)
 
 - [Phase C1 tensor preview](release-v1.6.2-phase-c1.md)
+
+- [Phase C2 diffusion linkage preview](release-v1.6.2-phase-c2.md)
