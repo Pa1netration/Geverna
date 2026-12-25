@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.2 Phase C1 — MNN Tensor Preview (code 61)
+
+- Add fixed four-element CPU tensor addition with output verification.
+- Preserve LICENSE.txt collection and runner JDK fix. No diffusion or image generation.
+
 ## 1.6.2 — MNN Core Loading Preview
 
 - Source-pinned optional ARM64 MNN core and fixed JNI version query. No model or diffusion inference.

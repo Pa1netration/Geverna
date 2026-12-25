@@ -37,3 +37,5 @@ Historical validation is retained for provenance; it is not evidence of current 
 - [Manual MNN Android compile audit](mnn-runtime-audit.md)
 
 - [v1.6.2 MNN core loading preview](release-v1.6.2.md)
+
+- [Phase C1 tensor preview](release-v1.6.2-phase-c1.md)
