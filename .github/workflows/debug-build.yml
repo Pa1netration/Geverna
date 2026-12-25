@@ -42,13 +42,16 @@ jobs:
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
-      - name: Setup JDK
-        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
-        with:
-          distribution: temurin
-          # Temurin 17.0.21.1+2 in the Adoptium API.
-          java-version: "17.0.21+100000002"
-          cache: "gradle"
+      - name: Use runner-provided JDK 17
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${JAVA_HOME_17_X64:?Runner JDK 17 is unavailable}"
+          test -x "$JAVA_HOME_17_X64/bin/java"
+          "$JAVA_HOME_17_X64/bin/java" -version
+          "$JAVA_HOME_17_X64/bin/javac" -version
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
@@ -180,10 +183,16 @@ jobs:
           name: geverna-unsigned-optimized
           path: ${{ runner.temp }}/unsigned
 
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
-        with:
-          distribution: temurin
-          java-version: "17.0.21+100000002"
+      - name: Use runner-provided JDK 17
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${JAVA_HOME_17_X64:?Runner JDK 17 is unavailable}"
+          test -x "$JAVA_HOME_17_X64/bin/java"
+          "$JAVA_HOME_17_X64/bin/java" -version
+          "$JAVA_HOME_17_X64/bin/javac" -version
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
 
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
