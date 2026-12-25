@@ -94,6 +94,15 @@ fun AboutScreen(
                     }
                 )
             }
+            SettingsSection(title = stringResource(R.string.geverna_creators)) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(stringResource(R.string.geverna_creator_pa1netration), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.geverna_creator_gdenven), style = MaterialTheme.typography.titleMedium)
+                }
+            }
             SettingsSection(title = stringResource(R.string.legal)) {
                 SettingItem(
                     title = stringResource(R.string.license),

@@ -209,6 +209,9 @@
     <string name="about">About</string>
     <string name="about_description">Version, License, Feedback</string>
     <string name="app_identity">App</string>
+    <string name="geverna_creators">Creators</string>
+    <string name="geverna_creator_pa1netration" translatable="false">Pa1netration</string>
+    <string name="geverna_creator_gdenven" translatable="false">GDenven</string>
     <string name="legal">Legal</string>
     <string name="project_links">Project links</string>
     <string name="support">Support</string>
