@@ -55,3 +55,17 @@ Java_com_geverna_presentation_ui_studio_MnnProbe_diffusionLinked(JNIEnv*, jobjec
     Factory volatile factory = &MNN::DIFFUSION::Diffusion::createDiffusion;
     return factory != nullptr ? JNI_TRUE : JNI_FALSE;
 }
+
+// Constructor/destructor smoke test only. No load(), run(), external paths or prompts.
+#include <memory>
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_geverna_presentation_ui_studio_MnnProbe_diffusionLifecycle(JNIEnv*, jobject) {
+    using namespace MNN::DIFFUSION;
+    try {
+        std::unique_ptr<Diffusion> instance(Diffusion::createDiffusion(
+            std::string{}, STABLE_DIFFUSION_1_5, MNN_FORWARD_CPU, 0));
+        if (!instance) return JNI_FALSE;
+        instance.reset();
+        return JNI_TRUE;
+    } catch (...) { return JNI_FALSE; }
+}

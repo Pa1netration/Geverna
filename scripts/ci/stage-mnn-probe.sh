@@ -51,7 +51,7 @@ done
 test -s "$src/LICENSE.txt"
 cp "$src/LICENSE.txt" "$stage/assets/mnn-probe-notices/LICENSE"
 if test -f "$src/NOTICE"; then cp "$src/NOTICE" "$stage/assets/mnn-probe-notices/NOTICE"; fi
-printf 'MNN source: https://github.com/alibaba/MNN\nCommit: %s\nCPU core, fixed tensor and diffusion API linkage probe only; no model or diffusion execution.\n' "$commit" > "$stage/assets/mnn-probe-notices/SOURCE.txt"
+printf 'MNN source: https://github.com/alibaba/MNN\nCommit: %s\nCPU core, fixed tensor, diffusion linkage and instance lifecycle probes only; no model or diffusion execution.\n' "$commit" > "$stage/assets/mnn-probe-notices/SOURCE.txt"
 (cd "$stage/jni" && sha256sum arm64-v8a/*.so) > "$stage/assets/mnn-probe-notices/SHA256SUMS.txt"
 # Staging only after all checks succeed.
 rm -rf "$repo/third_party/mnn-probe"

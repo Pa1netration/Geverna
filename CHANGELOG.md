@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.2 Phase C3.1 — Diffusion Lifecycle Preview (code 63)
+
+- Add fixed native diffusion instance creation and release probe without model loading.
+- Preserve Phase C2 CMake fix, creators, signing and generation-disabled state.
+
 ## 1.6.2 Phase C2 — Diffusion Linkage Preview (code 62)
 
 - Build MNN with diffusion objects and verify JNI linkage to its factory without invoking it.

@@ -4,6 +4,14 @@ internal object MnnProbe {
     private external fun version(): String?
     private external fun tensor(): FloatArray?
     private external fun diffusionLinked(): Boolean
+    private external fun diffusionLifecycle(): Boolean
+
+    @Synchronized
+    fun runDiffusionLifecycle(): String {
+        val version = run()
+        check(diffusionLifecycle()) { "Diffusion lifecycle failed" }
+        return "PASS: MNN $version diffusion instance created and released (no model loaded)"
+    }
 
     @Synchronized
     fun runDiffusionLinkage(): String {

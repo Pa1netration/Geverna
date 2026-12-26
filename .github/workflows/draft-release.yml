@@ -38,7 +38,7 @@ jobs:
       RUN_ID: ${{ inputs.run_id }}
       VALIDATION_RUN_ID: ${{ inputs.validation_run_id }}
       EXPECTED_SHA: ${{ github.sha }}
-      RELEASE_TAG: v1.6.2-phase-c2
+      RELEASE_TAG: v1.6.2-phase-c3.1
     steps:
       - name: Validate build and test runs and download tested artifacts
         run: |
@@ -66,7 +66,7 @@ jobs:
           grep -Eq '^[a-f0-9]{64}  Geverna-arm64-v8a\.apk$' SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
           for apk in Geverna.apk Geverna-arm64-v8a.apk; do
-            grep -E "^package: name='com\.geverna\.ai' versionCode='62' versionName='1\.6\.2'([[:space:]]|$)" "$apk.badging.txt"
+            grep -E "^package: name='com\.geverna\.ai' versionCode='63' versionName='1\.6\.2'([[:space:]]|$)" "$apk.badging.txt"
             grep -F 'certificate SHA-256 digest:' "$apk.cert.txt"
           done
           diff <(grep '^package:' Geverna.apk.badging.txt) <(grep '^package:' Geverna-arm64-v8a.apk.badging.txt)
@@ -80,9 +80,9 @@ jobs:
           gh api "repos/$GH_REPO/git/matching-refs/tags/$RELEASE_TAG" | jq -e \
             --arg ref "refs/tags/$RELEASE_TAG" 'all(.[]; .ref != $ref)' >/dev/null
           cat > release-notes.md <<EOF
-          # Geverna 1.6.2 — MNN Diffusion Linkage Preview (Phase C2)
+          # Geverna 1.6.2 — MNN Diffusion Lifecycle Preview (Phase C3.1)
 
-          Image Studio adds a diffusion-enabled ARM64 MNN library and a fixed JNI API linkage check. No diffusion engine instance, model loading or offline generation is enabled. Creators Pa1netration and GDenven are retained. Existing cloud generation remains available.
+          Image Studio adds a fixed constructor/destructor smoke test for the diffusion-enabled ARM64 MNN library. No model loading or offline generation is enabled. Creators Pa1netration and GDenven are retained. Existing cloud generation remains available.
 
           - Microsoft Learn and Context7 presets, installed filter and searchable endpoint/authentication metadata.
           - Discovery duration and direct-tool session activity timing; no automatic permission grants.
@@ -110,7 +110,7 @@ jobs:
           Tested build: $RUN_ID; validation: $VALIDATION_RUN_ID; commit: $EXPECTED_SHA.
           EOF
           gh release create "$RELEASE_TAG" --draft --prerelease --target "$EXPECTED_SHA" \
-            --title "Geverna v1.6.2 — MNN Diffusion Linkage Preview (Phase C2)" --notes-file release-notes.md \
+            --title "Geverna v1.6.2 — MNN Diffusion Lifecycle Preview (Phase C3.1)" --notes-file release-notes.md \
             Geverna.apk Geverna-arm64-v8a.apk SHA256SUMS.txt apk-size-report.md \
             Geverna.apk.cert.txt
           gh release view "$RELEASE_TAG" --json url,isDraft,isPrerelease,assets \
