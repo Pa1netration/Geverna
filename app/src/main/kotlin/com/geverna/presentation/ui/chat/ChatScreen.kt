@@ -54,6 +54,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -930,6 +932,61 @@ fun ChatInputBox(
     val draftFlush = remember { DraftFlushHandle() }
     var hasQuestionText by remember { mutableStateOf(false) }
     var copyingMedia by remember { mutableStateOf(false) }
+    var attachmentMenuOpen by remember { mutableStateOf(false) }
+    var pendingDocuments by remember { mutableStateOf<List<ImportedChatDocument>>(emptyList()) }
+    var importingDocuments by remember { mutableStateOf(false) }
+    var editorGeneration by remember { mutableStateOf(0) }
+    val documentPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            importingDocuments = true
+            scope.launch {
+                try {
+                    require(uris.size <= MAX_DOCUMENTS_PER_IMPORT) { "Choose up to three documents." }
+                    pendingDocuments = withContext(Dispatchers.IO) {
+                        uris.map { uri ->
+                            val name = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+                                ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                                ?: throw IllegalArgumentException("Document name unavailable.")
+                            context.contentResolver.openInputStream(uri)?.use { readChatDocument(name, it) }
+                                ?: throw IllegalArgumentException("Document could not be opened.")
+                        }
+                    }
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Toast.makeText(context, if (error is IllegalArgumentException) error.message ?: "Import failed." else "Document import failed.", Toast.LENGTH_LONG).show()
+                } finally {
+                    importingDocuments = false
+                }
+            }
+        }
+    }
+    if (pendingDocuments.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { pendingDocuments = emptyList() },
+            title = { Text("Import document text") },
+            text = { Text(pendingDocuments.joinToString("\n") { it.name + " · " + it.content.length + " characters" } +
+                "\n\nText will be added to your editable draft, not uploaded automatically. When you send, selected cloud providers and enabled tools may receive the content. Review it first.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    try {
+                        draftFlush.flush(inputState)
+                        val merged = appendChatDocuments(inputState.text.toString(), pendingDocuments)
+                        draftFlush.currentText = null
+                        inputState.edit { replace(0, length, merged) }
+                        hasQuestionText = merged.isNotBlank()
+                        editorGeneration++
+                        pendingDocuments = emptyList()
+                    } catch (error: IllegalArgumentException) {
+                        Toast.makeText(context, error.message ?: "Import failed.", Toast.LENGTH_LONG).show()
+                    }
+                }) { Text("Add to draft") }
+            },
+            dismissButton = { TextButton(onClick = { pendingDocuments = emptyList() }) { Text("Cancel") } }
+        )
+    }
 
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetMultipleContents()
@@ -965,9 +1022,10 @@ fun ChatInputBox(
                 mediaNotice?.let { Text(it, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
                 visionNotice?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
             }
-            BoundedDraftEditor(
+            if (importingDocuments) Text("Reading documents…", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            key(editorGeneration) { BoundedDraftEditor(
                 state = inputState,
-                enabled = chatEnabled,
+                enabled = chatEnabled && !importingDocuments,
                 textStyle = mergedStyle,
                 flushHandle = draftFlush,
                 onHasTextChange = { hasQuestionText = it },
@@ -978,20 +1036,32 @@ fun ChatInputBox(
                         text = if (chatEnabled) stringResource(R.string.ask_a_question) else stringResource(R.string.some_platforms_disabled)
                     )
                 }
-            )
+            ) }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(enabled = chatEnabled && !isRunning && !copyingMedia && selectedAttachments.size < 10, onClick = { filePickerLauncher.launch("image/*") }) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.attach_file))
+                Box {
+                    IconButton(enabled = chatEnabled && !isRunning && !copyingMedia && !importingDocuments, onClick = { attachmentMenuOpen = true }) {
+                        Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.attach_file))
+                    }
+                    DropdownMenu(expanded = attachmentMenuOpen, onDismissRequest = { attachmentMenuOpen = false }) {
+                        DropdownMenuItem(text = { Text("Images") }, enabled = selectedAttachments.size < 10, onClick = {
+                            attachmentMenuOpen = false
+                            filePickerLauncher.launch("image/*")
+                        })
+                        DropdownMenuItem(text = { Text("Import TXT / CSV / JSON") }, onClick = {
+                            attachmentMenuOpen = false
+                            documentPicker.launch(arrayOf("text/plain", "text/csv", "application/json", "application/octet-stream", "application/vnd.ms-excel"))
+                        })
+                    }
                 }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                     thinkingEffortState?.let { state ->
                         ThinkingEffortControl(state = state, onSelect = onThinkingEffortSelected)
                     }
                 }
-                val canSend = isRunning || (chatEnabled && sendButtonEnabled && !copyingMedia && (hasQuestionText || selectedAttachments.any { it.status == ChatAttachmentDraft.Status.Ready }) && selectedAttachments.all { it.status == ChatAttachmentDraft.Status.Ready } && (selectedAttachments.isEmpty() || visionNotice == null))
+                val canSend = isRunning || (chatEnabled && sendButtonEnabled && !copyingMedia && !importingDocuments && pendingDocuments.isEmpty() && (hasQuestionText || selectedAttachments.any { it.status == ChatAttachmentDraft.Status.Ready }) && selectedAttachments.all { it.status == ChatAttachmentDraft.Status.Ready } && (selectedAttachments.isEmpty() || visionNotice == null))
                 IconButton(
                     modifier = Modifier.size(48.dp).padding(3.dp).clip(CircleShape).then(
                         if (canSend) Modifier.background(AuroraSend) else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)

@@ -38,7 +38,7 @@ jobs:
       RUN_ID: ${{ inputs.run_id }}
       VALIDATION_RUN_ID: ${{ inputs.validation_run_id }}
       EXPECTED_SHA: ${{ github.sha }}
-      RELEASE_TAG: v1.6.2-chat-phase-d
+      RELEASE_TAG: v1.6.2-chat-phase-e.1
     steps:
       - name: Validate build and test runs and download tested artifacts
         run: |
@@ -66,7 +66,7 @@ jobs:
           grep -Eq '^[a-f0-9]{64}  Geverna-arm64-v8a\.apk$' SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
           for apk in Geverna.apk Geverna-arm64-v8a.apk; do
-            grep -E "^package: name='com\.geverna\.ai' versionCode='72' versionName='1\.6\.2'([[:space:]]|$)" "$apk.badging.txt"
+            grep -E "^package: name='com\.geverna\.ai' versionCode='73' versionName='1\.6\.2'([[:space:]]|$)" "$apk.badging.txt"
             grep -F 'certificate SHA-256 digest:' "$apk.cert.txt"
           done
           diff <(grep '^package:' Geverna.apk.badging.txt) <(grep '^package:' Geverna-arm64-v8a.apk.badging.txt)
@@ -80,9 +80,9 @@ jobs:
           gh api "repos/$GH_REPO/git/matching-refs/tags/$RELEASE_TAG" | jq -e \
             --arg ref "refs/tags/$RELEASE_TAG" 'all(.[]; .ref != $ref)' >/dev/null
           cat > release-notes.md <<EOF
-          # Geverna 1.6.2 — Advanced Visualization Preview
+          # Geverna 1.6.2 — Document Import Preview
 
-          Chat Phase D adds native donut, area, scatter, radar, two-series line, timeline and progress visuals and a bounded Mermaid flowchart/sequence subset. Chat Phase C retains static HTML/SVG previews, source copying and sanitized HTML export without scripts or external requests. Chat Phase B retains official DeepSeek model capability policy, explicit thinking controls, output budget settings, usage requests and vision checks. Tool-enabled DeepSeek requests use non-thinking mode with a notice until exact reasoning replay is supported. Native data-only charts and full long assistant answers are retained. Image Studio retains its fixed synthetic tokenizer encode/decode probe. No real diffusion model or model tokenizer has been validated. No model loading or offline generation is enabled. Creators Pa1netration and GDenven are retained. Existing cloud generation remains available.
+          Chat Phase E.1 adds bounded UTF-8 TXT, CSV and JSON text import into the editable draft, with explicit confirmation before sending. No native document attachment or file generation yet. Chat Phase D adds native donut, area, scatter, radar, two-series line, timeline and progress visuals and a bounded Mermaid flowchart/sequence subset. Chat Phase C retains static HTML/SVG previews, source copying and sanitized HTML export without scripts or external requests. Chat Phase B retains official DeepSeek model capability policy, explicit thinking controls, output budget settings, usage requests and vision checks. Tool-enabled DeepSeek requests use non-thinking mode with a notice until exact reasoning replay is supported. Native data-only charts and full long assistant answers are retained. Image Studio retains its fixed synthetic tokenizer encode/decode probe. No real diffusion model or model tokenizer has been validated. No model loading or offline generation is enabled. Creators Pa1netration and GDenven are retained. Existing cloud generation remains available.
 
           - Microsoft Learn and Context7 presets, installed filter and searchable endpoint/authentication metadata.
           - Discovery duration and direct-tool session activity timing; no automatic permission grants.
@@ -110,7 +110,7 @@ jobs:
           Tested build: $RUN_ID; validation: $VALIDATION_RUN_ID; commit: $EXPECTED_SHA.
           EOF
           gh release create "$RELEASE_TAG" --draft --prerelease --target "$EXPECTED_SHA" \
-            --title "Geverna v1.6.2 — Advanced Visualization Preview" --notes-file release-notes.md \
+            --title "Geverna v1.6.2 — Document Import Preview" --notes-file release-notes.md \
             Geverna.apk Geverna-arm64-v8a.apk SHA256SUMS.txt apk-size-report.md \
             Geverna.apk.cert.txt
           gh release view "$RELEASE_TAG" --json url,isDraft,isPrerelease,assets \
