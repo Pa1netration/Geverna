@@ -25,6 +25,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -177,7 +179,19 @@ private fun ShortChatMarkdown(
                         val visual = remember(code, language) {
                             if (language?.trim() == "geverna-chart") parseChatVisual(code) else null
                         }
-                        if (visual != null) ChatVisualView(visual) else HighlightedCodeContent(
+                        val diagram = remember(code, language) {
+                            if (language?.trim() == "mermaid") parseChatDiagram(code) else null
+                        }
+                        if (visual != null) ChatVisualView(visual)
+                        else if (diagram != null) ChatDiagramView(diagram)
+                        else if (language?.trim() in setOf("geverna-chart", "mermaid")) {
+                            var showSource by remember(code) { mutableStateOf(false) }
+                            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                                Text("Unsupported visual format. Original source is available.", style = MaterialTheme.typography.bodySmall)
+                                TextButton(onClick = { showSource = !showSource }) { Text(if (showSource) "Hide code" else "View code") }
+                                if (showSource) HighlightedCodeContent(code, language, style, highlightsBuilder)
+                            }
+                        } else HighlightedCodeContent(
                             code = code,
                             language = language,
                             style = style,
@@ -196,7 +210,19 @@ private fun ShortChatMarkdown(
                         val visual = remember(code, language) {
                             if (language?.trim() == "geverna-chart") parseChatVisual(code) else null
                         }
-                        if (visual != null) ChatVisualView(visual) else HighlightedCodeContent(
+                        val diagram = remember(code, language) {
+                            if (language?.trim() == "mermaid") parseChatDiagram(code) else null
+                        }
+                        if (visual != null) ChatVisualView(visual)
+                        else if (diagram != null) ChatDiagramView(diagram)
+                        else if (language?.trim() in setOf("geverna-chart", "mermaid")) {
+                            var showSource by remember(code) { mutableStateOf(false) }
+                            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                                Text("Unsupported visual format. Original source is available.", style = MaterialTheme.typography.bodySmall)
+                                TextButton(onClick = { showSource = !showSource }) { Text(if (showSource) "Hide code" else "View code") }
+                                if (showSource) HighlightedCodeContent(code, language, style, highlightsBuilder)
+                            }
+                        } else HighlightedCodeContent(
                             code = code,
                             language = language,
                             style = style,

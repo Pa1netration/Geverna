@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.2 — Chat Phase D (code 72)
+
+- Add native donut, area, scatter, radar, two-series line, numeric timeline and progress charts.
+- Bounded Mermaid flowchart and sequence diagram subset; no script execution.
+- Select chart data rows and retain Copy Code; unsupported structured visuals use code-on-demand fallback.
+- Preserve C.3 static artifacts, existing providers, local readiness and signing.
+
 ## 1.6.2 — Chat Phase C (code 68)
 
 - Provider-independent static HTML/SVG artifact viewer with source tab and sanitized HTML export.

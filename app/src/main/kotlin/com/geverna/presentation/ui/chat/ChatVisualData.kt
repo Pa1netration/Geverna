@@ -1,14 +1,14 @@
 package com.geverna.presentation.ui.chat
 
-internal data class ChatVisual(val type: String, val title: String, val unit: String, val points: List<Pair<String, Double>>)
+internal data class ChatVisual(val type: String, val title: String, val unit: String, val points: List<Pair<String, Double>>, val secondary: List<Double> = emptyList(), val seriesNames: List<String> = emptyList())
 
 /** Strict data-only format. Never interpreted as HTML, SVG, JavaScript or a URL. */
 internal fun parseChatVisual(source: String): ChatVisual? {
     if (source.length > 3000) return null
     val lines = source.trim().lines().map { it.trim() }.filter { it.isNotEmpty() }
-    if (lines.size !in 4..15) return null
+    if (lines.size !in 4..16) return null
     val type = lines[0].removePrefix("type: ")
-    if (!lines[0].startsWith("type: ") || type !in setOf("bar", "pie", "line", "stats")) return null
+    if (!lines[0].startsWith("type: ") || type !in setOf("bar", "pie", "line", "stats", "donut", "area", "scatter", "radar", "multi-line", "timeline", "progress")) return null
     fun field(index: Int, prefix: String, max: Int): String? {
         val line = lines[index]
         if (!line.startsWith(prefix)) return null
@@ -16,18 +16,31 @@ internal fun parseChatVisual(source: String): ChatVisual? {
     }
     val title = field(1, "title:", 100)?.takeIf { it.isNotBlank() } ?: return null
     val unit = field(2, "unit:", 24) ?: return null
-    val points = lines.drop(3).map { line ->
+    val names = if (type == "multi-line") {
+        field(3, "series:", 100)?.split('|')?.map { it.trim() }?.takeIf { it.size == 2 && it.all { name -> name.isNotBlank() && name.length <= 45 } && it.distinct().size == 2 } ?: return null
+    } else emptyList()
+    val secondary = mutableListOf<Double>()
+    val points = lines.drop(if (names.isEmpty()) 3 else 4).map { line ->
         val parts = line.split('|')
-        if (parts.size != 2) return null
+        if (parts.size != if (names.isEmpty()) 2 else 3) return null
         val label = parts[0].trim()
         val number = parts[1].trim().toDoubleOrNull() ?: return null
         if (label.isEmpty() || label.length > 70 || label.any(Char::isISOControl) || !number.isFinite() || kotlin.math.abs(number) > 1e12) return null
+        if (names.isNotEmpty()) {
+            val second = parts[2].trim().toDoubleOrNull() ?: return null
+            if (!second.isFinite() || kotlin.math.abs(second) > 1e12) return null
+            secondary += second
+        }
         label to number
     }
     if (points.map { it.first }.distinct().size != points.size) return null
-    if (type == "pie" && (points.any { it.second < 0 } || points.sumOf { it.second } <= 0)) return null
-    if (type == "line" && points.size < 2) return null
-    return ChatVisual(type, title, unit, points)
+    if (points.isEmpty() || points.size > 12) return null
+    if (type in setOf("pie", "donut") && (points.any { it.second < 0 } || points.sumOf { it.second } <= 0)) return null
+    if (type in setOf("line", "area", "scatter", "multi-line") && points.size < 2) return null
+    if (type == "scatter" && points.any { val x = it.first.toDoubleOrNull(); x == null || !x.isFinite() || kotlin.math.abs(x) > 1e12 }) return null
+    if (type == "radar" && (points.size < 3 || points.any { it.second < 0 } || points.none { it.second > 0 })) return null
+    if (type == "progress" && points.any { it.second !in 0.0..100.0 }) return null
+    return ChatVisual(type, title, unit, points, secondary, names)
 }
 
 internal data class AnswerSlice(val text: String, val markdown: Boolean, val artifact: ChatArtifact? = null, val sourceCode: Boolean = false, val displayCode: String? = null, val codeLanguage: String? = null)
