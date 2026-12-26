@@ -52,3 +52,7 @@
 -keep class com.geverna.presentation.ui.studio.NativeProbe { *; }
 
 -keep class com.geverna.presentation.ui.studio.MnnProbe { *; }
+
+# PDFBox-Android 2.0.27.0: optional JPX image decoder is not bundled.
+# Geverna extracts PDF text only; JPX image decoding is not supported.
+-dontwarn com.gemalto.jp2.JP2Decoder
