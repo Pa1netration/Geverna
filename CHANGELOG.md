@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.2 — Chat Phase C (code 68)
+
+- Provider-independent static HTML/SVG artifact viewer with source tab and sanitized HTML export.
+- Bounded allowlisted markup; JavaScript, external resources and navigation blocked.
+- Retain chat history, native charts and all Phase B capabilities.
+
 ## 1.6.2 — Chat Phase B (code 67)
 
 - Official DeepSeek endpoint capability policy: Flash vision, Pro text-only, documented context window and explicit thinking toggle.

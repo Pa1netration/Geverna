@@ -11,7 +11,7 @@ unit: items
 A | 12
 B | 8
 ```
-Supported types: bar, pie, line, stats (numeric infographic). Use 1–12 distinct labelled values (line needs at least 2), finite numbers without separators, nonnegative pie values and a positive pie total. Keep labels under 70 characters, title under 100, unit under 24. Use actual supplied or verified data; label illustrative values clearly. Keep explanations outside the fence. Do not emit executable HTML, SVG or JavaScript for visual rendering. If the user explicitly asks for source code, provide ordinary code instead."""
+Supported types: bar, pie, line, stats (numeric infographic). Use 1–12 distinct labelled values (line needs at least 2), finite numbers without separators, nonnegative pie values and a positive pie total. Keep labels under 70 characters, title under 100, unit under 24. Use actual supplied or verified data; label illustrative values clearly. Keep explanations outside the fence. For a requested static dashboard or infographic you may alternatively use a fenced `html` or `svg` block containing a single well-formed XML-compatible root, closed tags, inline styles only, basic shapes and text. No scripts, external links, images, CSS functions or style tags. Use simple inline colors and layout properties. Keep the artifact under 32,768 characters. Unsupported markup is shown as source only. Never execute code. If the user explicitly asks for source code, provide ordinary code instead."""
 
 /** Add presentation capability to ordinary cloud replies only; never change stored user settings. */
 internal fun PlatformV2.withChatVisualInstructions(): PlatformV2 {

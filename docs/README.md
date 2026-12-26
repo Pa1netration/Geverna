@@ -51,3 +51,5 @@ Historical validation is retained for provenance; it is not evidence of current 
 - [Chat visualization preview](release-v1.6.2-chat-preview.md)
 
 - [DeepSeek capability preview](release-v1.6.2-chat-phase-b.md)
+
+- [Static Artifacts preview](release-v1.6.2-chat-phase-c.md)

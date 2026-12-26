@@ -1,0 +1,98 @@
+package com.geverna.presentation.ui.chat
+
+import java.io.StringReader
+import javax.xml.parsers.SAXParserFactory
+import org.xml.sax.Attributes
+import org.xml.sax.InputSource
+import org.xml.sax.SAXException
+import org.xml.sax.helpers.DefaultHandler
+
+internal data class ChatArtifact(val kind: String, val source: String)
+private const val MAX_ARTIFACT = 32_768
+private val artifactFence = Regex("^ {0,3}(`{3,}|~{3,})(html|svg|geverna-html|geverna-svg)[ \\t]*\\r?$", RegexOption.IGNORE_CASE)
+internal fun hasArtifactFence(text: String): Boolean = text.lineSequence().any { artifactFence.matches(it) }
+internal fun parseArtifactFence(text: String): ChatArtifact? {
+    if (text.length > MAX_ARTIFACT + 128) return null
+    val lines = text.trimEnd('\r', '\n').lines()
+    val first = artifactFence.matchEntire(lines.firstOrNull() ?: return null) ?: return null
+    val fence = first.groupValues[1]
+    val close = lines.last().trim()
+    if (lines.size < 3 || close.length < fence.length || close.any { it != fence.first() }) return null
+    val bodyStart = text.indexOf('\n') + 1
+    val closed = text.trimEnd('\r', '\n')
+    val bodyEnd = closed.lastIndexOf('\n')
+    if (bodyStart <= 0 || bodyEnd < bodyStart) return null
+    val source = closed.substring(bodyStart, bodyEnd).removeSuffix("\r")
+    if (source.isBlank() || source.length > MAX_ARTIFACT) return null
+    return ChatArtifact(first.groupValues[2].lowercase().removePrefix("geverna-"), source)
+}
+
+private val htmlTags = setOf("html", "head", "title", "body", "main", "section", "article", "header", "footer", "div", "span", "p", "h1", "h2", "h3", "h4", "h5", "h6", "strong", "b", "em", "i", "small", "ul", "ol", "li", "table", "thead", "tbody", "tfoot", "tr", "th", "td", "caption", "br", "hr", "pre", "code", "figure", "figcaption", "blockquote")
+private val svgTags = setOf("svg", "g", "rect", "circle", "ellipse", "line", "polyline", "polygon", "path", "text", "tspan", "title", "desc")
+private val svgAttrs = setOf("viewBox", "width", "height", "x", "y", "x1", "x2", "y1", "y2", "cx", "cy", "r", "rx", "ry", "d", "points", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-dasharray", "stroke-dashoffset", "opacity", "fill-opacity", "stroke-opacity", "font-size", "font-weight", "text-anchor", "dominant-baseline", "transform", "preserveAspectRatio")
+private val cssProps = setOf("color", "background", "background-color", "border", "border-color", "border-width", "border-style", "border-radius", "margin", "margin-top", "margin-bottom", "margin-left", "margin-right", "padding", "padding-top", "padding-bottom", "padding-left", "padding-right", "font-size", "font-weight", "font-family", "font-style", "line-height", "text-align", "text-decoration", "display", "flex", "flex-direction", "flex-wrap", "justify-content", "align-items", "gap", "grid-template-columns", "width", "height", "max-width", "min-width", "max-height", "min-height", "box-sizing", "overflow", "opacity", "white-space")
+private val cssValue = Regex("[a-zA-Z0-9 #.,%+\\-/]{1,100}")
+private val svgValue = Regex("[a-zA-Z0-9 #.,%+\\-()]{1,2048}")
+private fun escapeXml(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+private fun safeStyle(value: String): String? {
+    if (value.length > 1500) return null
+    val result = mutableListOf<String>()
+    for (entry in value.split(';').filter { it.isNotBlank() }) {
+        val prop = entry.substringBefore(':').trim().lowercase()
+        val v = entry.substringAfter(':', "").trim()
+        if (prop !in cssProps || !cssValue.matches(v)) return null
+        result += "$prop:$v"
+    }
+    return result.joinToString(";")
+}
+
+/** Parse a bounded XML-compatible subset and reconstruct markup, never pass raw model markup to WebView. */
+internal fun sanitizeArtifact(artifact: ChatArtifact): String? {
+    if (artifact.kind !in setOf("html", "svg") || artifact.source.length > MAX_ARTIFACT) return null
+    val source = artifact.source.trim().replaceFirst(Regex("^<!doctype html>\\s*", RegexOption.IGNORE_CASE), "")
+    if (source.contains("<!") || source.contains("<?")) return null
+    return try {
+        val out = StringBuilder()
+        val stack = mutableListOf<Pair<String, Boolean>>()
+        var count = 0
+        val parser = SAXParserFactory.newInstance().apply { isNamespaceAware = false }.newSAXParser()
+        val handler = object : DefaultHandler() {
+            override fun resolveEntity(publicId: String?, systemId: String?): InputSource = throw SAXException("External entity")
+            override fun startElement(uri: String?, localName: String?, qName: String, attrs: Attributes) {
+                if (++count > 400 || stack.size >= 24 || attrs.length > 32) throw SAXException("Limit")
+                if (stack.isEmpty() && artifact.kind == "svg" && qName != "svg") throw SAXException("SVG root")
+                val svg = qName == "svg" || stack.lastOrNull()?.second == true
+                if (qName !in (if (svg) svgTags else htmlTags)) throw SAXException("Tag")
+                // Document wrappers are not copied: output always has our own head and body.
+                val tag = if (!svg && qName in setOf("html", "head", "title", "body")) "div" else qName
+                out.append('<').append(tag)
+                if (qName == "svg") out.append(" xmlns=\"http://www.w3.org/2000/svg\"")
+                for (i in 0 until attrs.length) {
+                    val name = attrs.getQName(i)
+                    val raw = attrs.getValue(i)
+                    val value = when {
+                        name == "xmlns" && qName == "svg" && raw == "http://www.w3.org/2000/svg" -> continue
+                        name == "style" -> safeStyle(raw) ?: throw SAXException("Style")
+                        svg && name in svgAttrs && svgValue.matches(raw) && !raw.contains("url", true) -> raw
+                        !svg && name in setOf("colspan", "rowspan") && (raw.toIntOrNull() ?: 0) in 1..12 -> raw
+                        !svg && name == "lang" && raw.matches(Regex("[A-Za-z-]{1,20}")) -> raw
+                        else -> throw SAXException("Attribute")
+                    }
+                    out.append(' ').append(name).append("=\"").append(escapeXml(value)).append('"')
+                }
+                out.append('>')
+                stack += tag to svg
+            }
+            override fun characters(ch: CharArray, start: Int, length: Int) {
+                out.append(escapeXml(String(ch, start, length)))
+            }
+            override fun endElement(uri: String?, localName: String?, qName: String?) {
+                val (tag, svg) = stack.removeAt(stack.lastIndex)
+                if (svg || tag !in setOf("br", "hr")) out.append("</").append(tag).append('>')
+            }
+        }
+        parser.parse(InputSource(StringReader(source)), handler)
+        if (count == 0 || stack.isNotEmpty()) return null
+        """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><style>body{font:16px sans-serif;margin:16px;color:#202124;background:white;overflow-wrap:anywhere}*{box-sizing:border-box}svg{max-width:100%;height:auto}table{border-collapse:collapse;max-width:100%}td,th{padding:6px;border:1px solid #ccc}pre{white-space:pre-wrap}</style></head><body>$out</body></html>"""
+    } catch (_: Exception) { null }
+}

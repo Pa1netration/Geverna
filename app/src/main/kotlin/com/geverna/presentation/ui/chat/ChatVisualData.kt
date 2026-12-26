@@ -30,17 +30,19 @@ internal fun parseChatVisual(source: String): ChatVisual? {
     return ChatVisual(type, title, unit, points)
 }
 
-internal data class AnswerSlice(val text: String, val markdown: Boolean)
+internal data class AnswerSlice(val text: String, val markdown: Boolean, val artifact: ChatArtifact? = null)
 
 /** Keep complete paragraphs and fenced code together when bounded; preserve every character. */
 internal fun answerSlices(text: String): List<AnswerSlice> {
-    if (fitsDirectTextField(text)) return listOf(AnswerSlice(text, true))
+    if (fitsDirectTextField(text) && !hasArtifactFence(text)) return listOf(AnswerSlice(text, true))
     val result = mutableListOf<AnswerSlice>()
     val pending = StringBuilder()
     fun flush() {
         if (pending.isEmpty()) return
         val value = pending.toString()
-        if (fitsDirectTextField(value)) result += AnswerSlice(value, true)
+        val artifact = parseArtifactFence(value)
+        if (artifact != null) result += AnswerSlice(value, false, artifact)
+        else if (fitsDirectTextField(value)) result += AnswerSlice(value, true)
         else {
             var start = 0
             while (start < value.length) {
