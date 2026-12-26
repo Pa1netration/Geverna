@@ -44,7 +44,14 @@ def verify(catalog):
     missing = expected - licenses.keys()
     empty = {key for key, license in licenses.items() if not (license.get("content") or "").strip()}
     if missing or empty:
-        raise ValueError(f"missing license texts: {', '.join(sorted(missing | empty))}")
+        unresolved = missing | empty
+        details = []
+        for key in sorted(unresolved):
+            name = licenses.get(key, {}).get("name") or "unknown license"
+            owners = sorted(library["uniqueId"] for library in catalog["libraries"]
+                            if key in library.get("licenses", []))
+            details.append(f"{key}: {name}; libraries: {', '.join(owners) or 'none'}")
+        raise ValueError("missing license texts: " + "; ".join(details))
     template = {key for key, license in licenses.items() if "<<var;" in (license.get("content") or "")}
     if template:
         raise ValueError(f"raw SPDX template markers: {', '.join(sorted(template))}")
