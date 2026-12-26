@@ -9,6 +9,9 @@ internal enum class CloudVisionCapability { TEXT_ONLY, VISION, UNKNOWN }
 
 internal fun cloudVisionCapability(platform: PlatformV2): CloudVisionCapability {
     val model = platform.model.trim().lowercase(Locale.ROOT)
+    com.geverna.data.model.DeepSeekCapabilities.vision(platform.apiUrl, platform.model)?.let {
+        return if (it) CloudVisionCapability.VISION else CloudVisionCapability.TEXT_ONLY
+    }
     if (platform.compatibleType == ClientType.GROQ) return when (model) {
         "openai/gpt-oss-20b", "openai/gpt-oss-120b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant" -> CloudVisionCapability.TEXT_ONLY
         "qwen/qwen3.6-27b", "meta-llama/llama-4-scout-17b-16e-instruct", "meta-llama/llama-4-maverick-17b-128e-instruct" -> CloudVisionCapability.VISION

@@ -259,7 +259,15 @@ internal fun openChatCompletionsSession(
                 ChatFunctionTool(definition.name, definition.description, definition.inputSchema)
             }
             val reasoningFields = openAIChatReasoningFields(platform)
-            val lockSampling = platform.compatibleType == ClientType.OPENAI && reasoningFields.reasoningEffort != null
+            val deepSeek = com.geverna.data.model.DeepSeekCapabilities.supported(platform.apiUrl, platform.model)
+            val deepSeekThinking = com.geverna.data.model.DeepSeekCapabilities.thinkingEnabled(platform.reasoning, requestTools != null || exchanges.isNotEmpty())
+            if (deepSeek && platform.reasoning && !deepSeekThinking && exchanges.isEmpty()) {
+                emit(ProviderEvent.Notice("DeepSeek tool-enabled requests use non-thinking mode until exact reasoning replay is supported. Disable plugins to use thinking mode.", persistent = true))
+            }
+            val deepSeekEffort = com.geverna.data.model.requestThinkingEffort(platform)?.let {
+                com.geverna.data.model.DeepSeekCapabilities.effort(it)
+            }
+            val lockSampling = (deepSeek && deepSeekThinking) || (platform.compatibleType == ClientType.OPENAI && reasoningFields.reasoningEffort != null)
             val request = ChatCompletionRequest(
                 model = platform.model,
                 messages = messages,
@@ -267,8 +275,10 @@ internal fun openChatCompletionsSession(
                 temperature = if (lockSampling) null else platform.temperature,
                 topP = if (lockSampling) null else platform.topP,
                 maxTokens = resolvedOutputTokenCap(platform, tools.isNotEmpty()),
-                reasoningEffort = reasoningFields.reasoningEffort,
-                reasoning = reasoningFields.reasoning,
+                reasoningEffort = if (deepSeek) deepSeekEffort.takeIf { deepSeekThinking } else reasoningFields.reasoningEffort,
+                reasoning = if (deepSeek) null else reasoningFields.reasoning,
+                thinking = if (deepSeek) kotlinx.serialization.json.JsonObject(mapOf("type" to kotlinx.serialization.json.JsonPrimitive(if (deepSeekThinking) "enabled" else "disabled"))) else null,
+                streamOptions = if (deepSeek && platform.stream) kotlinx.serialization.json.JsonObject(mapOf("include_usage" to kotlinx.serialization.json.JsonPrimitive(true))) else null,
                 tools = requestTools,
                 toolChoice = if (isCloudflareWorkersAi(platform.apiUrl) && requestTools != null) "auto" else null
             )
@@ -289,6 +299,14 @@ internal fun openChatCompletionsSession(
                             toolCalls = delta.toolCalls,
                             finishReason = choice.finishReason
                         ).forEach { emit(it) }
+                        if (deepSeek && choice.finishReason in setOf("length", "content_filter", "insufficient_system_resource", "aborted")) {
+                            failed = true
+                            emit(ProviderEvent.Failed(when (choice.finishReason) {
+                                "length" -> "DeepSeek reached its output token limit. Adjust the output budget or request a shorter answer."
+                                "content_filter" -> "DeepSeek stopped the response due to its content safety policy."
+                                else -> "DeepSeek interrupted generation (${choice.finishReason})."
+                            }))
+                        }
                     }
                 }
             }

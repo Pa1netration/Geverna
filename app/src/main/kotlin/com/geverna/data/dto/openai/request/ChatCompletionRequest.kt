@@ -60,7 +60,15 @@ data class ChatCompletionRequest(
 
     @SerialName("tool_choice")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val toolChoice: String? = null
+    val toolChoice: String? = null,
+
+    @SerialName("thinking")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val thinking: JsonObject? = null,
+
+    @SerialName("stream_options")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val streamOptions: JsonObject? = null
 )
 
 @Serializable

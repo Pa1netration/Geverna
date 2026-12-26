@@ -34,7 +34,7 @@ class HttpRemoteContextWindowLookup @Inject constructor(
             ClientType.GROQ -> fetchGroq(platform)
             ClientType.ANTHROPIC -> fetchAnthropic(platform)
             ClientType.MISTRAL -> fetchMistral(platform)
-            else -> null
+            else -> com.geverna.data.model.DeepSeekCapabilities.contextTokens(platform.apiUrl, platform.model)
         }
     } catch (error: CancellationException) {
         throw error

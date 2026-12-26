@@ -159,6 +159,10 @@
     <string name="local_context_description">Total local engine token capacity, including prompt, conversation history, tool data and generated text. Leave blank to use 1024 tokens. This is not a separate output limit.</string>
     <string name="local_context_limit">Configuration ceiling: %d tokens. Actual capacity depends on the model and accelerator.</string>
     <string name="local_context_memory_warning">Larger contexts use more memory and may not work on every model or device. Lower this value if generation fails.</string>
+    <string name="deepseek_output_limit">Maximum output tokens</string>
+    <string name="deepseek_provider_default">Provider default</string>
+    <string name="deepseek_output_description">Optional response limit including reasoning tokens. Leave blank for the provider default. Longer responses can increase API cost and may exceed timeouts or available context.</string>
+    <string name="deepseek_output_ceiling">API ceiling: %d tokens. Actual output depends on available context and server limits.</string>
     <string name="max_tokens">Max tokens</string>
     <string name="accelerator">Accelerator</string>
     <string name="system_prompt_setting">System Prompt Setting</string>

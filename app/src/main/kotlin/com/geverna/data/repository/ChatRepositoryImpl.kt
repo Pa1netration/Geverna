@@ -883,7 +883,7 @@ class ChatRepositoryImpl @Inject constructor(
         val preparedTurns = ensureProviderReferencesForTurns(turns, platform)
         validateInlineBudgetIfNeeded(preparedTurns, platform)
         return when (platform.compatibleType) {
-            ClientType.OPENAI -> if (isCloudflareWorkersAi(platform.apiUrl) || preparedTurns.useCompatibleVision(platform)) {
+            ClientType.OPENAI -> if (com.geverna.data.model.DeepSeekCapabilities.officialEndpoint(platform.apiUrl) || isCloudflareWorkersAi(platform.apiUrl) || preparedTurns.useCompatibleVision(platform)) {
                 openAICompatibleAdapter.openSession(preparedTurns, platform)
             } else {
                 openAIResponsesAdapter.openSession(preparedTurns, platform, prepared, onUnconfirmedRemoteCancellation)

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.2 — Chat Phase B (code 67)
+
+- Official DeepSeek endpoint capability policy: Flash vision, Pro text-only, documented context window and explicit thinking toggle.
+- Optional cloud output token budget with documented ceiling, context reserve and cost warning.
+- Request streaming usage and surface incomplete or filtered responses without bypassing provider safety.
+- Tool-enabled DeepSeek requests use non-thinking mode with notice until exact reasoning replay is supported.
+- Retain native charts and full-length responses.
+
+
 ## 1.6.2 — Chat Visualization Preview (code 66)
 
 - Render long assistant answers as bounded items in the main conversation list.

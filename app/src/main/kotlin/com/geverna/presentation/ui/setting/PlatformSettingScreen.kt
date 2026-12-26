@@ -440,6 +440,17 @@ fun PlatformSettingScreen(
                                         }
                                     )
                                 }
+                                if (com.geverna.data.model.DeepSeekCapabilities.supported(platformData.apiUrl, platformData.model)) {
+                                    SettingItem(
+                                        modifier = Modifier.heightIn(min = 64.dp),
+                                        title = stringResource(R.string.deepseek_output_limit),
+                                        description = platformData.maxTokens?.toString() ?: stringResource(R.string.deepseek_provider_default),
+                                        enabled = platformData.enabled,
+                                        onItemClick = settingViewModel::openMaxTokensDialog,
+                                        showTrailingIcon = true,
+                                        showLeadingIcon = false
+                                    )
+                                }
                                 if (platformData.compatibleType == ClientType.GOOGLE) {
                                     SettingItem(
                                         modifier = Modifier.heightIn(min = 64.dp),
@@ -575,6 +586,9 @@ fun PlatformSettingScreen(
                         APIKeyDialog(dialogState, settingViewModel)
                         ModelDialog(dialogState, platformData.model, settingViewModel)
                         TimeoutDialog(dialogState, platformData.timeout, settingViewModel)
+                        if (com.geverna.data.model.DeepSeekCapabilities.supported(platformData.apiUrl, platformData.model)) {
+                            MaxTokensDialog(dialogState, platformData.maxTokens, settingViewModel, hostedOutput = true)
+                        }
                     } else {
                         LocalModelDialog(
                             dialogState = dialogState,

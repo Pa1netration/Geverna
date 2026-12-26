@@ -9,6 +9,15 @@ class CloudVisionPolicyTest {
     private fun profile(model: String, type: ClientType = ClientType.GROQ, url: String = "https://api.groq.com/openai/v1/") =
         PlatformV2(name = "Test", compatibleType = type, apiUrl = url, model = model)
 
+    @Test fun deepSeekFlashAndProCapabilities() {
+        val flash = profile("deepseek-flash", ClientType.CUSTOM, "https://api.deepseek.com/")
+        val pro = flash.copy(model = "deepseek-v4-pro")
+        assertEquals(CloudVisionCapability.VISION, cloudVisionCapability(flash))
+        assertNull(cloudVisionBlockReason(flash, true))
+        assertNotNull(cloudVisionBlockReason(pro, true))
+        assertNull(cloudVisionBlockReason(pro, false))
+        assertEquals(CloudVisionCapability.UNKNOWN, cloudVisionCapability(pro.copy(apiUrl = "https://proxy.example")))
+    }
     @Test fun groqTextOnlyRejectsImagesButNotText() {
         val p = profile("openai/gpt-oss-120b")
         assertNotNull(cloudVisionBlockReason(p, true))

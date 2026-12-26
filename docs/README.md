@@ -49,3 +49,5 @@ Historical validation is retained for provenance; it is not evidence of current 
 - [Phase C3.3 tokenizer runtime preview](release-v1.6.2-phase-c3.3.md)
 
 - [Chat visualization preview](release-v1.6.2-chat-preview.md)
+
+- [DeepSeek capability preview](release-v1.6.2-chat-phase-b.md)

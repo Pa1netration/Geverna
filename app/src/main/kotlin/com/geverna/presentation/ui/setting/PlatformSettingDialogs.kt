@@ -165,12 +165,14 @@ fun TopKDialog(
 fun MaxTokensDialog(
     dialogState: PlatformSettingViewModel.DialogState,
     maxTokens: Int?,
-    settingViewModel: PlatformSettingViewModel
+    settingViewModel: PlatformSettingViewModel,
+    hostedOutput: Boolean = false
 ) {
     if (dialogState.isMaxTokensDialogOpen) {
         MaxTokensDialog(
             maxTokens = maxTokens,
             maxTokensCap = settingViewModel.maxTokensCap(),
+            hostedOutput = hostedOutput,
             onDismissRequest = settingViewModel::closeMaxTokensDialog
         ) { value ->
             settingViewModel.updateMaxTokens(value)
@@ -824,6 +826,7 @@ private fun TopKDialog(
 private fun MaxTokensDialog(
     maxTokens: Int?,
     maxTokensCap: Int = PlatformSettingViewModel.DEFAULT_MAX_TOKENS_CAP,
+    hostedOutput: Boolean = false,
     onDismissRequest: () -> Unit,
     onConfirmRequest: (maxTokens: Int?) -> Unit
 ) {
@@ -844,11 +847,11 @@ private fun MaxTokensDialog(
         modifier = Modifier
             .widthIn(max = screenWidth - 40.dp)
             .heightIn(max = screenHeight - 80.dp),
-        title = { Text(text = stringResource(R.string.local_context_length)) },
+        title = { Text(text = stringResource(if (hostedOutput) R.string.deepseek_output_limit else R.string.local_context_length)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.local_context_description))
-                Text(stringResource(R.string.local_context_limit, maxTokensCap),
+                Text(stringResource(if (hostedOutput) R.string.deepseek_output_description else R.string.local_context_description))
+                Text(stringResource(if (hostedOutput) R.string.deepseek_output_ceiling else R.string.local_context_limit, maxTokensCap),
                     style = MaterialTheme.typography.bodySmall)
                 (listOf(1024, 2048, 4096, 8192, 16384, 32768).filter { it <= maxTokensCap } + maxTokensCap)
                     .distinct().chunked(2).forEach { presets ->
@@ -860,7 +863,7 @@ private fun MaxTokensDialog(
                             }
                         }
                     }
-                if ((parsedMaxTokens ?: 0) > 4096) {
+                if (!hostedOutput && (parsedMaxTokens ?: 0) > 4096) {
                     Text(stringResource(R.string.local_context_memory_warning), color = MaterialTheme.colorScheme.error)
                 }
                 OutlinedTextField(
@@ -869,14 +872,14 @@ private fun MaxTokensDialog(
                         .padding(vertical = 16.dp),
                     value = textFieldMaxTokens,
                     onValueChange = { textFieldMaxTokens = it },
-                    label = { Text(stringResource(R.string.local_context_length)) },
+                    label = { Text(stringResource(if (hostedOutput) R.string.deepseek_output_limit else R.string.local_context_length)) },
                     singleLine = true,
                     isError = !isValid,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Done
                     ),
-                    placeholder = { Text("1024") },
+                    placeholder = { Text(if (hostedOutput) stringResource(R.string.deepseek_provider_default) else "1024") },
                     supportingText = {
                         if (!isValid) {
                             Text(

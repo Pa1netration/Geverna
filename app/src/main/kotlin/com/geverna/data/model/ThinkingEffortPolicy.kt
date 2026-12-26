@@ -35,6 +35,7 @@ fun offeredThinkingEfforts(platform: PlatformV2): List<ThinkingEffort> {
     if (platform.compatibleType == ClientType.LITERT_LM) return emptyList()
     if (thinkingEffortSuppressed(platform)) return emptyList()
     parseSupportedEffortOverride(platform.supportedEffortLevels)?.let { return it }
+    if (DeepSeekCapabilities.supported(platform.apiUrl, platform.model)) return DeepSeekCapabilities.efforts
     return automaticOfferedThinkingEfforts(platform.compatibleType, platform.model)
 }
 
@@ -92,7 +93,8 @@ fun thinkingEffortControlState(
     val rejectedByModel = reasoningPlatforms.any { platform -> thinkingEffortSuppressed(platform) }
     if (reasoningPlatforms.isEmpty()) {
         val couldSupport = platforms.any { platform ->
-            automaticOfferedThinkingEfforts(platform.compatibleType, platform.model).isNotEmpty()
+            DeepSeekCapabilities.supported(platform.apiUrl, platform.model) ||
+                automaticOfferedThinkingEfforts(platform.compatibleType, platform.model).isNotEmpty()
         }
         return ThinkingEffortControlState(
             enabled = false,

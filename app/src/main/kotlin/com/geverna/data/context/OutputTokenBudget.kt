@@ -82,6 +82,7 @@ fun anthropicThinkingPolicy(
 
 fun resolvedOutputTokenCap(platform: PlatformV2, hasTools: Boolean = false): Int? {
     if (platform.compatibleType == ClientType.LITERT_LM) return null
+    if (com.geverna.data.model.DeepSeekCapabilities.supported(platform.apiUrl, platform.model)) return com.geverna.data.model.DeepSeekCapabilities.outputCap(platform.maxTokens)
     return when (platform.compatibleType) {
         ClientType.ANTHROPIC -> {
             val policy = anthropicThinkingPolicy(
@@ -112,6 +113,10 @@ fun resolvedOutputTokenCap(platform: PlatformV2, hasTools: Boolean = false): Int
 
 fun outputReserveTokens(platform: PlatformV2, hasTools: Boolean = false): Int {
     if (platform.compatibleType == ClientType.LITERT_LM) return OutputTokenBudget.LOCAL_OUTPUT_RESERVE
+    if (com.geverna.data.model.DeepSeekCapabilities.supported(platform.apiUrl, platform.model)) {
+        val policy = com.geverna.data.model.DeepSeekCapabilities
+        return policy.outputCap(platform.maxTokens) ?: policy.defaultOutputReserve(policy.thinkingEnabled(platform.reasoning, hasTools), requestThinkingEffort(platform)?.let(policy::effort))
+    }
     return resolvedOutputTokenCap(platform, hasTools) ?: OutputTokenBudget.DEFAULT_HOSTED_OUTPUT_TOKENS
 }
 

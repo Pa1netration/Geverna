@@ -369,7 +369,9 @@ class PlatformSettingViewModel @Inject constructor(
 
     fun updateMaxTokens(maxTokens: Int?) {
         _platformState.value?.let { platform ->
-            val capped = maxTokens?.let { requested ->
+            val capped = if (com.geverna.data.model.DeepSeekCapabilities.supported(platform.apiUrl, platform.model)) {
+                com.geverna.data.model.DeepSeekCapabilities.outputCap(maxTokens)
+            } else maxTokens?.let { requested ->
                 resolvedEngineMaxTokens(
                     requestedMaxTokens = requested.coerceIn(MIN_MAX_TOKENS, DEFAULT_MAX_TOKENS_CAP),
                     accelerator = resolvedAccelerator(platform),
@@ -387,6 +389,7 @@ class PlatformSettingViewModel @Inject constructor(
 
     fun maxTokensCap(): Int {
         val platform = _platformState.value ?: return DEFAULT_MAX_TOKENS_CAP
+        if (com.geverna.data.model.DeepSeekCapabilities.supported(platform.apiUrl, platform.model)) return com.geverna.data.model.DeepSeekCapabilities.MAX_OUTPUT_TOKENS
         return localContextLimit(resolvedAccelerator(platform), catalogEntryFor(platform), deviceSocModel)
     }
 

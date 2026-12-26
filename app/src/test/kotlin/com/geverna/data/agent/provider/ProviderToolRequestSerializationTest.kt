@@ -48,6 +48,23 @@ class ProviderToolRequestSerializationTest {
     private val args = buildJsonObject { put("city", "Tokyo") }
 
     @Test
+    fun `DeepSeek fields serialize only when specified`() {
+        val base = ChatCompletionRequest(model = "deepseek-flash", messages = emptyList())
+        val plain = NetworkClient.openAIJson.encodeToString(ChatCompletionRequest.serializer(), base)
+        assertFalse(plain.contains("\"thinking\""))
+        assertFalse(plain.contains("\"stream_options\""))
+        val enabled = base.copy(
+            thinking = buildJsonObject { put("type", "enabled") },
+            reasoningEffort = "max",
+            streamOptions = buildJsonObject { put("include_usage", true) }
+        )
+        val obj = NetworkClient.openAIJson.parseToJsonElement(NetworkClient.openAIJson.encodeToString(ChatCompletionRequest.serializer(), enabled)).jsonObject
+        assertEquals("enabled", obj["thinking"]!!.jsonObject["type"]!!.jsonPrimitive.content)
+        assertEquals("max", obj["reasoning_effort"]!!.jsonPrimitive.content)
+        assertEquals("true", obj["stream_options"]!!.jsonObject["include_usage"]!!.jsonPrimitive.content)
+    }
+
+    @Test
     fun `responses request sends function output with exact call id`() {
         val request = ResponsesRequest(
             model = "gpt-test",
