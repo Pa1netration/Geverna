@@ -41,29 +41,17 @@ internal fun answerSlices(text: String): List<AnswerSlice> {
         if (pending.isEmpty()) return
         val value = pending.toString()
         val artifact = parseArtifactFence(value)
-        if (artifact != null) result += AnswerSlice("", false, artifact)
-        if (artifact == null && fitsDirectTextField(value)) result += AnswerSlice(value, true)
+        if (artifact != null) {
+            result += AnswerSlice(value, false, artifact)
+        } else if (fitsDirectTextField(value)) result += AnswerSlice(value, true)
         else {
             var start = 0
             while (start < value.length) {
                 var end = minOf(start + TEXT_CHUNK_MAX_CHARS, value.length)
                 var breaks = 0
                 for (i in start until end) if (value[i] == '\n' && ++breaks >= TEXT_CHUNK_MAX_NEWLINES) { end = i + 1; break }
-                // Prefer whole source lines where possible; oversized lines remain bounded.
-                if (artifact != null && end < value.length && value[end - 1] != '\n') {
-                    val newline = value.lastIndexOf('\n', end - 1)
-                    if (newline > start) end = newline + 1
-                }
                 if (end < value.length && Character.isHighSurrogate(value[end - 1]) && Character.isLowSurrogate(value[end])) end--
-                val raw = value.substring(start, end)
-                val display = artifact?.let {
-                    val bodyStart = value.indexOf('\n') + 1
-                    val bodyEnd = bodyStart + it.source.length
-                    val from = maxOf(start, bodyStart)
-                    val to = minOf(end, bodyEnd)
-                    if (from < to) value.substring(from, to) else ""
-                }
-                result += AnswerSlice(raw, false, sourceCode = artifact != null, displayCode = display, codeLanguage = artifact?.kind)
+                result += AnswerSlice(value.substring(start, end), false)
                 start = end
             }
         }

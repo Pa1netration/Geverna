@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
@@ -28,6 +29,9 @@ import java.io.ByteArrayInputStream
 @Composable
 internal fun ChatArtifactCard(artifact: ChatArtifact, modifier: Modifier = Modifier) {
     var open by remember(artifact) { mutableStateOf(false) }
+    var showCode by remember(artifact) { mutableStateOf(false) }
+    var previewHeight by remember(artifact) { mutableStateOf(320.dp) }
+    val density = LocalDensity.current.density
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val validation by produceState<ArtifactValidation?>(null, artifact) {
@@ -36,29 +40,32 @@ internal fun ChatArtifactCard(artifact: ChatArtifact, modifier: Modifier = Modif
     OutlinedCard(modifier = modifier.padding(vertical = 4.dp)) {
         Column(Modifier.padding(12.dp)) {
             Text("${artifact.kind.uppercase()} artifact", style = MaterialTheme.typography.titleMedium)
-            Text("Static preview · no scripts or network. Original code follows below.", style = MaterialTheme.typography.bodySmall)
+            Text("Static preview · no scripts or network", style = MaterialTheme.typography.bodySmall)
             val html = validation?.html
             if (html != null) {
-                StaticArtifactWebView(html, Modifier.fillMaxWidth().height(220.dp))
-                Text("Scroll preview or open full screen", style = MaterialTheme.typography.labelSmall)
+                StaticArtifactWebView(html, Modifier.fillMaxWidth().height(previewHeight)) { pixels ->
+                    previewHeight = (pixels / density).coerceIn(160f, 900f).dp
+                }
+                Text("Open full screen for larger pages", style = MaterialTheme.typography.labelSmall)
             } else {
                 Text(validation?.reason ?: "Checking markup…", style = MaterialTheme.typography.bodySmall)
             }
             Row {
-                TextButton(onClick = { open = true }) { Text("Open artifact") }
-                TextButton(onClick = { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("artifact source", artifact.source))) } }) { Text("Copy source") }
+                TextButton(onClick = { showCode = false; open = true }) { Text("Preview") }
+                TextButton(onClick = { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("artifact source", artifact.source))) } }) { Text("Copy code") }
             }
+            TextButton(onClick = { showCode = true; open = true }) { Text("View code") }
         }
     }
-    if (open) ArtifactDialog(artifact) { open = false }
+    if (open) ArtifactDialog(artifact, showCode) { open = false }
 }
 
 @Composable
-private fun ArtifactDialog(artifact: ChatArtifact, close: () -> Unit) {
+private fun ArtifactDialog(artifact: ChatArtifact, initialSource: Boolean, close: () -> Unit) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    var sourceTab by remember { mutableStateOf(false) }
+    var sourceTab by remember { mutableStateOf(initialSource) }
     val validation by produceState<ArtifactValidation?>(null, artifact) {
         value = withContext(Dispatchers.Default) { validateArtifact(artifact) }
     }
@@ -114,7 +121,7 @@ private fun ArtifactDialog(artifact: ChatArtifact, close: () -> Unit) {
                     } else StaticArtifactWebView(html, Modifier.weight(1f).fillMaxWidth())
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("artifact source", artifact.source))) } }) { Text("Copy source") }
+                    TextButton(onClick = { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("artifact source", artifact.source))) } }) { Text("Copy code") }
                     TextButton(enabled = sanitized != null, onClick = { exporter.launch("Geverna-artifact.html") }) { Text("Export HTML") }
                 }
                 if (exportStatus.isNotBlank()) Text(exportStatus, style = MaterialTheme.typography.bodySmall)
@@ -124,12 +131,15 @@ private fun ArtifactDialog(artifact: ChatArtifact, close: () -> Unit) {
 }
 
 @Composable
-private fun StaticArtifactWebView(html: String, modifier: Modifier) {
+private fun StaticArtifactWebView(html: String, modifier: Modifier, onHeight: ((Float) -> Unit)? = null) {
+    val heightCallback by rememberUpdatedState(onHeight)
     AndroidView(
         modifier = modifier,
         factory = { context ->
             WebView(context).apply {
                 settings.javaScriptEnabled = false
+                settings.useWideViewPort = true
+                settings.loadWithOverviewMode = true
                 settings.javaScriptCanOpenWindowsAutomatically = false
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
@@ -141,6 +151,16 @@ private fun StaticArtifactWebView(html: String, modifier: Modifier) {
                 settings.setGeolocationEnabled(false)
                 settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
                 webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(view: WebView, url: String?) {
+                        view.postVisualStateCallback(0L, object : WebView.VisualStateCallback() {
+                            override fun onComplete(requestId: Long) {
+                                if (view.isAttachedToWindow && view.contentHeight > 0) {
+                                    @Suppress("DEPRECATION")
+                                    heightCallback?.invoke(view.contentHeight * view.scale)
+                                }
+                            }
+                        })
+                    }
                     override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = true
                     override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse =
                         WebResourceResponse("text/plain", "UTF-8", ByteArrayInputStream(byteArrayOf()))

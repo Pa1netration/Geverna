@@ -24,7 +24,8 @@ class ChatArtifactTest {
         assertNull(sanitizeArtifact(ChatArtifact("svg", "<svg><rect style='fill:url(https://example.org)'/></svg>")))
         assertNull(sanitizeArtifact(ChatArtifact("svg", "<svg onload='alert(1)'/>")))
         val slices = answerSlices("```svg\n$svg\n```\n")
-        assertEquals(svg, slices.filter { it.sourceCode }.joinToString("") { it.displayCode.orEmpty() })
+        assertEquals(svg, slices.single().artifact?.source)
+        assertFalse(slices.single().sourceCode)
     }
 
     @Test fun completeFencesPreserveOriginalAnswer() {
