@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.2 — Chat Visualization Preview (code 66)
+
+- Render long assistant answers as bounded items in the main conversation list.
+- Native data-only charts and numeric infographics, with raw code fallback.
+- Retain C3.3 tokenizer linkage fix and offline generation-disabled state.
+
 ## 1.6.2 Phase C3.3 — Tokenizer Runtime Preview (code 65)
 
 - Enable MNN tokenizer compilation and fixed synthetic vocabulary encode/decode diagnostics.

@@ -174,7 +174,10 @@ private fun ShortChatMarkdown(
                         language = language,
                         onCopyCode = copyCodeToClipboard
                     ) {
-                        HighlightedCodeContent(
+                        val visual = remember(code, language) {
+                            if (language?.trim() == "geverna-chart") parseChatVisual(code) else null
+                        }
+                        if (visual != null) ChatVisualView(visual) else HighlightedCodeContent(
                             code = code,
                             language = language,
                             style = style,
@@ -190,7 +193,10 @@ private fun ShortChatMarkdown(
                         language = language,
                         onCopyCode = copyCodeToClipboard
                     ) {
-                        HighlightedCodeContent(
+                        val visual = remember(code, language) {
+                            if (language?.trim() == "geverna-chart") parseChatVisual(code) else null
+                        }
+                        if (visual != null) ChatVisualView(visual) else HighlightedCodeContent(
                             code = code,
                             language = language,
                             style = style,

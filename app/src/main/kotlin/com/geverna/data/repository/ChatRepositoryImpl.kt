@@ -20,6 +20,7 @@ import com.geverna.data.agent.provider.MistralAdapter
 import com.geverna.data.agent.provider.OpenAICompatibleAdapter
 import com.geverna.data.agent.provider.OpenAIResponsesAdapter
 import com.geverna.data.agent.provider.ProviderAttachmentEncoder
+import com.geverna.data.agent.provider.withChatVisualInstructions
 import com.geverna.data.agent.provider.cloudVisionBlockReason
 import com.geverna.data.agent.provider.isCloudflareWorkersAi
 import com.geverna.data.agent.tool.PluginRoutingPolicy
@@ -212,6 +213,7 @@ class ChatRepositoryImpl @Inject constructor(
     ): Flow<ApiState> = flow {
         emit(ApiState.Loading)
         try {
+            val platform = platform.withChatVisualInstructions()
             val query = userMessages.lastOrNull()?.content.orEmpty()
             val resolvedTools = agentToolResolver.resolve(platform.uid, pluginSelection, query)
             val allowedToolKeys = resolvedTools.map { it.connectionUid to it.modelToolName }.toSet()
@@ -827,7 +829,8 @@ class ChatRepositoryImpl @Inject constructor(
         }
         val toolDefinitionTokens = resolvedTools?.let(::estimateAssignedToolDefinitionTokens) ?: 0
         val hasTools = resolvedTools?.isNotEmpty() ?: true
-        return compactionCoordinator.validateDraft(platform, message, toolDefinitionTokens, outputReserveTokens(platform, hasTools))?.toResult()
+        val presentationPlatform = platform.withChatVisualInstructions()
+        return compactionCoordinator.validateDraft(presentationPlatform, message, toolDefinitionTokens, outputReserveTokens(presentationPlatform, hasTools))?.toResult()
     }
 
     private suspend fun generateSamePlatformText(platform: PlatformV2, systemPrompt: String, turns: List<ConversationTurn>): String {

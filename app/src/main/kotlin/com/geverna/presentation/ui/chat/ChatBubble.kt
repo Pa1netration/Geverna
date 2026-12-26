@@ -161,7 +161,8 @@ fun OpponentChatBubble(
     onRetryClick: () -> Unit = {},
     onEditClick: () -> Unit = {},
     onShowPreviousRevision: () -> Unit = {},
-    onShowNextRevision: () -> Unit = {}
+    onShowNextRevision: () -> Unit = {},
+    section: Int = 0
 ) {
     val cardColor = CardColors(
         containerColor = MaterialTheme.colorScheme.background,
@@ -195,80 +196,86 @@ fun OpponentChatBubble(
     val showProcessStreamingIndicator = showAnswerStreamingIndicator && text.isBlank()
 
     Column(modifier = modifier) {
-        RunNoticeChips(
-            notices = noticeMessages,
-            modifier = Modifier.padding(top = 8.dp, start = 8.dp, end = 8.dp)
-        )
-        AgentRunStatusBlock(
-            run = agentRun,
-            modifier = Modifier.padding(top = 8.dp, start = 8.dp, end = 8.dp)
-        )
+        if (section != 2) {
+            RunNoticeChips(
+                notices = noticeMessages,
+                modifier = Modifier.padding(top = 8.dp, start = 8.dp, end = 8.dp)
+            )
+            AgentRunStatusBlock(
+                run = agentRun,
+                modifier = Modifier.padding(top = 8.dp, start = 8.dp, end = 8.dp)
+            )
 
-        if (hasDetails) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 8.dp, top = 8.dp, end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                DetailsButton(
-                    isExpanded = isDetailsExpanded,
-                    onClick = { isDetailsExpanded = !isDetailsExpanded }
-                )
+            if (hasDetails) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 8.dp, top = 8.dp, end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    DetailsButton(
+                        isExpanded = isDetailsExpanded,
+                        onClick = { isDetailsExpanded = !isDetailsExpanded }
+                    )
+                }
             }
-        }
 
-        AnimatedContent(
-            targetState = isDetailsExpanded && hasDetails,
-            transitionSpec = {
-                fadeIn(animationSpec = fastEffectsSpec()) togetherWith
-                    fadeOut(animationSpec = fastEffectsSpec()) using
-                    SizeTransform(sizeAnimationSpec = { _, _ -> defaultSpatialSpec() })
-            },
-            label = "assistant details"
-        ) { showDetails ->
-            if (showDetails) {
-                Column {
-                    if (contentTimeline.isNotEmpty() && !hasUnavailableOrder) {
-                        AssistantProcessContent(
-                            timeline = contentTimeline,
-                            toolEvents = toolEvents,
-                            showStreamingIndicator = showProcessStreamingIndicator,
+            AnimatedContent(
+                targetState = isDetailsExpanded && hasDetails,
+                transitionSpec = {
+                    fadeIn(animationSpec = fastEffectsSpec()) togetherWith
+                        fadeOut(animationSpec = fastEffectsSpec()) using
+                        SizeTransform(sizeAnimationSpec = { _, _ -> defaultSpatialSpec() })
+                },
+                label = "assistant details"
+            ) { showDetails ->
+                if (showDetails) {
+                    Column {
+                        if (contentTimeline.isNotEmpty() && !hasUnavailableOrder) {
+                            AssistantProcessContent(
+                                timeline = contentTimeline,
+                                toolEvents = toolEvents,
+                                showStreamingIndicator = showProcessStreamingIndicator,
+                                contentIdentity = contentIdentity,
+                                onViewFull = onViewFull
+                            )
+                        } else {
+                            LegacyAssistantProcessContent(
+                                thoughts = thoughts,
+                                toolEvents = toolEvents,
+                                contentIdentity = contentIdentity,
+                                showOrderNotice = hasUnavailableOrder,
+                                showStreamingIndicator = showProcessStreamingIndicator,
+                                onViewFull = onViewFull
+                            )
+                        }
+                        if (section == 0) QuietAssistantContent(
+                            cardColor = cardColor,
+                            text = text,
+                            attachments = attachments,
+                            showStreamingIndicator = showAnswerStreamingIndicator && text.isNotBlank(),
                             contentIdentity = contentIdentity,
-                            onViewFull = onViewFull
-                        )
-                    } else {
-                        LegacyAssistantProcessContent(
-                            thoughts = thoughts,
-                            toolEvents = toolEvents,
-                            contentIdentity = contentIdentity,
-                            showOrderNotice = hasUnavailableOrder,
-                            showStreamingIndicator = showProcessStreamingIndicator,
-                            onViewFull = onViewFull
+                            isStreaming = isLoading
                         )
                     }
+                } else if (section == 0) {
                     QuietAssistantContent(
                         cardColor = cardColor,
                         text = text,
                         attachments = attachments,
-                        showStreamingIndicator = showAnswerStreamingIndicator && text.isNotBlank(),
+                        showStreamingIndicator = showAnswerStreamingIndicator,
                         contentIdentity = contentIdentity,
                         isStreaming = isLoading
                     )
                 }
-            } else {
-                QuietAssistantContent(
-                    cardColor = cardColor,
-                    text = text,
-                    attachments = attachments,
-                    showStreamingIndicator = showAnswerStreamingIndicator,
-                    contentIdentity = contentIdentity,
-                    isStreaming = isLoading
-                )
             }
-        }
 
-        if (!isLoading) {
+        }
+        if (section == 2) QuietAssistantContent(
+            cardColor = cardColor, text = "", attachments = attachments,
+            showStreamingIndicator = isLoading, contentIdentity = contentIdentity, isStreaming = isLoading
+        )
+        if (section != 1 && !isLoading) {
             Row(
                 modifier = Modifier.padding(start = 16.dp)
             ) {

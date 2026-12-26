@@ -43,7 +43,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -287,39 +286,54 @@ fun ChatScreen(
                     modifier = Modifier.fillMaxSize(),
                     state = listState
                 ) {
-                    itemsIndexed(
-                        items = groupedMessages.userMessages,
-                        key = { index, message -> chatMessagePairKey(message, index) }
-                    ) { index, message ->
-                        ChatMessagePair(
-                            messageIndex = index,
-                            message = message,
-                            assistantMessages = groupedMessages.assistantMessages.getOrNull(index) ?: emptyList(),
-                            agentRunsById = agentRunsById,
-                            runNoticesById = runNoticesById,
-                            toolEventsByRun = toolEventsByRun,
-                            platformIndexState = indexStates.getOrElse(index) { 0 },
-                            loadingStates = loadingStates,
-                            enabledPlatformsInChat = chatViewModel.enabledPlatformsInChat,
-                            enabledPlatformLookup = enabledPlatformLookup,
-                            canUseChat = canUseChat,
-                            isIdle = isIdle,
-                            isActiveMessage = index == lastMessageIndex,
-                            maximumUserChatBubbleWidth = maximumUserChatBubbleWidth,
-                            maximumOpponentChatBubbleWidth = maximumOpponentChatBubbleWidth,
-                            onEditQuestion = chatViewModel::openUserMessageEditDialog,
-                            onEditAssistant = chatViewModel::openAssistantMessageEditDialog,
-                            onCopyText = { copiedText ->
-                                scope.launch {
-                                    clipboardManager.setClipEntry(ClipEntry(ClipData.newPlainText(copiedText, copiedText)))
-                                }
-                            },
-                            onPlatformClick = chatViewModel::updateChatPlatformIndex,
-                            onSelectText = chatViewModel::openSelectTextSheet,
-                            onRetry = chatViewModel::retryChat,
-                            onShowPreviousRevision = chatViewModel::showPreviousAssistantRevision,
-                            onShowNextRevision = chatViewModel::showNextAssistantRevision
-                        )
+                    groupedMessages.userMessages.forEachIndexed { index, message ->
+                        val pairKey = chatMessagePairKey(message, index)
+                        val selected = groupedMessages.assistantMessages.getOrNull(index)?.getOrNull(indexStates.getOrElse(index) { 0 })
+                        val answer = selected?.effectiveContent().orEmpty()
+                        val split = !fitsDirectTextField(answer)
+                        val renderPair: @Composable (Int) -> Unit = { section ->
+                            ChatMessagePair(
+                                messageIndex = index,
+                                message = message,
+                                assistantMessages = groupedMessages.assistantMessages.getOrNull(index) ?: emptyList(),
+                                agentRunsById = agentRunsById,
+                                runNoticesById = runNoticesById,
+                                toolEventsByRun = toolEventsByRun,
+                                platformIndexState = indexStates.getOrElse(index) { 0 },
+                                loadingStates = loadingStates,
+                                enabledPlatformsInChat = chatViewModel.enabledPlatformsInChat,
+                                enabledPlatformLookup = enabledPlatformLookup,
+                                canUseChat = canUseChat,
+                                isIdle = isIdle,
+                                isActiveMessage = index == lastMessageIndex,
+                                maximumUserChatBubbleWidth = maximumUserChatBubbleWidth,
+                                maximumOpponentChatBubbleWidth = maximumOpponentChatBubbleWidth,
+                                onEditQuestion = chatViewModel::openUserMessageEditDialog,
+                                onEditAssistant = chatViewModel::openAssistantMessageEditDialog,
+                                onCopyText = { copiedText ->
+                                    scope.launch {
+                                        clipboardManager.setClipEntry(ClipEntry(ClipData.newPlainText(copiedText, copiedText)))
+                                    }
+                                },
+                                onPlatformClick = chatViewModel::updateChatPlatformIndex,
+                                onSelectText = chatViewModel::openSelectTextSheet,
+                                onRetry = chatViewModel::retryChat,
+                                onShowPreviousRevision = chatViewModel::showPreviousAssistantRevision,
+                                onShowNextRevision = chatViewModel::showNextAssistantRevision,
+                                section = section
+                            )
+                        }
+                        item(key = pairKey) { renderPair(if (split) 1 else 0) }
+                        if (split) {
+                            val slices = answerSlices(answer)
+                            items(count = slices.size, key = { part -> "$pairKey-answer-${indexStates.getOrElse(index) { 0 }}-${selected?.activeRevisionIndex}-$part" }) { part ->
+                                val slice = slices[part]
+                                val bodyModifier = Modifier.fillMaxWidth().padding(horizontal = 40.dp)
+                                if (slice.markdown) ChatMarkdown(content = slice.text, contentIdentity = "$pairKey-answer-$part", modifier = bodyModifier)
+                                else Text(slice.text, modifier = bodyModifier, style = MaterialTheme.typography.bodyLarge)
+                            }
+                            item(key = "$pairKey-footer") { renderPair(2) }
+                        }
                     }
                     if (groupedMessages.userMessages.isNotEmpty()) {
                         item(key = "chat-bottom-anchor") {
@@ -548,7 +562,8 @@ private fun ChatMessagePair(
     onSelectText: (String) -> Unit,
     onRetry: (Int, Int) -> Unit,
     onShowPreviousRevision: (Int, Int) -> Unit,
-    onShowNextRevision: (Int, Int) -> Unit
+    onShowNextRevision: (Int, Int) -> Unit,
+    section: Int = 0
 ) {
     val selectedAssistantMessage = assistantMessages.getOrNull(platformIndexState)
     val assistantContent = selectedAssistantMessage?.effectiveContent() ?: ""
@@ -573,7 +588,7 @@ private fun ChatMessagePair(
     val isError = agentRun?.status == AgentRunStatus.FAILED && isAssistantErrorMessage(assistantContent)
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        Column(
+        if (section != 2) Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -595,7 +610,7 @@ private fun ChatMessagePair(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
-            Row(
+            if (section != 2) Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 12.dp),
@@ -671,7 +686,8 @@ private fun ChatMessagePair(
                 onRetryClick = { onRetry(messageIndex, platformIndexState) },
                 onEditClick = { onEditAssistant(messageIndex, platformIndexState) },
                 onShowPreviousRevision = { onShowPreviousRevision(messageIndex, platformIndexState) },
-                onShowNextRevision = { onShowNextRevision(messageIndex, platformIndexState) }
+                onShowNextRevision = { onShowNextRevision(messageIndex, platformIndexState) },
+                section = section
             )
         }
     }

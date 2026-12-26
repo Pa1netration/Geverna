@@ -7,10 +7,12 @@
 
 Multi-provider chat, on-device intelligence and custom MCP plugins for Android.
 
-**v1.6.2 · Aurora · Tokenizer Runtime Preview (Phase C3.3)**
+**v1.6.2 · Aurora · Chat Visualization Preview**
 </div>
 
 ## Highlights
+
+- Full long assistant answers in the main chat scroll; native bar, pie, line and numeric infographic rendering from validated data-only `geverna-chart` fences. No executable HTML/JS rendering.
 
 - Local Image Studio native bridge self-test and readiness preview: RAM, app storage, ARM64 and thermal snapshots. GitHub APKs also stage the ARM64 MNN core and a fixed JNI version query. No diffusion execution or offline generation.
 
@@ -42,7 +44,7 @@ The v0.17.0 and v0.18.0 device tester reported 14 MB ARM64 and 24 MB universal (
 
 ## Build and validate
 
-Use the Gradle wrapper, JDK 17 and Android SDK/NDK versions in `app/build.gradle.kts`. The existing CI prepares native inputs and verifies licenses and native hashes. See [release procedure](docs/release-v1.6.2-phase-c3.3.md) for build, signing and acceptance gates. Do not commit signing keys or provider credentials.
+Use the Gradle wrapper, JDK 17 and Android SDK/NDK versions in `app/build.gradle.kts`. The existing CI prepares native inputs and verifies licenses and native hashes. See [release procedure](docs/release-v1.6.2-chat-preview.md) for build, signing and acceptance gates. Do not commit signing keys or provider credentials.
 
 The application ID `com.geverna.ai` and the MCP callback `com.geverna.ai://oauth/mcp/` remain unchanged for compatibility. The Kotlin namespace is `com.geverna`.
 
