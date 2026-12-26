@@ -17,6 +17,16 @@ class ChatArtifactTest {
         }
     }
 
+    @Test fun supportsStaticAccessibilityAndSvgStyles() {
+        val svg = """<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Gunung" viewBox="0 0 900 520"><rect width="900" height="520" style="fill:#cfeaf8;"/><circle r="70" style="fill:#ffd166;opacity:0.18;"/></svg>"""
+        assertNotNull(sanitizeArtifact(ChatArtifact("svg", svg)))
+        assertNotNull(sanitizeArtifact(ChatArtifact("html", "<p style='letter-spacing:1.2px;text-transform:uppercase'>Dashboard</p>")))
+        assertNull(sanitizeArtifact(ChatArtifact("svg", "<svg><rect style='fill:url(https://example.org)'/></svg>")))
+        assertNull(sanitizeArtifact(ChatArtifact("svg", "<svg onload='alert(1)'/>")))
+        val slices = answerSlices("```svg\n$svg\n```\n")
+        assertEquals(svg, slices.filter { it.sourceCode }.joinToString("") { it.displayCode.orEmpty() })
+    }
+
     @Test fun completeFencesPreserveOriginalAnswer() {
         val fence = "```html\n<section><p>42</p></section>\n```\n"
         val answer = "Before\n\n" + fence + "After\n" + "😀".repeat(3000)

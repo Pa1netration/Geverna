@@ -527,3 +527,14 @@ private fun extractNodeText(
     content: String,
     node: org.intellij.markdown.ast.ASTNode
 ): String = content.substring(node.startOffset, node.endOffset)
+
+/** Bounded code chunks retain the original source in the message and omit only display fences. */
+@Composable
+internal fun ArtifactSourceChunk(code: String, language: String?, modifier: Modifier = Modifier) {
+    if (code.isEmpty()) return
+    val dark = isSystemInDarkTheme()
+    val builder = remember(dark) { Highlights.Builder().theme(SyntaxThemes.atom(dark)) }
+    Surface(modifier = modifier, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        HighlightedCodeContent(code, language, MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace), builder)
+    }
+}

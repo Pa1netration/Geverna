@@ -34,5 +34,11 @@ fun main() {
     expect(validateArtifact(ChatArtifact("html", "<script/>")).reason == "Unsupported HTML or SVG element.")
     expect(validateArtifact(ChatArtifact("html", "<p onclick='x()'>x</p>")).reason == "Unsupported or unsafe attribute.")
     expect(html("<section id='stats' class='card grid'><p>42</p></section>") != null)
+    expect(svg("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" role="img" aria-label="Gunung"><rect width="900" height="520" style="fill:#cfeaf8;"/><circle cx="720" cy="75" r="70" style="fill:#ffd166;opacity:0.18;"/></svg>""") != null)
+    expect(html("""<section style="font-family:Arial,Helvetica,sans-serif;background:#f5f7fb;max-width:980px"><p style="letter-spacing:1.2px;text-transform:uppercase">Dashboard</p></section>""") != null)
+    expect(slices.filter { it.sourceCode }.joinToString("") { it.displayCode.orEmpty() } == sample)
+    expect(answerSlices(badFence).filter { it.sourceCode }.joinToString("") { it.displayCode.orEmpty() } == "<script/>")
+    expect(svg("<svg><rect style='fill:url(https://example.org)'/></svg>") == null)
+    expect(svg("<svg onload='alert(1)'/>") == null)
     println("$n artifact checks passed")
 }

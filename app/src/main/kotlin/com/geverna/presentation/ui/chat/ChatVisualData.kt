@@ -30,7 +30,7 @@ internal fun parseChatVisual(source: String): ChatVisual? {
     return ChatVisual(type, title, unit, points)
 }
 
-internal data class AnswerSlice(val text: String, val markdown: Boolean, val artifact: ChatArtifact? = null, val sourceCode: Boolean = false)
+internal data class AnswerSlice(val text: String, val markdown: Boolean, val artifact: ChatArtifact? = null, val sourceCode: Boolean = false, val displayCode: String? = null, val codeLanguage: String? = null)
 
 /** Keep complete paragraphs and fenced code together when bounded; preserve every character. */
 internal fun answerSlices(text: String): List<AnswerSlice> {
@@ -49,8 +49,21 @@ internal fun answerSlices(text: String): List<AnswerSlice> {
                 var end = minOf(start + TEXT_CHUNK_MAX_CHARS, value.length)
                 var breaks = 0
                 for (i in start until end) if (value[i] == '\n' && ++breaks >= TEXT_CHUNK_MAX_NEWLINES) { end = i + 1; break }
+                // Prefer whole source lines where possible; oversized lines remain bounded.
+                if (artifact != null && end < value.length && value[end - 1] != '\n') {
+                    val newline = value.lastIndexOf('\n', end - 1)
+                    if (newline > start) end = newline + 1
+                }
                 if (end < value.length && Character.isHighSurrogate(value[end - 1]) && Character.isLowSurrogate(value[end])) end--
-                result += AnswerSlice(value.substring(start, end), false, sourceCode = artifact != null)
+                val raw = value.substring(start, end)
+                val display = artifact?.let {
+                    val bodyStart = value.indexOf('\n') + 1
+                    val bodyEnd = bodyStart + it.source.length
+                    val from = maxOf(start, bodyStart)
+                    val to = minOf(end, bodyEnd)
+                    if (from < to) value.substring(from, to) else ""
+                }
+                result += AnswerSlice(raw, false, sourceCode = artifact != null, displayCode = display, codeLanguage = artifact?.kind)
                 start = end
             }
         }

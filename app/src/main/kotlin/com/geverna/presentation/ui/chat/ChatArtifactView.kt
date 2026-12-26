@@ -30,10 +30,20 @@ internal fun ChatArtifactCard(artifact: ChatArtifact, modifier: Modifier = Modif
     var open by remember(artifact) { mutableStateOf(false) }
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
+    val validation by produceState<ArtifactValidation?>(null, artifact) {
+        value = withContext(Dispatchers.Default) { validateArtifact(artifact) }
+    }
     OutlinedCard(modifier = modifier.padding(vertical = 4.dp)) {
         Column(Modifier.padding(12.dp)) {
             Text("${artifact.kind.uppercase()} artifact", style = MaterialTheme.typography.titleMedium)
             Text("Static preview · no scripts or network. Original code follows below.", style = MaterialTheme.typography.bodySmall)
+            val html = validation?.html
+            if (html != null) {
+                StaticArtifactWebView(html, Modifier.fillMaxWidth().height(220.dp))
+                Text("Scroll preview or open full screen", style = MaterialTheme.typography.labelSmall)
+            } else {
+                Text(validation?.reason ?: "Checking markup…", style = MaterialTheme.typography.bodySmall)
+            }
             Row {
                 TextButton(onClick = { open = true }) { Text("Open artifact") }
                 TextButton(onClick = { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("artifact source", artifact.source))) } }) { Text("Copy source") }
@@ -95,7 +105,7 @@ private fun ArtifactDialog(artifact: ChatArtifact, close: () -> Unit) {
                 if (sourceTab) {
                     // Bounded chunks avoid huge single Compose text layouts.
                     LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-                        items(sourceChunks) { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        items(sourceChunks) { ArtifactSourceChunk(it, artifact.kind, Modifier.fillMaxWidth()) }
                     }
                 } else {
                     val html = sanitized
@@ -136,6 +146,13 @@ private fun StaticArtifactWebView(html: String, modifier: Modifier) {
                         WebResourceResponse("text/plain", "UTF-8", ByteArrayInputStream(byteArrayOf()))
                 }
                 loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+                tag = html
+            }
+        },
+        update = { view ->
+            if (view.tag != html) {
+                view.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+                view.tag = html
             }
         },
         onReset = null,
