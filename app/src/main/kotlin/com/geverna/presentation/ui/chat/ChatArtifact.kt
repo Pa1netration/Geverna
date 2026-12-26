@@ -47,10 +47,14 @@ private fun safeStyle(value: String): String? {
 }
 
 /** Parse a bounded XML-compatible subset and reconstruct markup, never pass raw model markup to WebView. */
-internal fun sanitizeArtifact(artifact: ChatArtifact): String? {
-    if (artifact.kind !in setOf("html", "svg") || artifact.source.length > MAX_ARTIFACT) return null
+internal data class ArtifactValidation(val html: String?, val reason: String? = null)
+
+internal fun sanitizeArtifact(artifact: ChatArtifact): String? = validateArtifact(artifact).html
+
+internal fun validateArtifact(artifact: ChatArtifact): ArtifactValidation {
+    if (artifact.kind !in setOf("html", "svg") || artifact.source.length > MAX_ARTIFACT) return ArtifactValidation(null, "Unsupported format or size limit exceeded.")
     val source = artifact.source.trim().replaceFirst(Regex("^<!doctype html>\\s*", RegexOption.IGNORE_CASE), "")
-    if (source.contains("<!") || source.contains("<?")) return null
+    if (source.contains("<!") || source.contains("<?")) return ArtifactValidation(null, "Declarations and processing instructions are not supported.")
     return try {
         val out = StringBuilder()
         val stack = mutableListOf<Pair<String, Boolean>>()
@@ -72,6 +76,7 @@ internal fun sanitizeArtifact(artifact: ChatArtifact): String? {
                     val raw = attrs.getValue(i)
                     val value = when {
                         name == "xmlns" && qName == "svg" && raw == "http://www.w3.org/2000/svg" -> continue
+                        name in setOf("class", "id") && raw.matches(Regex("[A-Za-z0-9_ -]{1,120}")) -> raw
                         name == "style" -> safeStyle(raw) ?: throw SAXException("Style")
                         svg && name in svgAttrs && svgValue.matches(raw) && !raw.contains("url", true) -> raw
                         !svg && name in setOf("colspan", "rowspan") && (raw.toIntOrNull() ?: 0) in 1..12 -> raw
@@ -92,7 +97,18 @@ internal fun sanitizeArtifact(artifact: ChatArtifact): String? {
             }
         }
         parser.parse(InputSource(StringReader(source)), handler)
-        if (count == 0 || stack.isNotEmpty()) return null
-        """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><style>body{font:16px sans-serif;margin:16px;color:#202124;background:white;overflow-wrap:anywhere}*{box-sizing:border-box}svg{max-width:100%;height:auto}table{border-collapse:collapse;max-width:100%}td,th{padding:6px;border:1px solid #ccc}pre{white-space:pre-wrap}</style></head><body>$out</body></html>"""
-    } catch (_: Exception) { null }
+        if (count == 0 || stack.isNotEmpty()) return ArtifactValidation(null, "Missing or incomplete root element.")
+        ArtifactValidation("""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><style>body{font:16px sans-serif;margin:16px;color:#202124;background:white;overflow-wrap:anywhere}*{box-sizing:border-box}svg{max-width:100%;height:auto}table{border-collapse:collapse;max-width:100%}td,th{padding:6px;border:1px solid #ccc}pre{white-space:pre-wrap}</style></head><body>$out</body></html>""")
+    } catch (e: SAXException) {
+        val reason = when (e.message) {
+            "Tag" -> "Unsupported HTML or SVG element."
+            "Attribute" -> "Unsupported or unsafe attribute."
+            "Style" -> "Unsupported or unsafe inline CSS."
+            "Limit" -> "Markup complexity limit exceeded."
+            "SVG root" -> "SVG requires an svg root element."
+            "External entity" -> "External entities are blocked."
+            else -> "Markup is not well-formed XML-compatible HTML or SVG."
+        }
+        ArtifactValidation(null, reason)
+    } catch (_: Exception) { ArtifactValidation(null, "Markup could not be validated.") }
 }

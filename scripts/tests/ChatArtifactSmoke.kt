@@ -27,5 +27,12 @@ fun main() {
     expect(slices.count { it.artifact != null } == 1)
     expect(answerSlices("```text\n```html\n<p>x</p>\n```\n```").none { it.artifact != null })
     expect(html(sample)?.contains("default-src 'none'") == true)
+    expect(slices.filter { it.sourceCode }.joinToString("") { it.text } == fence)
+    expect(slices.first { it.artifact != null }.text.isEmpty())
+    val badFence = "```html\n<script/>\n```\n"
+    expect(answerSlices(badFence).filter { it.sourceCode }.joinToString("") { it.text } == badFence)
+    expect(validateArtifact(ChatArtifact("html", "<script/>")).reason == "Unsupported HTML or SVG element.")
+    expect(validateArtifact(ChatArtifact("html", "<p onclick='x()'>x</p>")).reason == "Unsupported or unsafe attribute.")
+    expect(html("<section id='stats' class='card grid'><p>42</p></section>") != null)
     println("$n artifact checks passed")
 }

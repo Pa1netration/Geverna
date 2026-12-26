@@ -28,11 +28,16 @@ import java.io.ByteArrayInputStream
 @Composable
 internal fun ChatArtifactCard(artifact: ChatArtifact, modifier: Modifier = Modifier) {
     var open by remember(artifact) { mutableStateOf(false) }
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     OutlinedCard(modifier = modifier.padding(vertical = 4.dp)) {
         Column(Modifier.padding(12.dp)) {
             Text("${artifact.kind.uppercase()} artifact", style = MaterialTheme.typography.titleMedium)
-            Text("Static preview · no scripts or network", style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = { open = true }) { Text("Open artifact") }
+            Text("Static preview · no scripts or network. Original code follows below.", style = MaterialTheme.typography.bodySmall)
+            Row {
+                TextButton(onClick = { open = true }) { Text("Open artifact") }
+                TextButton(onClick = { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("artifact source", artifact.source))) } }) { Text("Copy source") }
+            }
         }
     }
     if (open) ArtifactDialog(artifact) { open = false }
@@ -44,9 +49,10 @@ private fun ArtifactDialog(artifact: ChatArtifact, close: () -> Unit) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     var sourceTab by remember { mutableStateOf(false) }
-    val sanitized by produceState<String?>(null, artifact) {
-        value = withContext(Dispatchers.Default) { sanitizeArtifact(artifact) }
+    val validation by produceState<ArtifactValidation?>(null, artifact) {
+        value = withContext(Dispatchers.Default) { validateArtifact(artifact) }
     }
+    val sanitized = validation?.html
     var exportStatus by remember { mutableStateOf("") }
     val sourceChunks = remember(artifact) {
         // Same bounded slicing policy as long assistant answers, without Markdown interpretation.
@@ -94,7 +100,7 @@ private fun ArtifactDialog(artifact: ChatArtifact, close: () -> Unit) {
                 } else {
                     val html = sanitized
                     if (html == null) Box(Modifier.weight(1f).fillMaxWidth()) {
-                        Text("Preview unavailable or checking markup. Source code remains available.")
+                        Text(validation?.reason?.let { "$it Source code remains available." } ?: "Checking markup…")
                     } else StaticArtifactWebView(html, Modifier.weight(1f).fillMaxWidth())
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

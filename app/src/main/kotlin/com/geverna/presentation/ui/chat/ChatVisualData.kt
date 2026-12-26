@@ -30,7 +30,7 @@ internal fun parseChatVisual(source: String): ChatVisual? {
     return ChatVisual(type, title, unit, points)
 }
 
-internal data class AnswerSlice(val text: String, val markdown: Boolean, val artifact: ChatArtifact? = null)
+internal data class AnswerSlice(val text: String, val markdown: Boolean, val artifact: ChatArtifact? = null, val sourceCode: Boolean = false)
 
 /** Keep complete paragraphs and fenced code together when bounded; preserve every character. */
 internal fun answerSlices(text: String): List<AnswerSlice> {
@@ -41,8 +41,8 @@ internal fun answerSlices(text: String): List<AnswerSlice> {
         if (pending.isEmpty()) return
         val value = pending.toString()
         val artifact = parseArtifactFence(value)
-        if (artifact != null) result += AnswerSlice(value, false, artifact)
-        else if (fitsDirectTextField(value)) result += AnswerSlice(value, true)
+        if (artifact != null) result += AnswerSlice("", false, artifact)
+        if (artifact == null && fitsDirectTextField(value)) result += AnswerSlice(value, true)
         else {
             var start = 0
             while (start < value.length) {
@@ -50,7 +50,7 @@ internal fun answerSlices(text: String): List<AnswerSlice> {
                 var breaks = 0
                 for (i in start until end) if (value[i] == '\n' && ++breaks >= TEXT_CHUNK_MAX_NEWLINES) { end = i + 1; break }
                 if (end < value.length && Character.isHighSurrogate(value[end - 1]) && Character.isLowSurrogate(value[end])) end--
-                result += AnswerSlice(value.substring(start, end), false)
+                result += AnswerSlice(value.substring(start, end), false, sourceCode = artifact != null)
                 start = end
             }
         }

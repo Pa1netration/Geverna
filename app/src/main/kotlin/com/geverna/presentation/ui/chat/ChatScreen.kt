@@ -331,6 +331,7 @@ fun ChatScreen(
                                 val bodyModifier = Modifier.fillMaxWidth().padding(horizontal = 40.dp)
                                 if (slice.artifact != null) ChatArtifactCard(slice.artifact, modifier = bodyModifier)
                                 else if (slice.markdown) ChatMarkdown(content = slice.text, contentIdentity = "$pairKey-answer-$part", modifier = bodyModifier)
+                                else if (slice.sourceCode) Text(slice.text, modifier = bodyModifier, style = MaterialTheme.typography.bodySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
                                 else Text(slice.text, modifier = bodyModifier, style = MaterialTheme.typography.bodyLarge)
                             }
                             item(key = "$pairKey-footer") { renderPair(2) }
