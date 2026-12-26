@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.2 Phase C3.2 — Model Integrity Readiness (code 64)
+
+- Add synthetic SHA-256 positive and negative self-tests.
+- Separate manual tokenizer build audit; no model loading or generation.
+
 ## 1.6.2 Phase C3.1 — Diffusion Lifecycle Preview (code 63)
 
 - Add fixed native diffusion instance creation and release probe without model loading.

@@ -60,6 +60,7 @@ internal fun LocalImageReadinessPanel() {
     val scope = rememberCoroutineScope()
     var probing by remember { mutableStateOf(false) }
     var probeResult by remember { mutableStateOf<String?>(null) }
+    var integrityResult by remember { mutableStateOf<String?>(null) }
     var lifecycleResult by remember { mutableStateOf<String?>(null) }
     var diffusionResult by remember { mutableStateOf<String?>(null) }
     var tensorResult by remember { mutableStateOf<String?>(null) }
@@ -85,7 +86,7 @@ internal fun LocalImageReadinessPanel() {
     AuroraPanel {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Local Image Studio", style = MaterialTheme.typography.headlineSmall)
-            Text("Experimental MNN diffusion lifecycle probe")
+            Text("Experimental model integrity readiness probe")
             Text("Offline generation is not available in this build. The optional ARM64 MNN build includes diffusion code. The lifecycle probe creates and releases an engine instance without loading a model. Offline generation and validated content safety are not integrated.", style = MaterialTheme.typography.bodyMedium)
             HorizontalDivider()
             Text("Device snapshot", style = MaterialTheme.typography.titleMedium)
@@ -299,6 +300,28 @@ internal fun LocalImageReadinessPanel() {
                 }
             }) { Text("Test MNN diffusion lifecycle") }
             lifecycleResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            HorizontalDivider()
+            Text("Model integrity readiness", style = MaterialTheme.typography.titleMedium)
+            Text("Tests SHA-256 verification using a tiny synthetic fixture, not model weights. No external files are loaded.")
+            OutlinedButton(enabled = !probing && !loading, onClick = {
+                probing = true
+                integrityResult = null
+                scope.launch {
+                    try {
+                        integrityResult = withContext(Dispatchers.IO) { ModelIntegrityProbe.run() }
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        integrityResult = "FAIL: synthetic integrity verification failed."
+                    } finally {
+                        probing = false
+                    }
+                }
+            }) { Text("Run model integrity self-test") }
+            integrityResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            Text("Tokenizer: build audit pending; not enabled in APK")
+            Text("Model license and compatibility: Not validated")
+            Text("Content safety: Not validated")
             Text("Model-backed engine initialization: Not tested")
             Text("GPU / NPU: Not tested")
             Text("Image models: Not available")
