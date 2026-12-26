@@ -41,7 +41,7 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.geverna.ai"
         minSdk = 31
         targetSdk = 37
-        versionCode = 73
+        versionCode = 74
         versionName = "1.6.2"
 
         packageAbi?.let { abi -> ndk { abiFilters.add(abi) } }
@@ -141,6 +141,7 @@ ksp {
 }
 
 dependencies {
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     // Android
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

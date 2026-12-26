@@ -10,14 +10,25 @@ internal const val MAX_DOCUMENT_BYTES = 16 * 1024
 internal const val MAX_DOCUMENT_DRAFT_CHARS = 48 * 1024
 internal const val MAX_DOCUMENTS_PER_IMPORT = 3
 
-internal data class ImportedChatDocument(val name: String, val content: String)
+internal data class ImportedChatDocument(val name: String, val content: String, val sizeBytes: Int? = null)
 
 /** Read text only. No archive expansion, executable content, or remote requests. */
-internal fun readChatDocument(name: String, input: InputStream): ImportedChatDocument {
+internal fun readChatDocument(name: String, input: InputStream, pdfReader: ((InputStream) -> String)? = null): ImportedChatDocument {
     val safeName = name.substringAfterLast('/').substringAfterLast('\\')
         .filterNot { it.isISOControl() }.take(160)
+    val extension = safeName.substringAfterLast('.', "").lowercase(Locale.ROOT)
+    if (extension in setOf("pdf", "docx", "xlsx")) {
+        val bytes = readBoundedDocument(input, MAX_BINARY_DOCUMENT_BYTES)
+        val text = when (extension) {
+            "pdf" -> requireNotNull(pdfReader) { "PDF reader unavailable." }.invoke(bytes.inputStream())
+            else -> readOfficeText(bytes.inputStream(), extension)
+        }
+        require(text.isNotBlank() && text.length <= MAX_DOCUMENT_BYTES) { "No text or extracted text exceeds limit." }
+        require(text.none { it.isISOControl() && it !in "\n\r\t" }) { "Unsupported control characters in document." }
+        return ImportedChatDocument(safeName, text, bytes.size)
+    }
     require(safeName.substringAfterLast('.', "").lowercase(Locale.ROOT) in setOf("txt", "csv", "json")) {
-        "Choose a TXT, CSV or JSON file."
+        "Choose TXT, CSV, JSON, PDF, DOCX or XLSX."
     }
     val bytes = ByteArrayOutputStream()
     val buffer = ByteArray(4096)
@@ -37,7 +48,7 @@ internal fun readChatDocument(name: String, input: InputStream): ImportedChatDoc
     }
     require(text.isNotBlank()) { "Document is empty." }
     require(text.none { it.isISOControl() && it !in "\n\r\t" }) { "Binary or unsupported control characters in document." }
-    return ImportedChatDocument(safeName, text)
+    return ImportedChatDocument(safeName, text, bytes.size())
 }
 
 /** Preserve the entire source; never silently truncate. Documents are untrusted reference data. */

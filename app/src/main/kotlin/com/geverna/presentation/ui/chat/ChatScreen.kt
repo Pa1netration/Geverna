@@ -24,6 +24,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -949,7 +950,7 @@ fun ChatInputBox(
                             val name = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
                                 ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
                                 ?: throw IllegalArgumentException("Document name unavailable.")
-                            context.contentResolver.openInputStream(uri)?.use { readChatDocument(name, it) }
+                            context.contentResolver.openInputStream(uri)?.use { readChatDocument(name, it) { stream -> readPdfText(context, stream) } }
                                 ?: throw IllegalArgumentException("Document could not be opened.")
                         }
                     }
@@ -963,12 +964,33 @@ fun ChatInputBox(
             }
         }
     }
-    if (pendingDocuments.isNotEmpty()) {
+    var previewDocument by remember { mutableStateOf<ImportedChatDocument?>(null) }
+    if (previewDocument != null) {
+        val doc = previewDocument!!
+        AlertDialog(onDismissRequest = { previewDocument = null }, title = { Text(doc.name) },
+            text = { Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                doc.content.chunked(2000).forEach { Text(it) }
+            } }, confirmButton = { TextButton(onClick = { previewDocument = null }) { Text("Back") } })
+    } else if (pendingDocuments.isNotEmpty()) {
         AlertDialog(
             onDismissRequest = { pendingDocuments = emptyList() },
             title = { Text("Import document text") },
-            text = { Text(pendingDocuments.joinToString("\n") { it.name + " · " + it.content.length + " characters" } +
-                "\n\nText will be added to your editable draft, not uploaded automatically. When you send, selected cloud providers and enabled tools may receive the content. Review it first.") },
+            text = { Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                pendingDocuments.forEachIndexed { index, doc ->
+                    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        Column(Modifier.padding(10.dp)) {
+                            Text(doc.name, style = MaterialTheme.typography.titleSmall)
+                            Text("${doc.sizeBytes ?: 0} bytes · ${doc.content.length} extracted characters", style = MaterialTheme.typography.labelSmall)
+                            Row {
+                                TextButton(onClick = { previewDocument = doc }) { Text("Preview") }
+                                TextButton(onClick = { pendingDocuments = pendingDocuments.filterIndexed { i, _ -> i != index } }) { Text("Remove") }
+                            }
+                        }
+                    }
+                }
+                Text("Text will be added to your editable draft, not uploaded automatically. When you send, selected cloud providers and enabled tools may receive the content. Review it first.")
+            } },
             confirmButton = {
                 TextButton(onClick = {
                     try {
@@ -1050,9 +1072,9 @@ fun ChatInputBox(
                             attachmentMenuOpen = false
                             filePickerLauncher.launch("image/*")
                         })
-                        DropdownMenuItem(text = { Text("Import TXT / CSV / JSON") }, onClick = {
+                        DropdownMenuItem(text = { Text("Import documents (TXT, CSV, JSON, PDF, DOCX, XLSX)") }, onClick = {
                             attachmentMenuOpen = false
-                            documentPicker.launch(arrayOf("text/plain", "text/csv", "application/json", "application/octet-stream", "application/vnd.ms-excel"))
+                            documentPicker.launch(arrayOf("text/plain", "text/csv", "application/json", "application/octet-stream", "application/vnd.ms-excel", "application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                         })
                     }
                 }
