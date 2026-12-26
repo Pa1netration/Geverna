@@ -69,3 +69,33 @@ Java_com_geverna_presentation_ui_studio_MnnProbe_diffusionLifecycle(JNIEnv*, job
         return JNI_TRUE;
     } catch (...) { return JNI_FALSE; }
 }
+
+// Only a fixed, app-private synthetic vocabulary is accepted. No model or prompt interface.
+#include <tokenizer.hpp>
+#include <fstream>
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_geverna_presentation_ui_studio_MnnProbe_tokenizer(JNIEnv* env, jobject, jstring file) {
+    if (!file) return nullptr;
+    const char* raw = env->GetStringUTFChars(file, nullptr);
+    if (!raw) return nullptr;
+    std::string path(raw);
+    env->ReleaseStringUTFChars(file, raw);
+    try {
+        const std::string fixture = "430 2\n0 0 0\n\n3\nW1VOS10=\naGVsbG8=\nd29ybGQ=\n";
+        std::ifstream input(path, std::ios::binary);
+        std::string bytes(fixture.size(), '\0');
+        if (!input.read(&bytes[0], bytes.size()) || bytes != fixture || input.peek() != EOF) return nullptr;
+        input.close();
+        using MNN::Transformer::Tokenizer;
+        std::unique_ptr<Tokenizer> tok(Tokenizer::createTokenizer(path));
+        if (!tok) return nullptr;
+        auto a = tok->encode("hello");
+        auto b = tok->encode("world");
+        if (a != std::vector<int>{1} || b != std::vector<int>{2}) return nullptr;
+        auto da = tok->decode(a);
+        auto db = tok->decode(b);
+        if (da != "hello" || db != "world") return nullptr;
+        std::string result = "Encoded: " + std::to_string(a[0]) + ", " + std::to_string(b[0]) + "\nDecoded: " + da + ", " + db;
+        return env->NewStringUTF(result.c_str());
+    } catch (...) { return nullptr; }
+}

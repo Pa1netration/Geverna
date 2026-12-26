@@ -45,3 +45,5 @@ Historical validation is retained for provenance; it is not evidence of current 
 - [Phase C3.1 diffusion lifecycle preview](release-v1.6.2-phase-c3.1.md)
 
 - [Phase C3.2 model integrity readiness](release-v1.6.2-phase-c3.2.md)
+
+- [Phase C3.3 tokenizer runtime preview](release-v1.6.2-phase-c3.3.md)

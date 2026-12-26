@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.2 Phase C3.3 — Tokenizer Runtime Preview (code 65)
+
+- Enable MNN tokenizer compilation and fixed synthetic vocabulary encode/decode diagnostics.
+- Disable MNN HTTP resource support. Preserve SDK fix and generation-disabled state. 
+
 ## 1.6.2 Phase C3.2 — Model Integrity Readiness (code 64)
 
 - Add synthetic SHA-256 positive and negative self-tests.

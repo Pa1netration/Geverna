@@ -1,6 +1,22 @@
 package com.geverna.presentation.ui.studio
 
 internal object MnnProbe {
+    private external fun tokenizer(file: String): String?
+
+    @Synchronized
+    fun runTokenizer(cacheDir: java.io.File): String {
+        val version = run()
+        val file = java.io.File.createTempFile("geverna-tokenizer-", ".txt", cacheDir)
+        try {
+            file.writeText("430 2\n0 0 0\n\n3\nW1VOS10=\naGVsbG8=\nd29ybGQ=\n", Charsets.US_ASCII)
+            val actual = checkNotNull(tokenizer(file.absolutePath))
+            check(actual == "Encoded: 1, 2\nDecoded: hello, world")
+            return "PASS: MNN $version synthetic tokenizer encode/decode\n$actual"
+        } finally {
+            file.delete()
+        }
+    }
+
     private external fun version(): String?
     private external fun tensor(): FloatArray?
     private external fun diffusionLinked(): Boolean

@@ -60,6 +60,7 @@ internal fun LocalImageReadinessPanel() {
     val scope = rememberCoroutineScope()
     var probing by remember { mutableStateOf(false) }
     var probeResult by remember { mutableStateOf<String?>(null) }
+    var tokenizerResult by remember { mutableStateOf<String?>(null) }
     var integrityResult by remember { mutableStateOf<String?>(null) }
     var lifecycleResult by remember { mutableStateOf<String?>(null) }
     var diffusionResult by remember { mutableStateOf<String?>(null) }
@@ -86,7 +87,7 @@ internal fun LocalImageReadinessPanel() {
     AuroraPanel {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Local Image Studio", style = MaterialTheme.typography.headlineSmall)
-            Text("Experimental model integrity readiness probe")
+            Text("Experimental synthetic tokenizer runtime probe")
             Text("Offline generation is not available in this build. The optional ARM64 MNN build includes diffusion code. The lifecycle probe creates and releases an engine instance without loading a model. Offline generation and validated content safety are not integrated.", style = MaterialTheme.typography.bodyMedium)
             HorizontalDivider()
             Text("Device snapshot", style = MaterialTheme.typography.titleMedium)
@@ -319,7 +320,47 @@ internal fun LocalImageReadinessPanel() {
                 }
             }) { Text("Run model integrity self-test") }
             integrityResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            Text("Tokenizer: build audit pending; not enabled in APK")
+            HorizontalDivider()
+            Text("MNN tokenizer runtime self-test", style = MaterialTheme.typography.titleMedium)
+            Text("Encodes and decodes two fixed words using a tiny synthetic vocabulary. No model or prompt is loaded.")
+            OutlinedButton(enabled = !probing && !loading, onClick = {
+                probing = true
+                tokenizerResult = null
+                scope.launch {
+                    try {
+                        tokenizerResult = withContext(Dispatchers.IO) {
+                            val before = readDevice(context)
+                            if (!before.arm64 || !android.os.Process.is64Bit() || before.lowMemory ||
+                                (before.thermalStatus ?: Int.MAX_VALUE) >= PowerManager.THERMAL_STATUS_SEVERE) {
+                                "Skipped: unsupported ABI, memory pressure or thermal status unsafe/unavailable."
+                            } else {
+                                val heapBefore = Debug.getNativeHeapAllocatedSize()
+                                val start = SystemClock.elapsedRealtimeNanos()
+                                val result = MnnProbe.runTokenizer(context.cacheDir)
+                                val elapsed = (SystemClock.elapsedRealtimeNanos() - start) / 1_000_000.0
+                                val heapAfter = Debug.getNativeHeapAllocatedSize()
+                                val after = readDevice(context)
+                                "$result\n" +
+                                    "Elapsed: ${String.format(Locale.ROOT, "%.2f", elapsed)} ms\n" +
+                                    "Native heap delta: ${heapAfter - heapBefore} bytes (process snapshot)\n" +
+                                    "Available RAM: ${gib(before.availableRam)} → ${gib(after.availableRam)}\n" +
+                                    "Thermal: ${thermalLabel(before.thermalStatus)} → ${thermalLabel(after.thermalStatus)}"
+                            }
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: LinkageError) {
+                        tokenizerResult = "FAIL: optional MNN library or JNI entry point unavailable."
+                    } catch (_: Exception) {
+                        tokenizerResult = "FAIL: MNN tokenizer output or device snapshot verification failed."
+                    } finally {
+                        probing = false
+                    }
+                }
+            }) { Text("Run MNN tokenizer self-test") }
+            tokenizerResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            HorizontalDivider()
+            Text("Tokenizer: synthetic vocabulary only; model tokenizer not validated")
             Text("Model license and compatibility: Not validated")
             Text("Content safety: Not validated")
             Text("Model-backed engine initialization: Not tested")
