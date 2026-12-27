@@ -109,6 +109,7 @@ internal fun LocalImageReadinessPanel() {
     var stageResult by remember { mutableStateOf<String?>(null) }
     var stageJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
+    var imagePipelineResult by remember { mutableStateOf<SyntheticImageAndroid.Result?>(null) }
     var safetyChecks by remember { mutableStateOf<List<ContentSafetyReadiness.Check>>(emptyList()) }
     var benchmarkResult by remember { mutableStateOf<RuntimeBenchmark.Result?>(null) }
     var benchmarkRunning by remember { mutableStateOf(false) }
@@ -368,6 +369,41 @@ internal fun LocalImageReadinessPanel() {
                 }) { Text("Save safety JSON") }
                 if (exportStatus.isNotEmpty()) Text(exportStatus)
             }
+            HorizontalDivider()
+            Text("Controlled image pipeline (experimental)", style = MaterialTheme.typography.titleMedium)
+            Text("Fixed 64 × 64 RGB fixture only. No model, prompts, classifier or image delivery.")
+            OutlinedButton(enabled = !probing && !loading, onClick = {
+                probing = true
+                imagePipelineResult = null
+                scope.launch {
+                    try {
+                        imagePipelineResult = withContext(Dispatchers.IO) {
+                            SyntheticImageAndroid.run { loadingResourcesOk(readDevice(context)) }
+                        }
+                    } finally { probing = false }
+                }
+            }) { Text("Run image pipeline self-test") }
+            imagePipelineResult?.let { r ->
+                Text(if (r.passed) "PASS: synthetic image pipeline" else "FAIL: synthetic image pipeline")
+                Text("Checks: ${r.checks.count { it.passed }}/${r.checks.size}")
+                r.checks.forEach { Text("${if (it.passed) "PASS" else "FAIL"}: ${it.name}", style = MaterialTheme.typography.bodySmall) }
+                Text("PNG bytes: ${r.pngBytes} · elapsed: ${RuntimeBenchmark.ms(r.elapsedMs)}")
+                Text("SHA-256: ${r.sha256 ?: "Unavailable"}", style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(onClick = {
+                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Synthetic image pipeline", r.report()))
+                }) { Text("Copy image pipeline report") }
+                OutlinedButton(onClick = {
+                    exportText = r.report()
+                    exportPicker.launch("geverna-image-pipeline.txt")
+                }) { Text("Save image pipeline TXT") }
+                OutlinedButton(onClick = {
+                    val steps = JSONArray()
+                    r.checks.forEach { steps.put(JSONObject().put("name", it.name).put("status", if (it.passed) "PASS" else "FAIL")) }
+                    exportText = JSONObject().put("phase", "1.6.3-E").put("syntheticOnly", true).put("passed", r.passed).put("tests", steps).put("width", 64).put("height", 64).put("pngBytes", r.pngBytes).put("sha256", r.sha256 ?: JSONObject.NULL).put("elapsedMs", r.elapsedMs).put("generationEnabled", false).put("externalModelValidated", false).put("contentSafetyValidated", false).toString(2)
+                    jsonPicker.launch("geverna-image-pipeline.json")
+                }) { Text("Save image pipeline JSON") }
+            }
+            Text("Production generation: BLOCKED. Synthetic results are not content safety evidence.")
             HorizontalDivider()
             Text("Model compatibility registry", style = MaterialTheme.typography.titleMedium)
             Text("Reviewed model entries: ${ModelCompatibilityRegistry.reviewedModels.size}")
