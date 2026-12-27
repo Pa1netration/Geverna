@@ -1,6 +1,16 @@
 package com.geverna.presentation.ui.studio
 
 internal object MnnProbe {
+    private external fun serializedModelInit(): Int
+
+    @Synchronized
+    fun runSerializedModelInit(): String {
+        val version = run()
+        val bytes = serializedModelInit()
+        check(bytes in 1..65536) { "Fixed serialized graph initialization failed" }
+        return "PASS: MNN $version fixed serialized graph initialized and released ($bytes bytes); no inference or image model loaded"
+    }
+
     private external fun tokenizer(file: String): String?
 
     @Synchronized

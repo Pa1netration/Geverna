@@ -1,7 +1,7 @@
 #include <jni.h>
 #include <MNN/Interpreter.hpp>
 
-// Fixed diagnostics only. No model path or prompt interface.
+// Fixed diagnostics only. No external model path or prompt interface.
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_geverna_presentation_ui_studio_MnnProbe_version(JNIEnv* env, jobject) {
     const char* version = MNN::getVersion();
@@ -98,4 +98,41 @@ Java_com_geverna_presentation_ui_studio_MnnProbe_tokenizer(JNIEnv* env, jobject,
         std::string result = "Encoded: " + std::to_string(a[0]) + ", " + std::to_string(b[0]) + "\nDecoded: " + da + ", " + db;
         return env->NewStringUTF(result.c_str());
     } catch (...) { return nullptr; }
+}
+
+// Serialize a fixed arithmetic graph, then parse it via the actual MNN Interpreter.
+// No external model data, prompt, image, or runSession call is accepted.
+extern "C" JNIEXPORT jint JNICALL
+Java_com_geverna_presentation_ui_studio_MnnProbe_serializedModelInit(JNIEnv*, jobject) {
+    using namespace MNN::Express;
+    try {
+        MNN::BackendConfig config;
+        auto executor = Executor::newExecutor(MNN_FORWARD_CPU, config, 1);
+        if (!executor) return 0;
+        ExecutorScope scope(executor);
+        auto a = _Input({4}, NCHW);
+        auto b = _Input({4}, NCHW);
+        a->setName("probe_a");
+        b->setName("probe_b");
+        auto result = _Add(a, b);
+        result->setName("probe_sum");
+        const auto bytes = Variable::save({result});
+        if (bytes.empty() || bytes.size() > 65536) return 0;
+        std::unique_ptr<MNN::Interpreter, decltype(&MNN::Interpreter::destroy)> model(
+            MNN::Interpreter::createFromBuffer(bytes.data(), bytes.size()),
+            &MNN::Interpreter::destroy);
+        if (!model) return 0;
+        MNN::ScheduleConfig schedule;
+        schedule.type = MNN_FORWARD_CPU;
+        schedule.backupType = MNN_FORWARD_CPU;
+        schedule.numThread = 1;
+        auto session = model->createSession(schedule);
+        if (!session) return 0;
+        const bool valid = model->getSessionInput(session, "probe_a") != nullptr &&
+            model->getSessionInput(session, "probe_b") != nullptr &&
+            model->getSessionOutput(session, "probe_sum") != nullptr;
+        const bool released = model->releaseSession(session);
+        model.reset();
+        return valid && released ? static_cast<jint>(bytes.size()) : 0;
+    } catch (...) { return 0; }
 }

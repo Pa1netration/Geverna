@@ -101,6 +101,7 @@ internal fun LocalImageReadinessPanel() {
         }
     }
     var probeResult by remember { mutableStateOf<String?>(null) }
+    var modelInitResult by remember { mutableStateOf<String?>(null) }
     var tokenizerResult by remember { mutableStateOf<String?>(null) }
     var integrityResult by remember { mutableStateOf<String?>(null) }
     var lifecycleResult by remember { mutableStateOf<String?>(null) }
@@ -128,7 +129,7 @@ internal fun LocalImageReadinessPanel() {
     AuroraPanel {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Local Image Studio", style = MaterialTheme.typography.headlineSmall)
-            Text("Experimental synthetic tokenizer runtime probe")
+            Text("Experimental serialized model initialization probe")
             Text("Offline generation is not available in this build. The optional ARM64 MNN build includes diffusion code. The lifecycle probe creates and releases an engine instance without loading a model. Offline generation and validated content safety are not integrated.", style = MaterialTheme.typography.bodyMedium)
             HorizontalDivider()
             Text("Device snapshot", style = MaterialTheme.typography.titleMedium)
@@ -410,7 +411,46 @@ internal fun LocalImageReadinessPanel() {
             Text("Tokenizer: synthetic vocabulary only; model tokenizer not validated")
             Text("Model license and compatibility: Not validated")
             Text("Content safety: Not validated")
-            Text("Model-backed engine initialization: Not tested")
+            Text("Fixed serialized model initialization", style = MaterialTheme.typography.titleMedium)
+            Text("Creates a tiny internal arithmetic graph, parses it through MNN and creates/releases a CPU session. No external model or inference. Requires at least 1 GiB available RAM and a safe thermal status.")
+            OutlinedButton(enabled = !probing && !loading, onClick = {
+                probing = true
+                modelInitResult = null
+                scope.launch {
+                    try {
+                        modelInitResult = withContext(Dispatchers.IO) {
+                            val before = readDevice(context)
+                            if (!before.arm64 || !android.os.Process.is64Bit() || before.lowMemory ||
+                                before.availableRam < 1073741824L ||
+                                (before.thermalStatus ?: Int.MAX_VALUE) >= PowerManager.THERMAL_STATUS_SEVERE) {
+                                "Skipped: ABI, RAM or thermal preflight failed."
+                            } else {
+                                val heapBefore = Debug.getNativeHeapAllocatedSize()
+                                val start = SystemClock.elapsedRealtimeNanos()
+                                val result = MnnProbe.runSerializedModelInit()
+                                val elapsed = (SystemClock.elapsedRealtimeNanos() - start) / 1_000_000.0
+                                val heapAfter = Debug.getNativeHeapAllocatedSize()
+                                val after = readDevice(context)
+                                val status = if (after.lowMemory || (after.thermalStatus ?: Int.MAX_VALUE) >= PowerManager.THERMAL_STATUS_SEVERE) "WARNING: device pressure after probe. Do not repeat.\n" else ""
+                                status + result + "\nElapsed: ${String.format(Locale.ROOT, "%.2f", elapsed)} ms\n" +
+                                    "Native heap delta: ${heapAfter - heapBefore} bytes (process snapshot)\n" +
+                                    "Available RAM: ${gib(before.availableRam)} → ${gib(after.availableRam)}\n" +
+                                    "Thermal: ${thermalLabel(before.thermalStatus)} → ${thermalLabel(after.thermalStatus)}"
+                            }
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: LinkageError) {
+                        modelInitResult = "FAIL: MNN library or JNI entry point unavailable."
+                    } catch (_: Exception) {
+                        modelInitResult = "FAIL: fixed graph initialization or device snapshot failed."
+                    } finally {
+                        probing = false
+                    }
+                }
+            }) { Text("Run serialized model initialization self-test") }
+            modelInitResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            Text("External image model initialization: Not tested")
             Text("GPU / NPU: Not tested")
             Text("Image models: Not available")
             Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("Generate locally — unavailable") }

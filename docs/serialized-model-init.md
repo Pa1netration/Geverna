@@ -1,0 +1,5 @@
+# C3.4.2 — fixed serialized model initialization
+
+This is a preliminary initialization test, not a diffusion model loader. A fixed two-input Add graph is serialized in memory, parsed with the pinned MNN Interpreter, and a single-thread CPU session is created, checked for named inputs/output, and released. No runSession, external model data, or prompt interface is added. The ZIP audit remains independent and does not authorize native loading. Model provenance, licenses, compatibility, diffusion initialization and content safety remain unverified. Generate Locally stays disabled.
+
+The Android readiness panel checks ARM64, 64-bit process, memory pressure, at least 1 GiB available RAM and thermal status before entry. Timing and before/after heap/RAM/thermal values are snapshots, not peak allocation or a hard runtime memory bound. Native execution cannot be interrupted by coroutine cancellation. Test only with normal thermal conditions. Repeat once after returning to the panel; check earlier probes and package audits. A PASS is limited to the fixed graph. Native build and device test are required.
