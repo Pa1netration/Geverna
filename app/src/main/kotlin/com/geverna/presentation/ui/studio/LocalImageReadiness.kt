@@ -5,6 +5,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import kotlinx.coroutines.ensureActive
 import android.app.ActivityManager
 import android.content.Context
+import android.content.ClipData
+import android.content.ClipboardManager
+import org.json.JSONObject
+import org.json.JSONArray
 import android.os.Build
 import android.os.Debug
 import android.os.SystemClock
@@ -62,6 +66,36 @@ internal fun LocalImageReadinessPanel() {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     var probing by remember { mutableStateOf(false) }
+    var suiteSteps by remember { mutableStateOf<List<ReadinessStep>>(emptyList()) }
+    var suiteRunning by remember { mutableStateOf(false) }
+    var suiteCancel by remember { mutableStateOf(false) }
+    var suiteCancelled by remember { mutableStateOf(false) }
+    var exportText by remember { mutableStateOf("") }
+    var exportStatus by remember { mutableStateOf("") }
+    val exportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        val data = exportText
+        if (uri != null) scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { it.write(data.toByteArray(Charsets.UTF_8)) }
+                }
+                exportStatus = "Report saved"
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) { exportStatus = "Report save failed" }
+        }
+    }
+    val jsonPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val data = exportText
+        if (uri != null) scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { it.write(data.toByteArray(Charsets.UTF_8)) }
+                }
+                exportStatus = "Report saved"
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) { exportStatus = "Report save failed" }
+        }
+    }
     var packageResult by remember { mutableStateOf<String?>(null) }
     var packageJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val packagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -132,6 +166,83 @@ internal fun LocalImageReadinessPanel() {
             Text("Local Image Studio", style = MaterialTheme.typography.headlineSmall)
             Text("Experimental serialized model initialization and inference probes")
             Text("Offline generation is not available in this build. The optional ARM64 MNN build includes diffusion code. The lifecycle probe creates and releases an engine instance without loading a model. Offline generation and validated content safety are not integrated.", style = MaterialTheme.typography.bodyMedium)
+            HorizontalDivider()
+            Text("Integrated runtime readiness", style = MaterialTheme.typography.titleMedium)
+            Text(if (suiteCancelled) "Cancelled" else ReadinessSuite.classification(suiteSteps))
+            Text("Passed: ${suiteSteps.count { it.status == "PASS" }}/${ReadinessSuite.names.size}")
+            LinearProgressIndicator(progress = { suiteSteps.size.toFloat() / ReadinessSuite.names.size }, modifier = Modifier.fillMaxWidth())
+            OutlinedButton(enabled = !probing && !loading, onClick = {
+                probing = true
+                suiteRunning = true
+                suiteCancel = false
+                suiteCancelled = false
+                suiteSteps = emptyList()
+                exportStatus = ""
+                scope.launch {
+                    try {
+                        val actions: List<() -> String> = listOf(
+                            { "PASS: JNI ABI ${NativeProbe.run().also { check(it == "arm64-v8a") }}" },
+                            { "PASS: MNN ${MnnProbe.run()}" },
+                            { MnnProbe.runTensor() }, { MnnProbe.runDiffusionLinkage() },
+                            { MnnProbe.runDiffusionLifecycle() }, { ModelIntegrityProbe.run() },
+                            { MnnProbe.runTokenizer(context.cacheDir) }, { ReadinessSuite.auditFixture() },
+                            { MnnProbe.runSerializedModelInit() }, { MnnProbe.runSerializedModelInference() },
+                        )
+                        for ((index, action) in actions.withIndex()) {
+                            if (suiteCancel) { suiteCancelled = true; break }
+                            val name = ReadinessSuite.names[index]
+                            val step = withContext(Dispatchers.IO) {
+                                try {
+                                    fun safe(d: LocalImageDeviceSnapshot) = d.arm64 && android.os.Process.is64Bit() && !d.lowMemory && d.availableRam >= 1073741824L && (d.thermalStatus ?: Int.MAX_VALUE) < PowerManager.THERMAL_STATUS_SEVERE
+                                    val before = readDevice(context)
+                                    if (!safe(before)) ReadinessStep(name, "STOPPED", "ABI, RAM or thermal preflight failed")
+                                    else {
+                                        val heap = Debug.getNativeHeapAllocatedSize()
+                                        val start = SystemClock.elapsedRealtimeNanos()
+                                        val result = action()
+                                        val elapsed = (SystemClock.elapsedRealtimeNanos() - start) / 1_000_000.0
+                                        val delta = Debug.getNativeHeapAllocatedSize() - heap
+                                        val after = readDevice(context)
+                                        val detail = "$result\nElapsed: ${String.format(Locale.ROOT, "%.2f", elapsed)} ms\nNative heap delta: $delta bytes\nAvailable RAM: ${gib(before.availableRam)} → ${gib(after.availableRam)}\nThermal: ${thermalLabel(before.thermalStatus)} → ${thermalLabel(after.thermalStatus)}"
+                                        ReadinessStep(name, if (!safe(after)) "STOPPED" else if (result.startsWith("PASS:")) "PASS" else "FAIL", detail)
+                                    }
+                                } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                                catch (_: LinkageError) { ReadinessStep(name, "FAIL", "Native library or JNI unavailable") }
+                                catch (_: Exception) { ReadinessStep(name, "FAIL", "Probe or resource verification failed") }
+                            }
+                            suiteSteps = suiteSteps + step
+                            if (step.status != "PASS") break
+                        }
+                        if (suiteCancel && suiteSteps.size < ReadinessSuite.names.size) suiteCancelled = true
+                    } finally {
+                        suiteRunning = false
+                        probing = false
+                    }
+                }
+            }) { Text("Run all self-tests") }
+            if (suiteRunning) OutlinedButton(onClick = { suiteCancel = true }, enabled = !suiteCancel) { Text("Cancel remaining tests") }
+            ReadinessSuite.names.forEach { name ->
+                val step = suiteSteps.firstOrNull { it.name == name }
+                Text("${step?.status ?: "Not tested"}: $name")
+                step?.let { Text(it.detail, style = MaterialTheme.typography.bodySmall) }
+            }
+            if (suiteSteps.isNotEmpty() && !suiteRunning) {
+                OutlinedButton(onClick = {
+                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Runtime diagnostics", ReadinessSuite.report(suiteSteps, suiteCancelled)))
+                }) { Text("Copy diagnostic report") }
+                OutlinedButton(onClick = {
+                    exportText = ReadinessSuite.report(suiteSteps, suiteCancelled)
+                    exportPicker.launch("geverna-readiness.txt")
+                }) { Text("Save TXT report") }
+                OutlinedButton(onClick = {
+                    val steps = JSONArray()
+                    suiteSteps.forEach { steps.put(JSONObject().put("name", it.name).put("status", it.status).put("detail", it.detail)) }
+                    exportText = JSONObject().put("phase", "C3.4.4").put("status", if (suiteCancelled) "Cancelled" else ReadinessSuite.classification(suiteSteps)).put("tests", steps).put("generationEnabled", false).put("externalModelValidated", false).put("contentSafetyValidated", false).toString(2)
+                    jsonPicker.launch("geverna-readiness.json")
+                }) { Text("Save JSON report") }
+                if (exportStatus.isNotEmpty()) Text(exportStatus)
+            }
+            Text("Basic runtime readiness does not establish image generation eligibility. External model and content safety remain unvalidated.", style = MaterialTheme.typography.bodySmall)
             HorizontalDivider()
             Text("Device snapshot", style = MaterialTheme.typography.titleMedium)
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
