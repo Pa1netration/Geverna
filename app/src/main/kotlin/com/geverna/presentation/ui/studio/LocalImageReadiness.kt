@@ -515,7 +515,19 @@ internal fun LocalImageReadinessPanel() {
                                 val file = withContext(Dispatchers.IO) {
                                     val dir = File(context.cacheDir, "synthetic_image_exports")
                                     check(dir.isDirectory || dir.mkdirs())
-                                    File(dir, "geverna-synthetic-test.png").apply { writeBytes(png) }
+                                    File(dir, "geverna-synthetic-test.png").apply {
+                                        // Publish complete bytes only; preserve a previous valid share on failure.
+                                        val atomic = android.util.AtomicFile(this)
+                                        val stream = atomic.startWrite()
+                                        try {
+                                            stream.write(png)
+                                            atomic.finishWrite(stream)
+                                        } catch (failure: Throwable) {
+                                            atomic.failWrite(stream)
+                                            throw failure
+                                        }
+                                        check(readBytes().contentEquals(png))
+                                    }
                                 }
                                 val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
                                 val intent = Intent(Intent.ACTION_SEND).apply {
