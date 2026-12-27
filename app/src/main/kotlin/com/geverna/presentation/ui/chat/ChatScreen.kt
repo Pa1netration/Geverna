@@ -332,7 +332,8 @@ fun ChatScreen(
                             items(count = slices.size, key = { part -> "$pairKey-answer-${indexStates.getOrElse(index) { 0 }}-${selected?.activeRevisionIndex}-$part" }) { part ->
                                 val slice = slices[part]
                                 val bodyModifier = Modifier.fillMaxWidth().padding(horizontal = 40.dp)
-                                if (slice.artifact != null) ChatArtifactCard(slice.artifact, modifier = bodyModifier)
+                                if (slice.artifact?.kind == "document") ChatDocumentExportCard(slice.artifact.source, modifier = bodyModifier)
+                                else if (slice.artifact != null) ChatArtifactCard(slice.artifact, modifier = bodyModifier)
                                 else if (slice.markdown) ChatMarkdown(content = slice.text, contentIdentity = "$pairKey-answer-$part", modifier = bodyModifier)
                                 else if (slice.sourceCode) ArtifactSourceChunk(slice.displayCode ?: slice.text, slice.codeLanguage, bodyModifier)
                                 else Text(slice.text, modifier = bodyModifier, style = MaterialTheme.typography.bodyLarge)

@@ -9,7 +9,7 @@ import org.xml.sax.helpers.DefaultHandler
 
 internal data class ChatArtifact(val kind: String, val source: String)
 private const val MAX_ARTIFACT = 32_768
-private val artifactFence = Regex("^ {0,3}(`{3,}|~{3,})(html|svg|geverna-html|geverna-svg)[ \\t]*\\r?$", RegexOption.IGNORE_CASE)
+private val artifactFence = Regex("^ {0,3}(`{3,}|~{3,})(html|svg|geverna-html|geverna-svg|geverna-document)[ \\t]*\\r?$", RegexOption.IGNORE_CASE)
 internal fun hasArtifactFence(text: String): Boolean = text.lineSequence().any { artifactFence.matches(it) }
 internal fun parseArtifactFence(text: String): ChatArtifact? {
     if (text.length > MAX_ARTIFACT + 128) return null
