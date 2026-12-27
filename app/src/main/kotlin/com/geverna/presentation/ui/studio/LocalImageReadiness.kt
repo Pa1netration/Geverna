@@ -1,5 +1,8 @@
 package com.geverna.presentation.ui.studio
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.ensureActive
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
@@ -59,6 +62,44 @@ internal fun LocalImageReadinessPanel() {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     var probing by remember { mutableStateOf(false) }
+    var packageResult by remember { mutableStateOf<String?>(null) }
+    var packageJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    val packagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && !probing) {
+            probing = true
+            packageResult = null
+            packageJob = scope.launch {
+                try {
+                    packageResult = withContext(Dispatchers.IO) {
+                        val job = coroutineContext
+                        val start = SystemClock.elapsedRealtime()
+                        var lastCheck = -1000L
+                        val result = context.contentResolver.openInputStream(uri)?.use { input ->
+                            ModelPackageAudit.audit(input) {
+                                job.ensureActive()
+                                val now = SystemClock.elapsedRealtime()
+                                check(now - start <= 300_000L) { "Audit time limit exceeded" }
+                                if (now - lastCheck >= 1000L) {
+                                    val device = readDevice(context)
+                                    check(!device.lowMemory && (device.thermalStatus ?: Int.MAX_VALUE) < PowerManager.THERMAL_STATUS_SEVERE) { "Device pressure or thermal status unavailable" }
+                                    lastCheck = now
+                                }
+                            }
+                        } ?: error("Cannot open package")
+                        "PASS: package entries match declared hashes and sizes. ${result.files} files; ${gib(result.payloadBytes)} payload.\nFree app storage: ${gib(context.filesDir.usableSpace)}. No files installed; model format, provenance, license and safety remain unverified."
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    packageResult = "Audit cancelled. No model installed."
+                    throw e
+                } catch (_: Exception) {
+                    packageResult = "FAIL: unreadable or invalid package, resource pressure or time limit. No model installed."
+                } finally {
+                    probing = false
+                    packageJob = null
+                }
+            }
+        }
+    }
     var probeResult by remember { mutableStateOf<String?>(null) }
     var tokenizerResult by remember { mutableStateOf<String?>(null) }
     var integrityResult by remember { mutableStateOf<String?>(null) }
@@ -359,6 +400,12 @@ internal fun LocalImageReadinessPanel() {
                 }
             }) { Text("Run MNN tokenizer self-test") }
             tokenizerResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            HorizontalDivider()
+            Text("Model package audit (experimental)", style = MaterialTheme.typography.titleMedium)
+            Text("Checks declared components, sizes and SHA-256 hashes in a Geverna ZIP envelope. Does not verify native model format, authenticity or safety. No extraction or initialization.")
+            OutlinedButton(enabled = !probing && !loading, onClick = { packagePicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }) { Text("Select model package for audit") }
+            if (packageJob != null) OutlinedButton(onClick = { packageJob?.cancel() }) { Text("Cancel package audit") }
+            packageResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             HorizontalDivider()
             Text("Tokenizer: synthetic vocabulary only; model tokenizer not validated")
             Text("Model license and compatibility: Not validated")
