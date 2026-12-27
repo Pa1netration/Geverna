@@ -48,6 +48,7 @@ internal fun ApiIntelligenceDialog(onDismiss: () -> Unit) {
     var refreshing by remember { mutableStateOf(true) }
     var refreshKey by remember { mutableStateOf(0) }
     var confirmClear by remember { mutableStateOf(false) }
+    var analytics by remember { mutableStateOf(false) }
     var clearing by remember { mutableStateOf(false) }
     val numberFormat = remember { NumberFormat.getIntegerInstance() }
     val decimalFormat = remember {
@@ -72,6 +73,11 @@ internal fun ApiIntelligenceDialog(onDismiss: () -> Unit) {
         }
     }
 
+    if (analytics) {
+        UsageAnalyticsDialog(rounds.orEmpty(), onDismiss = { analytics = false; refreshKey++ })
+        return
+    }
+
     AlertDialog(
         onDismissRequest = { if (!clearing) onDismiss() },
         title = { Text(stringResource(R.string.api_usage_title)) },
@@ -92,6 +98,7 @@ internal fun ApiIntelligenceDialog(onDismiss: () -> Unit) {
                 } else {
                     val history = rounds.orEmpty()
                     val summary = summarizeUsage(history)
+                    TextButton(onClick = { analytics = true }, enabled = !refreshing && !clearing) { Text("Open usage analytics") }
                     if (history.isEmpty()) Text(stringResource(R.string.api_usage_empty))
                     MetricLine(stringResource(R.string.api_usage_rounds), count(summary.rounds.toLong()))
                     MetricLine(stringResource(R.string.api_usage_coverage), "${count(summary.reportedRounds.toLong())} / ${count(summary.rounds.toLong())}")

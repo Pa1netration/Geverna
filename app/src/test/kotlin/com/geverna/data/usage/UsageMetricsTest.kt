@@ -44,8 +44,8 @@ class UsageMetricsTest {
     }
     @Test fun historyLimit() {
         var rows = emptyList<UsageRound>()
-        repeat(205) { rows = appendUsageRound(rows, round().copy(timestampMillis = it.toLong())) }
-        check(rows.size == 200 && rows.first().timestampMillis == 5L && rows.last().timestampMillis == 204L)
+        repeat(USAGE_ROUND_LIMIT + 5) { rows = appendUsageRound(rows, round().copy(timestampMillis = it.toLong())) }
+        check(rows.size == USAGE_ROUND_LIMIT && rows.first().timestampMillis == 5L && rows.last().timestampMillis == (USAGE_ROUND_LIMIT + 4).toLong())
     }
     @Test fun emptySummary() {
         val s = summarizeUsage(emptyList())

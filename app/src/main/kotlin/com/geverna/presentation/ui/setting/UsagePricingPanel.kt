@@ -27,8 +27,7 @@ internal fun UsagePricingPanel(last: UsageRound, history: List<UsageRound>) {
     val context = LocalContext.current.applicationContext
     // JSON array provides an unambiguous encoding of provider and model labels.
     val key = remember(last.provider, last.model) {
-        val labels = org.json.JSONArray().put(last.provider).put(last.model).toString()
-        MessageDigest.getInstance("SHA-256").digest(labels.toByteArray()).joinToString("") { "%02x".format(it.toInt() and 255) }
+        usagePricingKey(last.provider, last.model)
     }
     val prefs = remember { context.getSharedPreferences("api_usage_pricing_v1", android.content.Context.MODE_PRIVATE) }
     val saved = remember(key) { prefs.getString(key, "")?.split("|").orEmpty() }
@@ -70,10 +69,15 @@ internal fun UsagePricingPanel(last: UsageRound, history: List<UsageRound>) {
     }
 }
 
-private fun parsePricing(input: String, cached: String, output: String, written: String): UsagePricing? {
+internal fun parsePricing(input: String, cached: String, output: String, written: String): UsagePricing? {
     val i = input.toDoubleOrNull() ?: return null
     val c = cached.toDoubleOrNull() ?: return null
     val o = output.toDoubleOrNull() ?: return null
     val w = if (written.isBlank()) i else written.toDoubleOrNull() ?: return null
     return UsagePricing(i, c, o, w).takeIf { it.valid() }
+}
+
+internal fun usagePricingKey(provider: String, model: String): String {
+    val labels = org.json.JSONArray().put(provider).put(model).toString()
+    return MessageDigest.getInstance("SHA-256").digest(labels.toByteArray()).joinToString("") { "%02x".format(it.toInt() and 255) }
 }

@@ -20,7 +20,7 @@ internal object UsageRoundStore {
                 while (true) {
                     val count = input.read(buffer)
                     if (count < 0) break
-                    require(output.size() + count <= 1024 * 1024) { "Usage store exceeds size limit" }
+                    require(output.size() + count <= 4 * 1024 * 1024) { "Usage store exceeds size limit" }
                     output.write(buffer, 0, count)
                 }
                 output.toByteArray()

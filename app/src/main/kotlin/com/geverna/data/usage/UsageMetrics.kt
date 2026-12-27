@@ -64,7 +64,7 @@ internal class UsageRoundTracker(private val startedNanos: Long) {
 
 private fun safeLabel(value: String): String = value.filterNot { it.isISOControl() }.take(160)
 
-internal const val USAGE_ROUND_LIMIT = 200
+internal const val USAGE_ROUND_LIMIT = 1000
 internal fun appendUsageRound(existing: List<UsageRound>, round: UsageRound): List<UsageRound> =
     (existing + round).takeLast(USAGE_ROUND_LIMIT)
 
