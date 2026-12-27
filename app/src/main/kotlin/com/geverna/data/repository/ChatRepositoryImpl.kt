@@ -90,6 +90,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import com.geverna.data.usage.observeUsageRound
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
@@ -307,7 +308,15 @@ class ChatRepositoryImpl @Inject constructor(
                 override fun streamRound(
                     tools: List<AgentToolDefinition>,
                     exchanges: List<AgentToolExchange>
-                ) = inner.streamRound(tools, exchanges)
+                ) = inner.streamRound(tools, exchanges).observeUsageRound(
+                    context = context,
+                    provider = when {
+                        com.geverna.data.model.DeepSeekCapabilities.officialEndpoint(platform.apiUrl) -> "DeepSeek"
+                        isCloudflareWorkersAi(platform.apiUrl) -> "Cloudflare"
+                        else -> platform.compatibleType.name
+                    },
+                    model = platform.model
+                )
             }
             var activePrepared = prepared
             val completedExchanges = mutableListOf<AgentToolExchange>()

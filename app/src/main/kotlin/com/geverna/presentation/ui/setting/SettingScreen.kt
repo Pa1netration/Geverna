@@ -34,6 +34,9 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
@@ -72,6 +75,7 @@ fun SettingScreen(
     onNavigateToToolConnections: () -> Unit,
     onNavigateToAboutPage: () -> Unit
 ) {
+    var showApiIntelligence by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
     val scrollBehavior = pinnedExitUntilCollapsedScrollBehavior(
         canScroll = { scrollState.canScrollForward || scrollState.canScrollBackward }
@@ -163,9 +167,20 @@ fun SettingScreen(
                 )
             }
             SettingsSection(title = stringResource(R.string.settings_app)) {
+                SettingItem(
+                    title = stringResource(R.string.api_usage_title),
+                    description = stringResource(R.string.api_usage_setting_description),
+                    onItemClick = { showApiIntelligence = true },
+                    showTrailingIcon = true,
+                    showLeadingIcon = true,
+                    leadingIcon = { Icon(Icons.Outlined.Info, null, tint = MaterialTheme.colorScheme.primary) }
+                )
                 AboutPageItem(onItemClick = onNavigateToAboutPage)
             }
 
+            if (showApiIntelligence) {
+                ApiIntelligenceDialog(onDismiss = { showApiIntelligence = false })
+            }
             if (dialogState.isThemeDialogOpen) {
                 ThemeSettingsSheet(settingViewModel)
             }
