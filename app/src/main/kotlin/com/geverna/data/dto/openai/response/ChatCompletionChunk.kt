@@ -105,11 +105,26 @@ data class ChatCompletionUsage(
     val totalTokens: Int? = null,
 
     @SerialName("prompt_tokens_details")
-    val promptTokensDetails: PromptTokensDetails? = null
+    val promptTokensDetails: PromptTokensDetails? = null,
+
+    @SerialName("prompt_cache_hit_tokens")
+    val promptCacheHitTokens: Int? = null,
+
+    @SerialName("prompt_cache_miss_tokens")
+    val promptCacheMissTokens: Int? = null,
+
+    @SerialName("completion_tokens_details")
+    val completionTokensDetails: CompletionTokensDetails? = null
 )
 
 @Serializable
 data class PromptTokensDetails(
     @SerialName("cached_tokens")
     val cachedTokens: Int? = null
+)
+
+@Serializable
+data class CompletionTokensDetails(
+    @SerialName("reasoning_tokens")
+    val reasoningTokens: Int? = null
 )

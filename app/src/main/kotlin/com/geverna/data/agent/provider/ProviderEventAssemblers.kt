@@ -207,6 +207,8 @@ class AnthropicEventAssembler {
     private var inputTokens: Int? = null
     private var cacheCreationInputTokens = 0
     private var cacheReadInputTokens = 0
+    private var cacheReadReported = false
+    private var cacheWriteReported = false
     private var outputTokens: Int? = null
 
     fun accept(event: MessageResponseChunk): List<ProviderEvent> = when (event) {
@@ -311,7 +313,7 @@ class AnthropicEventAssembler {
         is ErrorResponseChunk -> listOf(ProviderEvent.Failed(event.error.message))
 
         MessageStopResponseChunk -> buildList {
-            providerUsage(contextInputTokens(), outputTokens)?.let(::add)
+            providerUsage(contextInputTokens(), outputTokens, cacheReadInputTokens.takeIf { cacheReadReported }, cacheCreationInputTokens.takeIf { cacheWriteReported })?.let(::add)
             add(ProviderEvent.Completed)
         }
 
@@ -336,8 +338,8 @@ class AnthropicEventAssembler {
         outputTokens: Int? = null
     ) {
         if (inputTokens != null) this.inputTokens = inputTokens
-        if (cacheCreationInputTokens != null) this.cacheCreationInputTokens = cacheCreationInputTokens
-        if (cacheReadInputTokens != null) this.cacheReadInputTokens = cacheReadInputTokens
+        if (cacheCreationInputTokens != null) { this.cacheCreationInputTokens = cacheCreationInputTokens; cacheWriteReported = true }
+        if (cacheReadInputTokens != null) { this.cacheReadInputTokens = cacheReadInputTokens; cacheReadReported = true }
         if (outputTokens != null) this.outputTokens = outputTokens
     }
 
@@ -376,21 +378,32 @@ private fun toolCall(callId: String, name: String, arguments: String): List<Prov
     listOf(ProviderEvent.Failed("Tool arguments were not valid JSON."))
 }
 
-internal fun providerUsage(inputTokens: Int?, outputTokens: Int?): ProviderEvent.Usage? {
+internal fun providerUsage(inputTokens: Int?, outputTokens: Int?, cached: Int? = null, written: Int? = null, reasoning: Int? = null): ProviderEvent.Usage? {
     if (inputTokens == null || outputTokens == null) return null
-    return ProviderEvent.Usage(inputTokens, outputTokens)
+    return ProviderEvent.Usage(inputTokens, outputTokens, cached, written, reasoning)
 }
 
-internal fun ResponseUsage?.toProviderUsage(): ProviderEvent.Usage? = providerUsage(this?.inputTokens, this?.outputTokens)
+internal fun ResponseUsage?.toProviderUsage(): ProviderEvent.Usage? = providerUsage(this?.inputTokens, this?.outputTokens, this?.inputTokensDetails?.cachedTokens, this?.inputTokensDetails?.cacheWriteTokens, this?.outputTokensDetails?.reasoningTokens)
 
-internal fun ChatCompletionUsage?.toProviderUsage(): ProviderEvent.Usage? = providerUsage(this?.promptTokens, this?.completionTokens)
+internal fun ChatCompletionUsage?.toProviderUsage(): ProviderEvent.Usage? {
+    val usage = this ?: return null
+    val input = usage.promptTokens ?: return null
+    val hit = usage.promptCacheHitTokens ?: usage.promptTokensDetails?.cachedTokens
+    // DeepSeek reports the hit and miss partition explicitly. Contradictory counts
+    // must not produce a fabricated hit rate or cost estimate.
+    val consistentHit = hit?.takeIf { value ->
+        value in 0..input && (usage.promptCacheMissTokens == null || usage.promptCacheMissTokens == input - value)
+    }
+    return providerUsage(input, usage.completionTokens, consistentHit, reasoning = usage.completionTokensDetails?.reasoningTokens)
+}
 
 internal fun GroqUsage?.toProviderUsage(): ProviderEvent.Usage? {
     val usage = this ?: return null
     val input = usage.promptTokens ?: return null
     return providerUsage(
         input + (usage.cacheCreationInputTokens ?: 0) + (usage.cacheReadInputTokens ?: 0),
-        usage.completionTokens
+        usage.completionTokens,
+        usage.cacheReadInputTokens ?: usage.cachedTokens, usage.cacheCreationInputTokens
     )
 }
 
@@ -400,6 +413,7 @@ internal fun UsageMetadata?.toProviderUsage(): ProviderEvent.Usage? {
     if (metadata.candidatesTokenCount == null && metadata.thoughtsTokenCount == null) return null
     return ProviderEvent.Usage(
         input,
-        (metadata.candidatesTokenCount ?: 0) + (metadata.thoughtsTokenCount ?: 0)
+        (metadata.candidatesTokenCount ?: 0) + (metadata.thoughtsTokenCount ?: 0),
+        metadata.cachedContentTokenCount, reasoningTokens = metadata.thoughtsTokenCount
     )
 }

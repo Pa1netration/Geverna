@@ -13,21 +13,22 @@ import kotlinx.coroutines.withContext
 internal fun Flow<ProviderEvent>.observeUsageRound(
     context: Context,
     provider: String,
-    model: String
+    model: String,
+    contextLimit: Int? = null
 ): Flow<ProviderEvent> = flow {
     val tracker = UsageRoundTracker(System.nanoTime())
     collect { event ->
         when (event) {
             is ProviderEvent.TextDelta -> if (event.text.isNotEmpty()) tracker.output(System.nanoTime())
             is ProviderEvent.ThinkingDelta -> if (event.text.isNotEmpty()) tracker.output(System.nanoTime())
-            is ProviderEvent.Usage -> tracker.usage(event.inputTokens, event.outputTokens)
+            is ProviderEvent.Usage -> tracker.usage(event.inputTokens, event.outputTokens, event.cachedTokens, event.cacheWriteTokens, event.reasoningTokens)
             is ProviderEvent.Failed -> tracker.fail()
             ProviderEvent.Completed -> tracker.complete()
             else -> Unit
         }
         emit(event)
     }
-    tracker.finish(System.nanoTime(), System.currentTimeMillis(), provider, model)?.let { round ->
+    tracker.finish(System.nanoTime(), System.currentTimeMillis(), provider, model, contextLimit)?.let { round ->
         try {
             withContext(Dispatchers.IO) { UsageRoundStore.append(context, round) }
         } catch (error: CancellationException) {

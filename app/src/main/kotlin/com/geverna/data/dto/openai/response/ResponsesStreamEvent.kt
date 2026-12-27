@@ -303,7 +303,10 @@ data class ResponseUsage(
     val totalTokens: Int? = null,
 
     @SerialName("input_tokens_details")
-    val inputTokensDetails: ResponseInputTokensDetails? = null
+    val inputTokensDetails: ResponseInputTokensDetails? = null,
+
+    @SerialName("output_tokens_details")
+    val outputTokensDetails: CompletionTokensDetails? = null
 )
 
 @Serializable

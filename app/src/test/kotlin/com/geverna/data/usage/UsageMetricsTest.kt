@@ -59,4 +59,39 @@ class UsageMetricsTest {
         val s = summarizeUsage(listOf(round(null, null)))
         check(s.reportedRounds == 0 && s.reportedInput == null && s.reportedOutput == null && s.reportedTotal == null)
     }
+    @Test fun cacheMetrics() {
+        val r = round(100, 20).copy(cachedTokens = 75, contextLimit = 1000, reasoningTokens = 10)
+        check(r.uncachedTokens == 25 && r.cacheHitPercent == 75.0 && r.inputContextPercent == 10.0)
+        check(r.reportedTotal == 120L)
+    }
+    @Test fun legacyRecord() { check(round().uncachedTokens == null && round().cacheHitPercent == null && round().inputContextPercent == null) }
+    @Test fun zeroInputCache() { check(round(0, 0).copy(cachedTokens = 0).cacheHitPercent == null) }
+    @Test fun invalidMetadata() {
+        val t = UsageRoundTracker(0); t.usage(10, 5, 11, 12, 6); t.complete()
+        val r = checkNotNull(t.finish(1000000, 1, "p", "m", -1))
+        check(r.cachedTokens == null && r.cacheWriteTokens == null && r.reasoningTokens == null && r.contextLimit == null)
+    }
+    @Test fun validMetadata() {
+        val t = UsageRoundTracker(0); t.usage(10, 5, 6, 2, 4); t.complete()
+        val r = checkNotNull(t.finish(1000000, 1, "p", "m", 20))
+        check(r.cachedTokens == 6 && r.cacheWriteTokens == 2 && r.reasoningTokens == 4 && r.contextLimit == 20)
+    }
+    @Test fun pricingWithCache() {
+        val r = round(12800, 2400).copy(cachedTokens = 9600)
+        val c = checkNotNull(estimateUsageCost(r, UsagePricing(.27, .03, .60, .27)))
+        check(kotlin.math.abs(c.usd - .002592) < 1e-12 && kotlin.math.abs(c.savings - .002304) < 1e-12)
+    }
+    @Test fun pricingWithWrite() {
+        val r = round(100, 20).copy(cachedTokens = 50, cacheWriteTokens = 20)
+        val c = checkNotNull(estimateUsageCost(r, UsagePricing(1.0, .1, 2.0, 2.0)))
+        check(kotlin.math.abs(c.usd - .000115) < 1e-12)
+    }
+    @Test fun missingCacheCost() { check(estimateUsageCost(round(), UsagePricing(1.0, .1, 2.0, 1.0)) == null) }
+    @Test fun equalRateCost() { check(estimateUsageCost(round(), UsagePricing(1.0, 1.0, 2.0, 1.0)) != null) }
+    @Test fun missingWriteCost() { check(estimateUsageCost(round().copy(cachedTokens = 2), UsagePricing(1.0, .1, 2.0, 2.0)) == null) }
+    @Test fun invalidPricing() { check(estimateUsageCost(round(), UsagePricing(Double.NaN, 1.0, 2.0, 1.0)) == null) }
+    @Test fun zeroRates() { check(estimateUsageCost(round(), UsagePricing(0.0, 0.0, 0.0, 0.0))?.usd == 0.0) }
+    @Test fun contextOverflowShown() { check(round(200, 1).copy(contextLimit = 100).inputContextPercent == 200.0) }
+    @Test fun unknownOutputCost() { check(estimateUsageCost(round(output = null), UsagePricing(1.0, 1.0, 1.0, 1.0)) == null) }
+    @Test fun invalidCacheSplit() { check(estimateUsageCost(round().copy(cachedTokens = 8, cacheWriteTokens = 3), UsagePricing(1.0, .1, 2.0, 2.0)) == null) }
 }

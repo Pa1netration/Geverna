@@ -301,6 +301,7 @@ class ChatRepositoryImpl @Inject constructor(
             }
             val trace = ToolTraceSession(runId, resolvedTools, toolEventRecorder)
 
+            var activePrepared = prepared
             val mutableSession = object : AgentProviderSession {
                 var inner = session
                 override val handlesToolsInternally: Boolean
@@ -315,10 +316,10 @@ class ChatRepositoryImpl @Inject constructor(
                         isCloudflareWorkersAi(platform.apiUrl) -> "Cloudflare"
                         else -> platform.compatibleType.name
                     },
-                    model = platform.model
+                    model = platform.model,
+                    contextLimit = activePrepared.tokenBudget.contextLimit
                 )
             }
-            var activePrepared = prepared
             val completedExchanges = mutableListOf<AgentToolExchange>()
             val assistantProgress = StringBuilder()
             var usageAdjustment = 0

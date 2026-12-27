@@ -28,6 +28,9 @@ import com.geverna.data.usage.USAGE_ROUND_LIMIT
 import com.geverna.data.usage.UsageRound
 import com.geverna.data.usage.UsageRoundStore
 import com.geverna.data.usage.summarizeUsage
+import com.geverna.data.usage.cacheHitPercent
+import com.geverna.data.usage.uncachedTokens
+import com.geverna.data.usage.inputContextPercent
 import java.text.DateFormat
 import java.text.NumberFormat
 import java.util.Date
@@ -107,6 +110,20 @@ internal fun ApiIntelligenceDialog(onDismiss: () -> Unit) {
                         MetricLine(stringResource(R.string.api_usage_input), count(last.inputTokens?.toLong()))
                         MetricLine(stringResource(R.string.api_usage_output), count(last.outputTokens?.toLong()))
                         MetricLine(stringResource(R.string.api_usage_total), count(last.reportedTotal))
+                        HorizontalDivider()
+                        MetricLine("Reported cache hit tokens", count(last.cachedTokens?.toLong()))
+                        MetricLine("Derived non-hit input tokens", count(last.uncachedTokens?.toLong()))
+                        MetricLine("Reported cache write tokens", count(last.cacheWriteTokens?.toLong()))
+                        MetricLine("Derived cache hit rate", last.cacheHitPercent?.let { "${decimalFormat.format(it)}%" } ?: unavailable)
+                        MetricLine("Reported reasoning tokens (included in output)", count(last.reasoningTokens?.toLong()))
+                        MetricLine("Effective context limit", count(last.contextLimit?.toLong()))
+                        MetricLine("Input context utilization", last.inputContextPercent?.let { "${decimalFormat.format(it)}%" } ?: unavailable)
+                        if ((last.inputContextPercent ?: 0.0) >= 90.0) {
+                            Text("Input near or above context limit. Output also requires capacity.", color = MaterialTheme.colorScheme.error)
+                        }
+                        Text("Context utilization is the last round input only, not a live remaining-token estimate.", style = MaterialTheme.typography.bodySmall)
+                        UsagePricingPanel(last, history)
+                        HorizontalDivider()
                         MetricLine(stringResource(R.string.api_usage_elapsed), duration(last.elapsedMillis))
                         MetricLine(stringResource(R.string.api_usage_first_output), duration(last.firstOutputMillis))
                         MetricLine(

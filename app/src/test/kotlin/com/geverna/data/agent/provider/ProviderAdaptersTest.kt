@@ -1188,7 +1188,7 @@ class ProviderAdaptersTest {
             .toList()
 
         assertEquals(
-            listOf(ProviderEvent.TextDelta("hi"), ProviderEvent.Usage(14, 3), ProviderEvent.Completed),
+            listOf(ProviderEvent.TextDelta("hi"), ProviderEvent.Usage(14, 3, 5, 1), ProviderEvent.Completed),
             events
         )
     }
@@ -1221,7 +1221,7 @@ class ProviderAdaptersTest {
             .toList()
 
         assertEquals(
-            listOf(ProviderEvent.TextDelta("done"), ProviderEvent.Usage(11, 5), ProviderEvent.Completed),
+            listOf(ProviderEvent.TextDelta("done"), ProviderEvent.Usage(11, 5, 4, reasoningTokens = 3), ProviderEvent.Completed),
             events
         )
     }
@@ -1250,7 +1250,7 @@ class ProviderAdaptersTest {
             .toList()
 
         assertEquals(
-            listOf(ProviderEvent.Usage(16, 4), ProviderEvent.Completed),
+            listOf(ProviderEvent.Usage(16, 4, 10), ProviderEvent.Completed),
             events
         )
     }

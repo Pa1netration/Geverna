@@ -293,12 +293,12 @@ class ProviderEventAssemblerTest {
     }
 
     @Test
-    fun `responses assembler emits usage before completed and ignores cached subset`() {
+    fun `responses assembler emits usage before completed without double counting cached subset`() {
         val assembler = OpenAIResponsesEventAssembler()
         val fixture = """{"type":"response.completed","response":{"id":"resp_1","status":"completed","usage":{"input_tokens":12,"output_tokens":4,"input_tokens_details":{"cached_tokens":5}}}}"""
 
         assertEquals(
-            listOf(ProviderEvent.Usage(12, 4), ProviderEvent.Completed),
+            listOf(ProviderEvent.Usage(12, 4, 5), ProviderEvent.Completed),
             assembler.accept(NetworkClient.openAIJson.decodeFromString<ResponsesStreamEvent>(fixture))
         )
     }
@@ -325,7 +325,7 @@ class ProviderEventAssemblerTest {
             assembler.accept(NetworkClient.json.decodeFromString<MessageResponseChunk>(fixture))
         }
 
-        assertEquals(listOf(ProviderEvent.Usage(34, 7), ProviderEvent.Completed), events)
+        assertEquals(listOf(ProviderEvent.Usage(34, 7, 20, 4), ProviderEvent.Completed), events)
     }
 
     @Test
@@ -345,7 +345,7 @@ class ProviderEventAssemblerTest {
         )
 
         assertEquals(listOf(ProviderEvent.TextDelta("hi")), GeminiEventMapper.accept(response))
-        assertEquals(ProviderEvent.Usage(11, 5), GeminiEventMapper.usage(response))
+        assertEquals(ProviderEvent.Usage(11, 5, 4, reasoningTokens = 3), GeminiEventMapper.usage(response))
     }
 
     @Test
@@ -358,7 +358,7 @@ class ProviderEventAssemblerTest {
     }
 
     @Test
-    fun `chat completion usage ignores cached subset and requires both counts`() {
+    fun `chat completion usage requires both counts`() {
         assertEquals(
             ProviderEvent.Usage(9, 2),
             ChatCompletionUsage(promptTokens = 9, completionTokens = 2).toProviderUsage()
@@ -369,7 +369,7 @@ class ProviderEventAssemblerTest {
     @Test
     fun `groq usage adds cache input tokens when the contract supplies them`() {
         assertEquals(
-            ProviderEvent.Usage(14, 3),
+            ProviderEvent.Usage(14, 3, 5, 1),
             GroqUsage(
                 promptTokens = 8,
                 completionTokens = 3,
@@ -379,6 +379,21 @@ class ProviderEventAssemblerTest {
             ).toProviderUsage()
         )
         assertEquals(null, GroqUsage(promptTokens = 8).toProviderUsage())
+    }
+
+    @Test
+    fun `deepseek usage preserves cache partition and reasoning subset`() {
+        val fixture = """{"prompt_tokens":100,"completion_tokens":30,"prompt_cache_hit_tokens":80,"prompt_cache_miss_tokens":20,"completion_tokens_details":{"reasoning_tokens":10}}"""
+        val usage = NetworkClient.openAIJson.decodeFromString<ChatCompletionUsage>(fixture)
+        assertEquals(ProviderEvent.Usage(100, 30, 80, reasoningTokens = 10), usage.toProviderUsage())
+        assertEquals(ProviderEvent.Usage(100, 30, reasoningTokens = 10), usage.copy(promptCacheMissTokens = 21).toProviderUsage())
+    }
+
+    @Test
+    fun `openai usage preserves nested cache and reasoning fields`() {
+        val fixture = """{"prompt_tokens":100,"completion_tokens":30,"prompt_tokens_details":{"cached_tokens":20},"completion_tokens_details":{"reasoning_tokens":10}}"""
+        val usage = NetworkClient.openAIJson.decodeFromString<ChatCompletionUsage>(fixture)
+        assertEquals(ProviderEvent.Usage(100, 30, 20, reasoningTokens = 10), usage.toProviderUsage())
     }
 
     private fun assembleChatChunks(vararg fixtures: String): List<ProviderEvent> {

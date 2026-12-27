@@ -35,7 +35,8 @@ internal object UsageRoundStore {
             UsageRound(
                 item.getLong("time"), item.getString("provider"), item.getString("model"),
                 item.getLong("elapsed"), item.nullableLong("first"),
-                item.nullableInt("input"), item.nullableInt("output")
+                item.nullableInt("input"), item.nullableInt("output"),
+                item.nullableInt("cached"), item.nullableInt("written"), item.nullableInt("reasoning"), item.nullableInt("contextLimit")
             )
         }
     }
@@ -52,6 +53,10 @@ internal object UsageRoundStore {
                 put("first", item.firstOutputMillis ?: JSONObject.NULL)
                 put("input", item.inputTokens ?: JSONObject.NULL)
                 put("output", item.outputTokens ?: JSONObject.NULL)
+                put("cached", item.cachedTokens ?: JSONObject.NULL)
+                put("written", item.cacheWriteTokens ?: JSONObject.NULL)
+                put("reasoning", item.reasoningTokens ?: JSONObject.NULL)
+                put("contextLimit", item.contextLimit ?: JSONObject.NULL)
             })
         }
         val atomic = file(context)
