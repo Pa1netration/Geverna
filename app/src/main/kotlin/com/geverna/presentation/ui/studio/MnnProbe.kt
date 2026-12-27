@@ -2,6 +2,18 @@ package com.geverna.presentation.ui.studio
 
 internal object MnnProbe {
     private external fun serializedModelInit(): Int
+    private external fun serializedModelInference(): FloatArray?
+
+    @Synchronized
+    fun runSerializedModelInference(): String {
+        val version = run()
+        val actual = checkNotNull(serializedModelInference()) { "Fixed serialized inference failed" }
+        val expected = floatArrayOf(6f, 8f, 10f, 12f, 1f, -1f, 0f, 10f)
+        check(actual.size == expected.size && actual.indices.all {
+            actual[it].isFinite() && kotlin.math.abs(actual[it] - expected[it]) <= 0.0001f
+        }) { "Serialized inference output mismatch" }
+        return "PASS: MNN $version fixed serialized CPU inference (2/2 cases); session released\nExpected: ${expected.joinToString()}\nActual: ${actual.joinToString()}"
+    }
 
     @Synchronized
     fun runSerializedModelInit(): String {

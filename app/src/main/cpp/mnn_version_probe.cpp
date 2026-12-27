@@ -136,3 +136,69 @@ Java_com_geverna_presentation_ui_studio_MnnProbe_serializedModelInit(JNIEnv*, jo
         return valid && released ? static_cast<jint>(bytes.size()) : 0;
     } catch (...) { return 0; }
 }
+
+// Two fixed arithmetic cases only; no external model or prompt input.
+extern "C" JNIEXPORT jfloatArray JNICALL
+Java_com_geverna_presentation_ui_studio_MnnProbe_serializedModelInference(JNIEnv* env, jobject) {
+    using namespace MNN::Express;
+    try {
+        MNN::BackendConfig config;
+        auto executor = Executor::newExecutor(MNN_FORWARD_CPU, config, 1);
+        if (!executor) return nullptr;
+        ExecutorScope scope(executor);
+        auto a = _Input({4}, NCHW);
+        auto b = _Input({4}, NCHW);
+        a->setName("probe_a");
+        b->setName("probe_b");
+        auto result = _Add(a, b);
+        result->setName("probe_sum");
+        const auto bytes = Variable::save({result});
+        if (bytes.empty() || bytes.size() > 65536) return nullptr;
+        std::unique_ptr<MNN::Interpreter, decltype(&MNN::Interpreter::destroy)> model(
+            MNN::Interpreter::createFromBuffer(bytes.data(), bytes.size()),
+            &MNN::Interpreter::destroy);
+        if (!model) return nullptr;
+        MNN::ScheduleConfig schedule;
+        schedule.type = MNN_FORWARD_CPU;
+        schedule.backupType = MNN_FORWARD_CPU;
+        schedule.numThread = 1;
+        auto session = model->createSession(schedule);
+        if (!session) return nullptr;
+        auto release = [&model](MNN::Session* session) { model->releaseSession(session); };
+        std::unique_ptr<MNN::Session, decltype(release)> sessionGuard(session, release);
+        auto inA = model->getSessionInput(session, "probe_a");
+        auto inB = model->getSessionInput(session, "probe_b");
+        auto out = model->getSessionOutput(session, "probe_sum");
+        auto valid = [](const MNN::Tensor* t) {
+            return t && t->shape() == std::vector<int>{4} &&
+                t->getType().code == halide_type_float && t->getType().bits == 32 && t->getType().lanes == 1;
+        };
+        if (!valid(inA) || !valid(inB) || !valid(out)) return nullptr;
+        MNN::Tensor hostA(inA, MNN::Tensor::CAFFE);
+        MNN::Tensor hostB(inB, MNN::Tensor::CAFFE);
+        MNN::Tensor hostOut(out, MNN::Tensor::CAFFE);
+        if (!hostA.host<float>() || !hostB.host<float>() || !hostOut.host<float>()) return nullptr;
+        const float av[2][4] = {{1,2,3,4}, {-2,0,4,8}};
+        const float bv[2][4] = {{5,6,7,8}, {3,-1,-4,2}};
+        jfloat output[8];
+        for (int pass = 0; pass < 2; ++pass) {
+            for (int i = 0; i < 4; ++i) {
+                hostA.host<float>()[i] = av[pass][i];
+                hostB.host<float>()[i] = bv[pass][i];
+            }
+            if (!inA->copyFromHostTensor(&hostA) || !inB->copyFromHostTensor(&hostB)) return nullptr;
+            if (model->runSession(session) != MNN::NO_ERROR) return nullptr;
+            if (!out->copyToHostTensor(&hostOut)) return nullptr;
+            for (int i = 0; i < 4; ++i) {
+                const float value = hostOut.host<float>()[i];
+                if (!std::isfinite(value) || std::abs(value - (av[pass][i] + bv[pass][i])) > 0.0001f) return nullptr;
+                output[pass * 4 + i] = value;
+            }
+        }
+        sessionGuard.release();
+        if (!model->releaseSession(session)) return nullptr;
+        auto array = env->NewFloatArray(8);
+        if (array) env->SetFloatArrayRegion(array, 0, 8, output);
+        return array;
+    } catch (...) { return nullptr; }
+}
