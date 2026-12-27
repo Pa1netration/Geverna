@@ -5,10 +5,11 @@ import android.graphics.BitmapFactory
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 
-/** Private fixed fixture; the PNG is never exposed to a production delivery path. */
+/** Private fixed fixture; only the verified fixed fixture can be delivered; production remains blocked. */
 internal object SyntheticImageAndroid {
-    data class Result(val checks: List<SyntheticImagePipeline.Check>, val pngBytes: Int, val sha256: String?, val elapsedMs: Double) {
+    data class Result(val checks: List<SyntheticImagePipeline.Check>, val pngBytes: Int, val sha256: String?, val elapsedMs: Double, private val fixturePng: ByteArray? = null) {
         val passed get() = checks.isNotEmpty() && checks.all { it.passed }
+        fun verifiedPng(): ByteArray? = if (passed && checks.size == 25) fixturePng?.copyOf() else null
         fun report() = buildString {
             appendLine("Geverna 1.6.3-E — fixed synthetic image pipeline")
             checks.forEach { appendLine("${if (it.passed) "PASS" else "FAIL"}: ${it.name}") }
@@ -22,6 +23,7 @@ internal object SyntheticImageAndroid {
         val checks = SyntheticImagePipeline.selfTests().toMutableList()
         var size = 0
         var hash: String? = null
+        var fixturePng: ByteArray? = null
         var original: Bitmap? = null
         var decoded: Bitmap? = null
         fun verify(name: String, condition: Boolean) {
@@ -52,6 +54,7 @@ internal object SyntheticImageAndroid {
             verify("Lossless RGB round trip", actual.contentEquals(pixels))
             hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 255) }
             verify("Output fingerprint", hash.length == 64)
+            fixturePng = bytes
         } catch (_: Exception) {
             checks.add(SyntheticImagePipeline.Check("Pipeline completed", false))
         } finally {
@@ -60,6 +63,6 @@ internal object SyntheticImageAndroid {
             checks.add(SyntheticImagePipeline.Check("Bitmap cleanup", (decoded?.isRecycled != false) && (original?.isRecycled != false)))
         }
         checks.add(SyntheticImagePipeline.Check("Post-run resource guard", runCatching { guard() }.getOrDefault(false)))
-        return Result(checks,size,hash,(System.nanoTime()-start)/1e6)
+        return Result(checks.toList(),size,hash,(System.nanoTime()-start)/1e6, fixturePng)
     }
 }

@@ -5,4 +5,5 @@
         path="." />
     <files-path name="studio_images" path="image_studio/" />
     <cache-path name="document_exports" path="document_exports/" />
+    <cache-path name="synthetic_image_exports" path="synthetic_image_exports/" />
 </paths>

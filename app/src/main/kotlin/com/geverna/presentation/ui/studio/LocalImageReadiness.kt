@@ -5,6 +5,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import kotlinx.coroutines.ensureActive
 import android.app.ActivityManager
 import android.content.Context
+import android.content.Intent
+import android.graphics.BitmapFactory
+import androidx.core.content.FileProvider
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.FilterQuality
+import java.io.File
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.net.Uri
@@ -190,24 +199,32 @@ internal fun LocalImageReadinessPanel() {
             loading = false
         }
     }
-    AuroraPanel {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Local Image Studio", style = MaterialTheme.typography.headlineSmall)
-            Text("Experimental serialized model initialization and inference probes")
-            Text("Offline generation is not available in this build. The optional ARM64 MNN build includes diffusion code. The lifecycle probe creates and releases an engine instance without loading a model. Offline generation and validated content safety are not integrated.", style = MaterialTheme.typography.bodyMedium)
-            HorizontalDivider()
-            Text("Integrated runtime readiness", style = MaterialTheme.typography.titleMedium)
-            Text(if (suiteCancelled) "Cancelled" else ReadinessSuite.classification(suiteSteps))
-            Text("Passed: ${suiteSteps.count { it.status == "PASS" }}/${ReadinessSuite.names.size}")
-            LinearProgressIndicator(progress = { suiteSteps.size.toFloat() / ReadinessSuite.names.size }, modifier = Modifier.fillMaxWidth())
-            OutlinedButton(enabled = !probing && !loading, onClick = {
-                probing = true
+    var tab by remember { mutableIntStateOf(0) }
+    var showDetails by remember { mutableStateOf(false) }
+    var unifiedStatus by remember { mutableStateOf("Not run") }
+    var unifiedProgress by remember { mutableIntStateOf(0) }
+    var unifiedRunning by remember { mutableStateOf(false) }
+    var pendingPng by remember { mutableStateOf<ByteArray?>(null) }
+    var imageStatus by remember { mutableStateOf("") }
+    val pngPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
+        val bytes = pendingPng
+        pendingPng = null
+        if (uri != null && bytes != null) scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { it.write(bytes) }
+                }
+                imageStatus = "Synthetic PNG saved"
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) { imageStatus = "PNG save failed" }
+        } else imageStatus = "PNG save cancelled"
+    }
+    suspend fun runSuite() {
                 suiteRunning = true
                 suiteCancel = false
                 suiteCancelled = false
                 suiteSteps = emptyList()
                 exportStatus = ""
-                scope.launch {
                     try {
                         val actions: List<() -> String> = listOf(
                             { "PASS: JNI ABI ${NativeProbe.run().also { check(it == "arm64-v8a") }}" },
@@ -245,9 +262,131 @@ internal fun LocalImageReadinessPanel() {
                         if (suiteCancel && suiteSteps.size < ReadinessSuite.names.size) suiteCancelled = true
                     } finally {
                         suiteRunning = false
-                        probing = false
                     }
+    }
+
+    suspend fun runBenchmark() {
+                benchmarkRunning = true
+                benchmarkCancel.set(false)
+                benchmarkResult = null
+                benchmarkProgress = 0
+                    try {
+                        benchmarkResult = withContext(Dispatchers.IO) {
+                            val job = coroutineContext
+                            RuntimeBenchmark.run(
+                                sample = {
+                                    val d = readDevice(context)
+                                    RuntimeBenchmark.Sample(Debug.getNativeHeapAllocatedSize(), d.availableRam, d.thermalStatus, loadingResourcesOk(d))
+                                },
+                                clock = { SystemClock.elapsedRealtimeNanos() },
+                                cancelled = { benchmarkCancel.get() },
+                                checkpoint = { job.ensureActive() },
+                                action = { MnnProbe.runSerializedModelInference() },
+                                progress = { n -> benchmarkProgress = n },
+                            )
+                        }
+                    } finally {
+                        benchmarkRunning = false
+                    }
+    }
+
+    suspend fun runPipeline() {
+                imagePipelineResult = null
+                imageStatus = ""
+                imagePipelineResult = withContext(Dispatchers.IO) {
+                    SyntheticImageAndroid.run { loadingResourcesOk(readDevice(context)) }
                 }
+    }
+    AuroraPanel {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Local Image Studio", style = MaterialTheme.typography.headlineSmall)
+            Text("Integrated synthetic diagnostics and test image tools")
+            Text("Offline generation is not available in this build. The optional ARM64 MNN build includes diffusion code. The lifecycle probe creates and releases an engine instance without loading a model. Offline generation and validated content safety are not integrated.", style = MaterialTheme.typography.bodyMedium)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf("Overview", "Models", "Diagnostics").forEachIndexed { index, label ->
+                    FilterChip(selected = tab == index, onClick = { tab = index }, label = { Text(label) }, enabled = !probing)
+                }
+            }
+            Text("Production generation: BLOCKED", color = MaterialTheme.colorScheme.error)
+            if (tab == 0) {
+                Text("Runtime: ${suiteSteps.count { it.status == "PASS" }}/10 · Benchmark: $benchmarkProgress/10")
+                Text("Safety policy: ${safetyChecks.count { it.passed }}/16 · Image pipeline: ${imagePipelineResult?.checks?.count { it.passed } ?: 0}/25")
+                Text("Current session only. Synthetic checks do not establish image generation eligibility.", style = MaterialTheme.typography.bodySmall)
+                snapshot?.let { Text("RAM ${gib(it.availableRam)} · Storage ${gib(it.freeStorage)} · Thermal ${thermalLabel(it.thermalStatus)}") }
+                OutlinedButton(enabled = !probing && !loading, onClick = {
+                    probing = true
+                    unifiedRunning = true
+                    unifiedProgress = 0
+                    unifiedStatus = "Running runtime diagnostics"
+                    suiteSteps = emptyList()
+                    benchmarkResult = null
+                    benchmarkProgress = 0
+                    safetyChecks = emptyList()
+                    imagePipelineResult = null
+                    scope.launch {
+                        try {
+                            runSuite()
+                            if (suiteCancelled || suiteSteps.size != 10 || suiteSteps.any { it.status != "PASS" }) {
+                                unifiedStatus = "Stopped at runtime diagnostics"; return@launch
+                            }
+                            unifiedProgress = 1
+                            unifiedStatus = "Running benchmark"
+                            runBenchmark()
+                            if (benchmarkResult?.status != "Completed — synthetic CPU benchmark") {
+                                unifiedStatus = "Stopped at benchmark"; return@launch
+                            }
+                            unifiedProgress = 2
+                            safetyChecks = ContentSafetyReadiness.selfTests()
+                            if (safetyChecks.size != 16 || safetyChecks.any { !it.passed }) {
+                                unifiedStatus = "Stopped at safety policy"; return@launch
+                            }
+                            unifiedProgress = 3
+                            unifiedStatus = "Running image pipeline"
+                            runPipeline()
+                            if (imagePipelineResult?.passed != true) {
+                                unifiedStatus = "Stopped at image pipeline"; return@launch
+                            }
+                            unifiedProgress = 4
+                            unifiedStatus = "Completed — synthetic diagnostics only"
+                        } catch (e: kotlinx.coroutines.CancellationException) { unifiedStatus = "Cancelled"; throw e }
+                        catch (_: Exception) { unifiedStatus = "Diagnostics failed" }
+                        finally { unifiedRunning = false; probing = false }
+                    }
+                }) { Text("Run all diagnostics") }
+                Text("Last unified run: $unifiedStatus ($unifiedProgress/4 modules)")
+                LinearProgressIndicator(progress = { unifiedProgress / 4f }, modifier = Modifier.fillMaxWidth())
+                if (unifiedRunning && suiteRunning) OutlinedButton(onClick = { suiteCancel = true }) { Text("Cancel remaining tests") }
+                if (unifiedRunning && benchmarkRunning) OutlinedButton(onClick = { benchmarkCancel.set(true) }) { Text("Cancel remaining benchmark runs") }
+                if (!probing) {
+                    val summary = "Geverna 1.6.3-F — current session diagnostics\n$unifiedStatus\n" +
+                        ReadinessSuite.report(suiteSteps, suiteCancelled) + "\n" +
+                        (benchmarkResult?.let { RuntimeBenchmark.report(it) } ?: "Benchmark: Not tested") + "\n" +
+                        (if (safetyChecks.isEmpty()) "Safety policy: Not tested" else ContentSafetyReadiness.report(safetyChecks)) + "\n" +
+                        (imagePipelineResult?.report() ?: "Image pipeline: Not tested") + "\nGeneration disabled."
+                    OutlinedButton(onClick = { context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Unified diagnostics", summary)) }) { Text("Copy unified report") }
+                    OutlinedButton(onClick = { exportText = summary; exportPicker.launch("geverna-unified-diagnostics.txt") }) { Text("Save unified TXT") }
+                    OutlinedButton(onClick = {
+                        exportText = JSONObject().put("phase", "1.6.3-F").put("syntheticOnly", true)
+                            .put("lastUnifiedStatus", unifiedStatus).put("lastUnifiedModulesCompleted", unifiedProgress)
+                            .put("runtimePassed", suiteSteps.count { it.status == "PASS" })
+                            .put("benchmarkIterations", benchmarkResult?.runs?.size ?: 0)
+                            .put("safetyPassed", safetyChecks.count { it.passed })
+                            .put("imagePipelinePassed", imagePipelineResult?.checks?.count { it.passed } ?: 0)
+                            .put("report", summary).put("generationEnabled", false)
+                            .put("externalModelValidated", false).put("contentSafetyValidated", false).toString(2)
+                        jsonPicker.launch("geverna-unified-diagnostics.json")
+                    }) { Text("Save unified JSON") }
+                }
+            }
+            if (tab == 2) {
+            HorizontalDivider()
+            Text("Integrated runtime readiness", style = MaterialTheme.typography.titleMedium)
+            Text(if (suiteCancelled) "Cancelled" else ReadinessSuite.classification(suiteSteps))
+            Text("Passed: ${suiteSteps.count { it.status == "PASS" }}/${ReadinessSuite.names.size}")
+            LinearProgressIndicator(progress = { suiteSteps.size.toFloat() / ReadinessSuite.names.size }, modifier = Modifier.fillMaxWidth())
+            OutlinedButton(enabled = !probing && !loading, onClick = {
+                probing = true
+                scope.launch { try { runSuite() } finally { probing = false } }
             }) { Text("Run all self-tests") }
             if (suiteRunning) OutlinedButton(onClick = { suiteCancel = true }, enabled = !suiteCancel) { Text("Cancel remaining tests") }
             ReadinessSuite.names.forEach { name ->
@@ -277,31 +416,7 @@ internal fun LocalImageReadinessPanel() {
             Text("Runs ten bounded fixed arithmetic probes. First observed run is not a guaranteed cold start. Subsequent runs recreate the CPU session. No image inference.", style = MaterialTheme.typography.bodySmall)
             OutlinedButton(enabled = !probing && !loading, onClick = {
                 probing = true
-                benchmarkRunning = true
-                benchmarkCancel.set(false)
-                benchmarkResult = null
-                benchmarkProgress = 0
-                scope.launch {
-                    try {
-                        benchmarkResult = withContext(Dispatchers.IO) {
-                            val job = coroutineContext
-                            RuntimeBenchmark.run(
-                                sample = {
-                                    val d = readDevice(context)
-                                    RuntimeBenchmark.Sample(Debug.getNativeHeapAllocatedSize(), d.availableRam, d.thermalStatus, loadingResourcesOk(d))
-                                },
-                                clock = { SystemClock.elapsedRealtimeNanos() },
-                                cancelled = { benchmarkCancel.get() },
-                                checkpoint = { job.ensureActive() },
-                                action = { MnnProbe.runSerializedModelInference() },
-                                progress = { n -> benchmarkProgress = n },
-                            )
-                        }
-                    } finally {
-                        benchmarkRunning = false
-                        probing = false
-                    }
-                }
+                scope.launch { try { runBenchmark() } finally { probing = false } }
             }) { Text("Run runtime benchmark") }
             LinearProgressIndicator(progress = { benchmarkProgress.toFloat() / RuntimeBenchmark.RUNS }, modifier = Modifier.fillMaxWidth())
             Text("Completed: $benchmarkProgress/${RuntimeBenchmark.RUNS}")
@@ -369,26 +484,56 @@ internal fun LocalImageReadinessPanel() {
                 }) { Text("Save safety JSON") }
                 if (exportStatus.isNotEmpty()) Text(exportStatus)
             }
+            }
+            if (tab == 0 || tab == 2) {
             HorizontalDivider()
             Text("Controlled image pipeline (experimental)", style = MaterialTheme.typography.titleMedium)
-            Text("Fixed 64 × 64 RGB fixture only. No model, prompts, classifier or image delivery.")
+            Text("Fixed 64 × 64 RGB fixture only. Preview and export are limited to this verified synthetic image. No model or prompts.")
             OutlinedButton(enabled = !probing && !loading, onClick = {
                 probing = true
-                imagePipelineResult = null
-                scope.launch {
-                    try {
-                        imagePipelineResult = withContext(Dispatchers.IO) {
-                            SyntheticImageAndroid.run { loadingResourcesOk(readDevice(context)) }
-                        }
-                    } finally { probing = false }
-                }
+                scope.launch { try { runPipeline() } finally { probing = false } }
             }) { Text("Run image pipeline self-test") }
             imagePipelineResult?.let { r ->
                 Text(if (r.passed) "PASS: synthetic image pipeline" else "FAIL: synthetic image pipeline")
                 Text("Checks: ${r.checks.count { it.passed }}/${r.checks.size}")
-                r.checks.forEach { Text("${if (it.passed) "PASS" else "FAIL"}: ${it.name}", style = MaterialTheme.typography.bodySmall) }
+                if (tab == 2) r.checks.forEach { Text("${if (it.passed) "PASS" else "FAIL"}: ${it.name}", style = MaterialTheme.typography.bodySmall) }
                 Text("PNG bytes: ${r.pngBytes} · elapsed: ${RuntimeBenchmark.ms(r.elapsedMs)}")
                 Text("SHA-256: ${r.sha256 ?: "Unavailable"}", style = MaterialTheme.typography.bodySmall)
+                val png = remember(r) { r.verifiedPng() }
+                val preview = remember(png) { png?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+                if (png != null && preview != null) {
+                    Text("Synthetic test image — not AI-generated")
+                    Image(bitmap = preview, contentDescription = "Fixed synthetic RGB test pattern", modifier = Modifier.size(192.dp), filterQuality = FilterQuality.None)
+                    OutlinedButton(enabled = !probing && pendingPng == null, onClick = {
+                        pendingPng = png.copyOf()
+                        pngPicker.launch("geverna-synthetic-test.png")
+                    }) { Text("Save test PNG") }
+                    OutlinedButton(enabled = !probing, onClick = {
+                        probing = true
+                        scope.launch {
+                            try {
+                                val file = withContext(Dispatchers.IO) {
+                                    val dir = File(context.cacheDir, "synthetic_image_exports")
+                                    check(dir.isDirectory || dir.mkdirs())
+                                    File(dir, "geverna-synthetic-test.png").apply { writeBytes(png) }
+                                }
+                                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "image/png"
+                                    putExtra(Intent.EXTRA_STREAM, uri)
+                                    clipData = ClipData.newRawUri("Synthetic test PNG", uri)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(intent, "Share synthetic test PNG").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                imageStatus = "Share chooser opened"
+                            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                            catch (_: Exception) { imageStatus = "PNG share failed" }
+                            finally { probing = false }
+                        }
+                    }) { Text("Share test PNG") }
+                }
+                if (imageStatus.isNotEmpty()) Text(imageStatus)
+
                 OutlinedButton(onClick = {
                     context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Synthetic image pipeline", r.report()))
                 }) { Text("Copy image pipeline report") }
@@ -404,11 +549,15 @@ internal fun LocalImageReadinessPanel() {
                 }) { Text("Save image pipeline JSON") }
             }
             Text("Production generation: BLOCKED. Synthetic results are not content safety evidence.")
+            }
+            if (tab == 1) {
             HorizontalDivider()
             Text("Model compatibility registry", style = MaterialTheme.typography.titleMedium)
             Text("Reviewed model entries: ${ModelCompatibilityRegistry.reviewedModels.size}")
             Text("Audit a package below to compute its component fingerprint and compare with the reviewed catalog. Self-declared hashes do not prove publisher identity or license. No external model is loaded.", style = MaterialTheme.typography.bodySmall)
             Text("Native format verification, actual memory requirements and content safety remain pending.")
+            }
+            if (tab == 0 || tab == 2) {
             HorizontalDivider()
             Text("Device snapshot", style = MaterialTheme.typography.titleMedium)
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -426,6 +575,10 @@ internal fun LocalImageReadinessPanel() {
             }
             Text("Snapshots are informational, not a guarantee of model compatibility. GPU/NPU support and inference memory requirements have not been validated.", style = MaterialTheme.typography.bodySmall)
             OutlinedButton(onClick = { refresh++ }, enabled = !loading) { Text("Refresh device snapshot") }
+            }
+            if (tab == 2) {
+            OutlinedButton(onClick = { showDetails = !showDetails }, enabled = !probing) { Text(if (showDetails) "Hide individual self-tests" else "Show individual self-tests") }
+            if (showDetails) {
             HorizontalDivider()
             Text("Native bridge self-test", style = MaterialTheme.typography.titleMedium)
             Text("Tests library loading, JNI and fixed CPU arithmetic only. No diffusion or GPU inference.")
@@ -679,6 +832,9 @@ internal fun LocalImageReadinessPanel() {
                 }
             }) { Text("Run MNN tokenizer self-test") }
             tokenizerResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            }
+            }
+            if (tab == 1) {
             HorizontalDivider()
             Text("Model package audit (experimental)", style = MaterialTheme.typography.titleMedium)
             Text("Checks declared components, sizes and SHA-256 hashes in a Geverna ZIP envelope. Does not verify native model format, authenticity or safety. No extraction or initialization.")
@@ -778,6 +934,8 @@ internal fun LocalImageReadinessPanel() {
             }) { Text("Run fixed staged graph self-test") }
             if (stageJob != null) OutlinedButton(onClick = { stageJob?.cancel() }) { Text("Cancel staged graph test") }
             stageResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            }
+            if (tab == 2 && showDetails) {
             HorizontalDivider()
             Text("Tokenizer: synthetic vocabulary only; model tokenizer not validated")
             Text("Model license and compatibility: Not validated")
@@ -861,6 +1019,7 @@ internal fun LocalImageReadinessPanel() {
                 }
             }) { Text("Run serialized model inference self-test") }
             modelInferenceResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            }
             Text("External image model initialization: Not tested")
             Text("GPU / NPU: Not tested")
             Text("Image models: Not available")
