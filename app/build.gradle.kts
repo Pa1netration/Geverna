@@ -41,7 +41,7 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.geverna.ai"
         minSdk = 31
         targetSdk = 37
-        versionCode = 85
+        versionCode = 86
         versionName = "1.6.3"
 
         packageAbi?.let { abi -> ndk { abiFilters.add(abi) } }

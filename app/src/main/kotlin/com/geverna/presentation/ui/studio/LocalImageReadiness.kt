@@ -109,6 +109,7 @@ internal fun LocalImageReadinessPanel() {
     var stageResult by remember { mutableStateOf<String?>(null) }
     var stageJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
+    var safetyChecks by remember { mutableStateOf<List<ContentSafetyReadiness.Check>>(emptyList()) }
     var benchmarkResult by remember { mutableStateOf<RuntimeBenchmark.Result?>(null) }
     var benchmarkRunning by remember { mutableStateOf(false) }
     var benchmarkProgress by remember { mutableIntStateOf(0) }
@@ -337,6 +338,34 @@ internal fun LocalImageReadinessPanel() {
                     exportText = JSONObject().put("phase", "1.6.3-C").put("status", r.status).put("runs", runs).put("samples", samples).put("firstObservedMs", r.firstMs ?: JSONObject.NULL).put("subsequentRuns", warm ?: JSONObject.NULL).put("sampledNativeHeapMaximumBytes", r.sampledPeakHeap ?: JSONObject.NULL).put("nativeHeapDeltaBytes", r.heapDelta ?: JSONObject.NULL).put("minimumAvailableRamBytes", r.minAvailableRam ?: JSONObject.NULL).put("sampling", "iteration boundaries only; not true peak").put("generationEnabled", false).put("externalModelValidated", false).put("contentSafetyValidated", false).toString(2)
                     jsonPicker.launch("geverna-benchmark.json")
                 }) { Text("Save benchmark JSON") }
+                if (exportStatus.isNotEmpty()) Text(exportStatus)
+            }
+            HorizontalDivider()
+            Text("Content safety readiness (experimental)", style = MaterialTheme.typography.titleMedium)
+            Text("Synthetic policy checks only. No real content classifier is installed. Input and output safety remain unverified.")
+            Text("Generation eligibility: BLOCKED")
+            ContentSafetyReadiness.productionAssessment().reasons.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+            OutlinedButton(enabled = !probing && !loading, onClick = {
+                safetyChecks = ContentSafetyReadiness.selfTests()
+            }) { Text("Run safety policy self-tests") }
+            if (safetyChecks.isNotEmpty()) {
+                Text("Synthetic policy checks: ${safetyChecks.count { it.passed }}/${safetyChecks.size}")
+                safetyChecks.forEach { Text("${if (it.passed) "PASS" else "FAIL"}: ${it.name}", style = MaterialTheme.typography.bodySmall) }
+                OutlinedButton(onClick = {
+                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Safety diagnostics", ContentSafetyReadiness.report(safetyChecks)))
+                }) { Text("Copy safety report") }
+                OutlinedButton(onClick = {
+                    exportText = ContentSafetyReadiness.report(safetyChecks)
+                    exportPicker.launch("geverna-safety.txt")
+                }) { Text("Save safety TXT") }
+                OutlinedButton(onClick = {
+                    val steps = JSONArray()
+                    safetyChecks.forEach { steps.put(JSONObject().put("name", it.name).put("status", if (it.passed) "PASS" else "FAIL")) }
+                    val reasons = JSONArray()
+                    ContentSafetyReadiness.productionAssessment().reasons.forEach { reasons.put(it) }
+                    exportText = JSONObject().put("phase", "1.6.3-D").put("syntheticOnly", true).put("tests", steps).put("productionBlockReasons", reasons).put("generationEnabled", false).put("externalModelValidated", false).put("contentSafetyValidated", false).toString(2)
+                    jsonPicker.launch("geverna-safety.json")
+                }) { Text("Save safety JSON") }
                 if (exportStatus.isNotEmpty()) Text(exportStatus)
             }
             HorizontalDivider()

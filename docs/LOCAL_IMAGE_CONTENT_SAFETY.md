@@ -1,0 +1,5 @@
+# Phase D — Safety policy foundation
+
+Version 1.6.3 (86). The offline panel evaluates synthetic verdict states only. No prompt or image is submitted to a classifier. No production safety provider, reviewed image model or generation route is introduced. A missing, blocked or error verdict fails the corresponding policy stage; output delivery requires an affirmative output verdict. The synthetic policy evaluator is not a content classifier or authorization for image generation. The existing disabled generation button remains unchanged. Reports contain only synthetic check names and fixed diagnostic reasons; no user content or credentials.
+
+Run the safety policy self-tests in Local preview; expect 16/16 and production BLOCKED. Copy/save TXT and JSON and verify the three validation/enabled flags remain false. JVM smoke test: compile ContentSafetyReadiness.kt and scripts/tests/ContentSafetyReadinessSmoke.kt together with kotlinc, then run the jar. Android compilation and picker integration require CI/device testing.
