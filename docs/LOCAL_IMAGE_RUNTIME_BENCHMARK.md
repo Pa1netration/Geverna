@@ -1,0 +1,7 @@
+# Phase C: Runtime profiler (v1.6.3 / 85)
+
+Runs the existing fixed serialized arithmetic inference probe at most ten times. Each invocation checks both expected numerical outputs and recreates/releases its own CPU session. This is not a sustained session benchmark, image inference, or a guaranteed cold start. First observed run is separate from the subsequent-run statistics; P95 uses nearest rank (with nine samples it is the maximum).
+
+Resource preflight and postflight use the existing Phase B ARM64/64-bit, RAM (1 GiB), storage (1 MiB), low-memory and thermal guards. Cancellation and five-second budget are cooperative between probes; a JNI call cannot be interrupted. No concurrent probes through the panel. No new native APIs or external dependencies. Native heap and available RAM are sampled at iteration boundaries, not continuously. A sampled maximum is not the actual peak, nor evidence of absence of leaks. GPU/NPU remain untested. No model loading eligibility or generation controls are changed.
+
+Open Image Studio > Local preview > Runtime profiler. Run once under normal device conditions. Check 10/10, first/subsequent latency, memory and thermal samples, and export TXT/JSON. Cancel remaining runs if available; the suite may finish before cancellation can be requested. Do not intentionally heat the device or exhaust RAM. Test offline using airplane mode if resources are normal. Existing readiness suite remains 10 checks, separate from benchmark.

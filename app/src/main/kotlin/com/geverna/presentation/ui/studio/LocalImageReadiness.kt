@@ -109,6 +109,11 @@ internal fun LocalImageReadinessPanel() {
     var stageResult by remember { mutableStateOf<String?>(null) }
     var stageJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
+    var benchmarkResult by remember { mutableStateOf<RuntimeBenchmark.Result?>(null) }
+    var benchmarkRunning by remember { mutableStateOf(false) }
+    var benchmarkProgress by remember { mutableIntStateOf(0) }
+    val benchmarkCancel = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+
     var packageJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val packagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && !probing) {
@@ -265,6 +270,75 @@ internal fun LocalImageReadinessPanel() {
                 if (exportStatus.isNotEmpty()) Text(exportStatus)
             }
             Text("Basic runtime readiness does not establish image generation eligibility. External model and content safety remain unvalidated.", style = MaterialTheme.typography.bodySmall)
+            HorizontalDivider()
+            Text("Runtime profiler (experimental)", style = MaterialTheme.typography.titleMedium)
+            Text("Runs ten bounded fixed arithmetic probes. First observed run is not a guaranteed cold start. Subsequent runs recreate the CPU session. No image inference.", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(enabled = !probing && !loading, onClick = {
+                probing = true
+                benchmarkRunning = true
+                benchmarkCancel.set(false)
+                benchmarkResult = null
+                benchmarkProgress = 0
+                scope.launch {
+                    try {
+                        benchmarkResult = withContext(Dispatchers.IO) {
+                            val job = coroutineContext
+                            RuntimeBenchmark.run(
+                                sample = {
+                                    val d = readDevice(context)
+                                    RuntimeBenchmark.Sample(Debug.getNativeHeapAllocatedSize(), d.availableRam, d.thermalStatus, loadingResourcesOk(d))
+                                },
+                                clock = { SystemClock.elapsedRealtimeNanos() },
+                                cancelled = { benchmarkCancel.get() },
+                                checkpoint = { job.ensureActive() },
+                                action = { MnnProbe.runSerializedModelInference() },
+                                progress = { n -> benchmarkProgress = n },
+                            )
+                        }
+                    } finally {
+                        benchmarkRunning = false
+                        probing = false
+                    }
+                }
+            }) { Text("Run runtime benchmark") }
+            LinearProgressIndicator(progress = { benchmarkProgress.toFloat() / RuntimeBenchmark.RUNS }, modifier = Modifier.fillMaxWidth())
+            Text("Completed: $benchmarkProgress/${RuntimeBenchmark.RUNS}")
+            if (benchmarkRunning) OutlinedButton(onClick = { benchmarkCancel.set(true) }) { Text("Cancel remaining benchmark runs") }
+            benchmarkResult?.let { r ->
+                Text(r.status)
+                Text("First observed run: ${RuntimeBenchmark.ms(r.firstMs)}")
+                r.warm?.let { w ->
+                    Text("Subsequent runs: mean ${RuntimeBenchmark.ms(w.mean)} · median ${RuntimeBenchmark.ms(w.median)}")
+                    Text("Min ${RuntimeBenchmark.ms(w.min)} · max ${RuntimeBenchmark.ms(w.max)} · P95 ${RuntimeBenchmark.ms(w.p95)}")
+                }
+                Text("Sampled native heap maximum: ${r.sampledPeakHeap ?: "Unavailable"} bytes (not true peak)")
+                Text("Native heap delta: ${r.heapDelta ?: "Unavailable"} bytes")
+                Text("Minimum sampled RAM: ${r.minAvailableRam?.let { gib(it) } ?: "Unavailable"}")
+                val maxMs = r.runs.maxOfOrNull { it.elapsedMs } ?: 0.0
+                r.runs.forEachIndexed { i, v ->
+                    Text("Run ${i+1}: ${RuntimeBenchmark.ms(v.elapsedMs)} · thermal ${thermalLabel(v.before.thermal)} → ${thermalLabel(v.after.thermal)}", style = MaterialTheme.typography.bodySmall)
+                    LinearProgressIndicator(progress = { if (maxMs > 0) (v.elapsedMs / maxMs).toFloat() else 0f }, modifier = Modifier.fillMaxWidth())
+                }
+                Text("ARM64 CPU: synthetic probe only. GPU / NPU: Not tested.")
+                OutlinedButton(onClick = {
+                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Runtime benchmark", RuntimeBenchmark.report(r)))
+                }) { Text("Copy benchmark report") }
+                OutlinedButton(onClick = {
+                    exportText = RuntimeBenchmark.report(r)
+                    exportPicker.launch("geverna-benchmark.txt")
+                }) { Text("Save benchmark TXT") }
+                OutlinedButton(onClick = {
+                    fun sampleJson(v: RuntimeBenchmark.Sample) = JSONObject().put("nativeHeapBytes", v.heap).put("availableRamBytes", v.ram).put("thermalStatus", v.thermal ?: JSONObject.NULL).put("resourceGuardPassed", v.safe)
+                    val runs = JSONArray()
+                    r.runs.forEach { v -> runs.put(JSONObject().put("elapsedMs", v.elapsedMs).put("before", sampleJson(v.before)).put("after", sampleJson(v.after))) }
+                    val samples = JSONArray()
+                    r.samples.forEach { samples.put(sampleJson(it)) }
+                    val warm = r.warm?.let { JSONObject().put("meanMs", it.mean).put("medianMs", it.median).put("minMs", it.min).put("maxMs", it.max).put("p95Ms", it.p95) }
+                    exportText = JSONObject().put("phase", "1.6.3-C").put("status", r.status).put("runs", runs).put("samples", samples).put("firstObservedMs", r.firstMs ?: JSONObject.NULL).put("subsequentRuns", warm ?: JSONObject.NULL).put("sampledNativeHeapMaximumBytes", r.sampledPeakHeap ?: JSONObject.NULL).put("nativeHeapDeltaBytes", r.heapDelta ?: JSONObject.NULL).put("minimumAvailableRamBytes", r.minAvailableRam ?: JSONObject.NULL).put("sampling", "iteration boundaries only; not true peak").put("generationEnabled", false).put("externalModelValidated", false).put("contentSafetyValidated", false).toString(2)
+                    jsonPicker.launch("geverna-benchmark.json")
+                }) { Text("Save benchmark JSON") }
+                if (exportStatus.isNotEmpty()) Text(exportStatus)
+            }
             HorizontalDivider()
             Text("Model compatibility registry", style = MaterialTheme.typography.titleMedium)
             Text("Reviewed model entries: ${ModelCompatibilityRegistry.reviewedModels.size}")
