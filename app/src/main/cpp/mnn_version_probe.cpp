@@ -1,7 +1,7 @@
 #include <jni.h>
 #include <MNN/Interpreter.hpp>
 
-// Fixed diagnostics only. No external model path or prompt interface.
+// Fixed diagnostics only. No external model loading or prompt interface.
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_geverna_presentation_ui_studio_MnnProbe_version(JNIEnv* env, jobject) {
     const char* version = MNN::getVersion();
@@ -73,6 +73,8 @@ Java_com_geverna_presentation_ui_studio_MnnProbe_diffusionLifecycle(JNIEnv*, job
 // Only a fixed, app-private synthetic vocabulary is accepted. No model or prompt interface.
 #include <tokenizer.hpp>
 #include <fstream>
+#include <cstring>
+#include <vector>
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_geverna_presentation_ui_studio_MnnProbe_tokenizer(JNIEnv* env, jobject, jstring file) {
     if (!file) return nullptr;
@@ -102,8 +104,7 @@ Java_com_geverna_presentation_ui_studio_MnnProbe_tokenizer(JNIEnv* env, jobject,
 
 // Serialize a fixed arithmetic graph, then parse it via the actual MNN Interpreter.
 // No external model data, prompt, image, or runSession call is accepted.
-extern "C" JNIEXPORT jint JNICALL
-Java_com_geverna_presentation_ui_studio_MnnProbe_serializedModelInit(JNIEnv*, jobject) {
+static jint initializeFixedGraph(const std::string* stagePath) {
     using namespace MNN::Express;
     try {
         MNN::BackendConfig config;
@@ -118,8 +119,22 @@ Java_com_geverna_presentation_ui_studio_MnnProbe_serializedModelInit(JNIEnv*, jo
         result->setName("probe_sum");
         const auto bytes = Variable::save({result});
         if (bytes.empty() || bytes.size() > 65536) return 0;
+        // Only write the graph generated above; never parse arbitrary external bytes.
+        std::vector<char> staged;
+        const void* modelBytes = bytes.data();
+        if (stagePath) {
+            std::ofstream output(*stagePath, std::ios::binary | std::ios::trunc);
+            if (!output.write(reinterpret_cast<const char*>(bytes.data()), bytes.size())) return 0;
+            output.close();
+            if (!output) return 0;
+            std::ifstream input(*stagePath, std::ios::binary);
+            staged.resize(bytes.size());
+            if (!input.read(staged.data(), staged.size()) || input.peek() != EOF ||
+                std::memcmp(staged.data(), bytes.data(), bytes.size()) != 0) return 0;
+            modelBytes = staged.data();
+        }
         std::unique_ptr<MNN::Interpreter, decltype(&MNN::Interpreter::destroy)> model(
-            MNN::Interpreter::createFromBuffer(bytes.data(), bytes.size()),
+            MNN::Interpreter::createFromBuffer(modelBytes, bytes.size()),
             &MNN::Interpreter::destroy);
         if (!model) return 0;
         MNN::ScheduleConfig schedule;
@@ -135,6 +150,29 @@ Java_com_geverna_presentation_ui_studio_MnnProbe_serializedModelInit(JNIEnv*, jo
         model.reset();
         return valid && released ? static_cast<jint>(bytes.size()) : 0;
     } catch (...) { return 0; }
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_geverna_presentation_ui_studio_MnnProbe_serializedModelInit(JNIEnv*, jobject) {
+    return initializeFixedGraph(nullptr);
+}
+
+// The Kotlin caller supplies a freshly created app-private temporary file.
+// The native routine overwrites it with its own fixed graph before reading it.
+extern "C" JNIEXPORT jint JNICALL
+Java_com_geverna_presentation_ui_studio_MnnProbe_stagedModelInit(JNIEnv* env, jobject, jstring file) {
+    if (!file) return 0;
+    const char* raw = env->GetStringUTFChars(file, nullptr);
+    if (!raw) return 0;
+    try {
+        std::string path(raw);
+        env->ReleaseStringUTFChars(file, raw);
+        raw = nullptr;
+        return initializeFixedGraph(&path);
+    } catch (...) {
+        if (raw) env->ReleaseStringUTFChars(file, raw);
+        return 0;
+    }
 }
 
 // Two fixed arithmetic cases only; no external model or prompt input.

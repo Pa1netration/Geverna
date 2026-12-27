@@ -3,6 +3,18 @@ package com.geverna.presentation.ui.studio
 internal object MnnProbe {
     private external fun serializedModelInit(): Int
     private external fun serializedModelInference(): FloatArray?
+    private external fun stagedModelInit(file: String): Int
+
+    @Synchronized
+    fun runStagedModelInit(cacheDir: java.io.File, checkpoint: () -> Unit): String {
+        checkpoint()
+        val version = run()
+        val bytes = ControlledModelLoading.stageFixedGraph(cacheDir, checkpoint) { file ->
+            stagedModelInit(file.absolutePath)
+        }
+        return "PASS: MNN $version fixed graph staged, byte-for-byte verified, initialized and released ($bytes bytes); temporary file removed. No external model or image inference."
+    }
+
 
     @Synchronized
     fun runSerializedModelInference(): String {

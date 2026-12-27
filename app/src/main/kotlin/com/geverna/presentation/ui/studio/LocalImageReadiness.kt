@@ -7,6 +7,7 @@ import android.app.ActivityManager
 import android.content.Context
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.net.Uri
 import org.json.JSONObject
 import org.json.JSONArray
 import android.os.Build
@@ -47,6 +48,11 @@ private fun readDevice(context: Context): LocalImageDeviceSnapshot {
         thermalStatus = context.getSystemService(PowerManager::class.java)?.currentThermalStatus,
     )
 }
+
+private fun loadingResourcesOk(device: LocalImageDeviceSnapshot) = ControlledModelLoading.resourceGuard(
+    device.availableRam, device.freeStorage, device.arm64 && android.os.Process.is64Bit(),
+    device.lowMemory, device.thermalStatus,
+)
 
 private fun gib(bytes: Long) = String.format(Locale.ROOT, "%.2f GiB", bytes / 1073741824.0)
 
@@ -97,14 +103,23 @@ internal fun LocalImageReadinessPanel() {
         }
     }
     var packageResult by remember { mutableStateOf<String?>(null) }
+    var auditedUri by remember { mutableStateOf<Uri?>(null) }
+    var auditedFingerprint by remember { mutableStateOf<String?>(null) }
+    var revalidationResult by remember { mutableStateOf<String?>(null) }
+    var stageResult by remember { mutableStateOf<String?>(null) }
+    var stageJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+
     var packageJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val packagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && !probing) {
             probing = true
             packageResult = null
+            auditedUri = null
+            auditedFingerprint = null
+            revalidationResult = null
             packageJob = scope.launch {
                 try {
-                    packageResult = withContext(Dispatchers.IO) {
+                    val audited = withContext(Dispatchers.IO) {
                         val job = coroutineContext
                         val start = SystemClock.elapsedRealtime()
                         var lastCheck = -1000L
@@ -123,8 +138,12 @@ internal fun LocalImageReadinessPanel() {
                         val device = readDevice(context)
                         val assessment = ModelCompatibilityRegistry.assess(result, device.availableRam, device.freeStorage,
                             device.arm64 && android.os.Process.is64Bit(), device.lowMemory, device.thermalStatus)
-                        "PASS: package entries match declared hashes and sizes. ${result.files} files; ${gib(result.payloadBytes)} payload.\nFree app storage: ${gib(device.freeStorage)}. No files installed.\n" + ModelCompatibilityRegistry.report(assessment)
+                        val report = "PASS: package entries match declared hashes and sizes. ${result.files} files; ${gib(result.payloadBytes)} payload.\nFree app storage: ${gib(device.freeStorage)}. No files installed.\n" + ModelCompatibilityRegistry.report(assessment)
+                        assessment.fingerprint to report
                     }
+                    auditedUri = uri
+                    auditedFingerprint = audited.first
+                    packageResult = audited.second
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     packageResult = "Audit cancelled. No model installed."
                     throw e
@@ -525,8 +544,101 @@ internal fun LocalImageReadinessPanel() {
             Text("Model package audit (experimental)", style = MaterialTheme.typography.titleMedium)
             Text("Checks declared components, sizes and SHA-256 hashes in a Geverna ZIP envelope. Does not verify native model format, authenticity or safety. No extraction or initialization.")
             OutlinedButton(enabled = !probing && !loading, onClick = { packagePicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }) { Text("Select model package for audit") }
-            if (packageJob != null) OutlinedButton(onClick = { packageJob?.cancel() }) { Text("Cancel package audit") }
+            if (packageJob != null && auditedUri == null) OutlinedButton(onClick = { packageJob?.cancel() }) { Text("Cancel package audit") }
             packageResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            HorizontalDivider()
+            Text("Controlled model loading (experimental)", style = MaterialTheme.typography.titleMedium)
+            Text("External loading: Disabled. Revalidate the last audited package without installing or parsing its model files. A successful checksum does not authorize loading.", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(enabled = !probing && !loading && auditedUri != null && auditedFingerprint != null, onClick = {
+                val uri = auditedUri
+                val fingerprint = auditedFingerprint
+                if (uri != null && fingerprint != null) {
+                    probing = true
+                    revalidationResult = null
+                    packageJob = scope.launch {
+                        try {
+                            revalidationResult = withContext(Dispatchers.IO) {
+                                val job = coroutineContext
+                                val start = SystemClock.elapsedRealtime()
+                                var lastCheck = -1000L
+                                val result = checkNotNull(context.contentResolver.openInputStream(uri)).use { input ->
+                                    ControlledModelLoading.revalidate(input, fingerprint) {
+                                        job.ensureActive()
+                                        val now = SystemClock.elapsedRealtime()
+                                        check(now - start <= 300_000L) { "Revalidation time limit exceeded" }
+                                        if (now - lastCheck >= 1000L) {
+                                            check(loadingResourcesOk(readDevice(context))) { "Resource guard stopped revalidation" }
+                                            lastCheck = now
+                                        }
+                                    }
+                                }
+                                val device = readDevice(context)
+                                check(loadingResourcesOk(device)) { "Resource guard stopped revalidation" }
+                                val assessment = ModelCompatibilityRegistry.assess(result, device.availableRam, device.freeStorage,
+                                    device.arm64 && android.os.Process.is64Bit(), device.lowMemory, device.thermalStatus)
+                                "PASS: component SHA-256 hashes and previous fingerprint match.\n" +
+                                    "Component fingerprint: ${assessment.fingerprint}\n" +
+                                    ControlledModelLoading.externalDecision(assessment) + "\nNo external files staged or loaded."
+                            }
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            auditedUri = null
+                            auditedFingerprint = null
+                            revalidationResult = "Revalidation cancelled. Audit the package again before retrying. External loading blocked."
+                            throw e
+                        } catch (_: Exception) {
+                            auditedUri = null
+                            auditedFingerprint = null
+                            revalidationResult = "FAIL: package changed, unreadable, invalid, or resource guard/time limit reached. Audit again. External loading blocked."
+                        } finally {
+                            packageJob = null
+                            probing = false
+                        }
+                    }
+                }
+            }) { Text("Revalidate last audited package") }
+            if (packageJob != null && auditedUri != null) OutlinedButton(onClick = { packageJob?.cancel() }) { Text("Cancel revalidation") }
+            revalidationResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            Text("Fixed staged graph initialization", style = MaterialTheme.typography.titleMedium)
+            Text("Creates a small internal arithmetic graph in a temporary app-private file, verifies the read-back bytes, initializes a CPU session, releases it and deletes the file. No external model or inference.", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(enabled = !probing && !loading, onClick = {
+                probing = true
+                stageResult = null
+                stageJob = scope.launch {
+                    try {
+                        stageResult = withContext(Dispatchers.IO) {
+                            val job = coroutineContext
+                            val before = readDevice(context)
+                            if (!loadingResourcesOk(before)) {
+                                "STOPPED: ABI, RAM, storage or thermal preflight failed."
+                            } else {
+                                val heap = Debug.getNativeHeapAllocatedSize()
+                                val start = SystemClock.elapsedRealtimeNanos()
+                                val result = MnnProbe.runStagedModelInit(context.cacheDir) {
+                                    job.ensureActive()
+                                    check(loadingResourcesOk(readDevice(context))) { "Resource guard stopped staged graph probe" }
+                                }
+                                val elapsed = (SystemClock.elapsedRealtimeNanos() - start) / 1_000_000.0
+                                val delta = Debug.getNativeHeapAllocatedSize() - heap
+                                val after = readDevice(context)
+                                val status = if (loadingResourcesOk(after)) "" else "STOPPED: device pressure after probe. Do not repeat.\n"
+                                status + result + "\nElapsed: ${String.format(Locale.ROOT, "%.2f", elapsed)} ms\nNative heap delta: $delta bytes (process snapshot)\nAvailable RAM: ${gib(before.availableRam)} → ${gib(after.availableRam)}\nThermal: ${thermalLabel(before.thermalStatus)} → ${thermalLabel(after.thermalStatus)}"
+                            }
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        stageResult = "Cancelled. External loading blocked."
+                        throw e
+                    } catch (_: LinkageError) {
+                        stageResult = "FAIL: MNN library or staged JNI entry point unavailable."
+                    } catch (_: Exception) {
+                        stageResult = "FAIL: fixed graph staging, verification, initialization, cleanup or resource guard failed. External loading blocked."
+                    } finally {
+                        stageJob = null
+                        probing = false
+                    }
+                }
+            }) { Text("Run fixed staged graph self-test") }
+            if (stageJob != null) OutlinedButton(onClick = { stageJob?.cancel() }) { Text("Cancel staged graph test") }
+            stageResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             HorizontalDivider()
             Text("Tokenizer: synthetic vocabulary only; model tokenizer not validated")
             Text("Model license and compatibility: Not validated")
