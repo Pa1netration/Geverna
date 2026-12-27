@@ -23,7 +23,7 @@ fun main() {
     fun manifest(r: List<String> = rows, h: String = header) = (listOf(h) + r).joinToString("\n", postfix="\n")
     fun rejects(bytes: ByteArray) = check(runCatching { ModelPackageAudit.audit(bytes.inputStream()) }.isFailure)
     val good = pack(manifest())
-    check(ModelPackageAudit.audit(good.inputStream()) == ModelPackageAudit.Result(5, 15))
+    check(ModelPackageAudit.audit(good.inputStream()).let { it.files == 5 && it.payloadBytes == 15L && it.entries.size == 5 })
     rejects(pack(manifest(h="bad")))
     rejects(pack(manifest(rows.dropLast(1))))
     rejects(pack(manifest(rows + rows.first().replace("config.bin", "config2.bin"))))

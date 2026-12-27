@@ -12,7 +12,7 @@ internal object ModelPackageAudit {
     private val namePattern = Regex("[A-Za-z0-9][A-Za-z0-9_.-]{0,95}")
     private val hashPattern = Regex("[0-9a-f]{64}")
     data class Entry(val role: String, val name: String, val size: Long, val hash: String)
-    data class Result(val files: Int, val payloadBytes: Long)
+    data class Result(val files: Int, val payloadBytes: Long, val entries: List<Entry>)
 
     private fun parse(text: String): List<Entry> {
         val lines = text.removeSuffix("\n").split('\n').map { it.removeSuffix("\r") }
@@ -72,6 +72,6 @@ internal object ModelPackageAudit {
             bytes += count
         }
         require(pending.isEmpty()) { "Missing component files" }
-        Result(entries.size, bytes)
+        Result(entries.size, bytes, entries.toList())
     }
 }

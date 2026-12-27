@@ -38,7 +38,7 @@ internal object ReadinessSuite {
         return "PASS: synthetic package accepted and corrupt checksum rejected; no model installed"
     }
     fun report(steps: List<ReadinessStep>, cancelled: Boolean): String = buildString {
-        appendLine("Geverna 1.6.2 / C3.4.4 — Basic runtime diagnostics")
+        appendLine("Geverna 1.6.3 / C3.4.4 — Basic runtime diagnostics")
         appendLine("Status: ${if (cancelled) "Cancelled" else classification(steps)}")
         appendLine("Completed: ${steps.size}/${names.size}")
         steps.forEach { appendLine("${it.status}: ${it.name}\n${it.detail}") }

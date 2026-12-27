@@ -120,7 +120,10 @@ internal fun LocalImageReadinessPanel() {
                                 }
                             }
                         } ?: error("Cannot open package")
-                        "PASS: package entries match declared hashes and sizes. ${result.files} files; ${gib(result.payloadBytes)} payload.\nFree app storage: ${gib(context.filesDir.usableSpace)}. No files installed; model format, provenance, license and safety remain unverified."
+                        val device = readDevice(context)
+                        val assessment = ModelCompatibilityRegistry.assess(result, device.availableRam, device.freeStorage,
+                            device.arm64 && android.os.Process.is64Bit(), device.lowMemory, device.thermalStatus)
+                        "PASS: package entries match declared hashes and sizes. ${result.files} files; ${gib(result.payloadBytes)} payload.\nFree app storage: ${gib(device.freeStorage)}. No files installed.\n" + ModelCompatibilityRegistry.report(assessment)
                     }
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     packageResult = "Audit cancelled. No model installed."
@@ -243,6 +246,11 @@ internal fun LocalImageReadinessPanel() {
                 if (exportStatus.isNotEmpty()) Text(exportStatus)
             }
             Text("Basic runtime readiness does not establish image generation eligibility. External model and content safety remain unvalidated.", style = MaterialTheme.typography.bodySmall)
+            HorizontalDivider()
+            Text("Model compatibility registry", style = MaterialTheme.typography.titleMedium)
+            Text("Reviewed model entries: ${ModelCompatibilityRegistry.reviewedModels.size}")
+            Text("Audit a package below to compute its component fingerprint and compare with the reviewed catalog. Self-declared hashes do not prove publisher identity or license. No external model is loaded.", style = MaterialTheme.typography.bodySmall)
+            Text("Native format verification, actual memory requirements and content safety remain pending.")
             HorizontalDivider()
             Text("Device snapshot", style = MaterialTheme.typography.titleMedium)
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
