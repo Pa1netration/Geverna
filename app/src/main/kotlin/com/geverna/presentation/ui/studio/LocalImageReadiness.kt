@@ -568,6 +568,44 @@ internal fun LocalImageReadinessPanel() {
             Text("Reviewed model entries: ${ModelCompatibilityRegistry.reviewedModels.size}")
             Text("Audit a package below to compute its component fingerprint and compare with the reviewed catalog. Self-declared hashes do not prove publisher identity or license. No external model is loaded.", style = MaterialTheme.typography.bodySmall)
             Text("Native format verification, actual memory requirements and content safety remain pending.")
+            HorizontalDivider()
+            Text("Diffusion candidate research (LI.1)", style = MaterialTheme.typography.titleMedium)
+            Text("Research candidates: ${DiffusionCandidateResearch.candidates.size}. Not approved for loading.")
+            var selectedCandidate by remember { mutableStateOf(-1) }
+            DiffusionCandidateResearch.candidates.forEachIndexed { index, candidate ->
+                OutlinedButton(enabled = !probing, onClick = { selectedCandidate = if (selectedCandidate == index) -1 else index }) {
+                    Text(candidate.name + " — " + candidate.priority)
+                }
+                if (selectedCandidate == index) {
+                    Text(candidate.evidence)
+                    Text("Provenance: ${DiffusionCandidateResearch.provenance}")
+                    Text("License: ${candidate.license}")
+                    Text("RAM: ${candidate.ram}")
+                    Text("Storage: ${candidate.storage}")
+                    Text("Safety: ${DiffusionCandidateResearch.safety}")
+                    Text("Generation eligibility: BLOCKED", color = MaterialTheme.colorScheme.error)
+                }
+            }
+            OutlinedButton(enabled = !probing, onClick = {
+                context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Candidate research", DiffusionCandidateResearch.report()))
+            }) { Text("Copy candidate report") }
+            OutlinedButton(enabled = !probing, onClick = {
+                exportText = DiffusionCandidateResearch.report()
+                exportPicker.launch("geverna-candidate-research.txt")
+            }) { Text("Save candidate TXT") }
+            OutlinedButton(enabled = !probing, onClick = {
+                val entries = JSONArray()
+                DiffusionCandidateResearch.candidates.forEach { c ->
+                    entries.put(JSONObject().put("name", c.name).put("priority", c.priority).put("evidence", c.evidence)
+                        .put("license", c.license).put("ramBytes", JSONObject.NULL).put("storageBytes", JSONObject.NULL)
+                        .put("eligibility", "BLOCKED"))
+                }
+                exportText = JSONObject().put("phase", "1.7.0-LI.1").put("researchOnly", true)
+                    .put("candidates", entries).put("reviewedPackages", 0).put("generationEnabled", false)
+                    .put("externalModelValidated", false).put("contentSafetyValidated", false).toString(2)
+                jsonPicker.launch("geverna-candidate-research.json")
+            }) { Text("Save candidate JSON") }
+
             }
             if (tab == 0 || tab == 2) {
             HorizontalDivider()
