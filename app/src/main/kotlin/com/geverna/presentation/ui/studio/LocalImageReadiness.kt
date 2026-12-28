@@ -464,6 +464,38 @@ internal fun LocalImageReadinessPanel() {
                 if (exportStatus.isNotEmpty()) Text(exportStatus)
             }
             HorizontalDivider()
+            Text("Safety provider assessment (LI.3)", style = MaterialTheme.typography.titleMedium)
+            Text("Research only. No classifier installed or approved. Text structure is not content safety.")
+            SafetyProviderResearch.candidates.forEach { provider ->
+                Text(provider.name + " — " + provider.role)
+                Text(provider.limitation, style = MaterialTheme.typography.bodySmall)
+                Text("Provenance / license / integrity: Unverified")
+            }
+            Text("Reviewed providers: 0 · Input and output verdicts: UNAVAILABLE")
+            var safetySample by remember { mutableStateOf("") }
+            OutlinedTextField(value = safetySample, onValueChange = { safetySample = it.take(4097) },
+                label = { Text("Benign diagnostic text") }, modifier = Modifier.fillMaxWidth(), enabled = !probing && !loading)
+            Text(SafetyProviderResearch.assessment(safetySample))
+            OutlinedButton(onClick = { safetySample = "" }) { Text("Clear diagnostic text") }
+            OutlinedButton(onClick = {
+                context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Safety provider research", SafetyProviderResearch.report()))
+            }) { Text("Copy provider report") }
+            OutlinedButton(onClick = {
+                exportText = SafetyProviderResearch.report()
+                exportPicker.launch("geverna-safety-provider.txt")
+            }) { Text("Save provider TXT") }
+            OutlinedButton(onClick = {
+                val providers = JSONArray()
+                SafetyProviderResearch.candidates.forEach { provider ->
+                    providers.put(JSONObject().put("name", provider.name).put("role", provider.role).put("limitation", provider.limitation)
+                        .put("provenanceVerified", false).put("licenseVerified", false).put("integrityVerified", false).put("runtimeVerified", false))
+                }
+                exportText = JSONObject().put("phase", "1.7.0-LI.3").put("researchOnly", true).put("providers", providers)
+                    .put("reviewedProviders", 0).put("inputVerdict", "UNAVAILABLE").put("outputVerdict", "UNAVAILABLE")
+                    .put("generationEnabled", false).put("contentSafetyValidated", false).toString(2)
+                jsonPicker.launch("geverna-safety-provider.json")
+            }) { Text("Save provider JSON") }
+            HorizontalDivider()
             Text("Content safety readiness (experimental)", style = MaterialTheme.typography.titleMedium)
             Text("Synthetic policy checks only. No real content classifier is installed. Input and output safety remain unverified.")
             Text("Generation eligibility: BLOCKED")
