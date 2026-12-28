@@ -417,6 +417,13 @@ internal fun LocalImageReadinessPanel() {
                 }) { Text("Save JSON report") }
                 if (exportStatus.isNotEmpty()) Text(exportStatus)
             }
+            HorizontalDivider()
+            Text("Safety receipt contract (LI.5)", style = MaterialTheme.typography.titleMedium)
+            Text("Synthetic checks only. Receipt matching is not classifier authentication or content safety validation.")
+            OutlinedButton(enabled = !probing && !loading, onClick = {
+                exportText = InferenceSafetyContract.report()
+                exportPicker.launch("geverna-safety-contract.txt")
+            }) { Text("Run contract checks and save TXT") }
             Text("Basic runtime readiness does not establish image generation eligibility. External model and content safety remain unvalidated.", style = MaterialTheme.typography.bodySmall)
             HorizontalDivider()
             Text("Runtime profiler (experimental)", style = MaterialTheme.typography.titleMedium)
