@@ -960,6 +960,28 @@ internal fun LocalImageReadinessPanel() {
                 }) { Text("Save package assessment JSON") }
             }
             HorizontalDivider()
+            Text("Initialization preflight (LI.4)", style = MaterialTheme.typography.titleMedium)
+            Text("Read-only checks; no external native session is created. Audit identity is a snapshot, not fresh file verification.")
+            val initializationDevice = readDevice(context)
+            val initializationReasons = InitializationReadiness.blockers(
+                candidateAssessment != null, candidateAssessment != null && auditedUri != null &&
+                    candidateAssessment?.fingerprint == auditedFingerprint,
+                initializationDevice.arm64 && android.os.Process.is64Bit(), initializationDevice.lowMemory,
+                initializationDevice.thermalStatus, initializationDevice.availableRam, initializationDevice.freeStorage,
+                candidateAssessment?.payloadBytes)
+            Text(InitializationReadiness.report(initializationReasons), style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(enabled = false, onClick = {}) { Text("Initialize verified model — unavailable") }
+            OutlinedButton(enabled = !probing && !loading, onClick = {
+                exportText = InitializationReadiness.report(initializationReasons)
+                exportPicker.launch("geverna-initialization-preflight.txt")
+            }) { Text("Save initialization TXT") }
+            OutlinedButton(enabled = !probing && !loading, onClick = {
+                exportText = JSONObject().put("phase", "1.7.0-LI.4").put("snapshotOnly", true)
+                    .put("blockers", JSONArray(initializationReasons)).put("initializationAttempted", false)
+                    .put("generationEnabled", false).toString(2)
+                jsonPicker.launch("geverna-initialization-preflight.json")
+            }) { Text("Save initialization JSON") }
+            HorizontalDivider()
             Text("Model package audit (experimental)", style = MaterialTheme.typography.titleMedium)
             Text("Checks declared components, sizes and SHA-256 hashes in a Geverna ZIP envelope. Does not verify native model format, authenticity or safety. No extraction or initialization.")
             OutlinedButton(enabled = !probing && !loading, onClick = { packagePicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }) { Text("Select model package for audit") }
