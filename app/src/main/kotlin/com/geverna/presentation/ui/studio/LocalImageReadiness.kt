@@ -471,6 +471,11 @@ internal fun LocalImageReadinessPanel() {
                 if (exportStatus.isNotEmpty()) Text(exportStatus)
             }
             HorizontalDivider()
+            Text("Safety integration status (LI.5.3)", style = MaterialTheme.typography.titleMedium)
+            Text("Optional developer remote moderation probe is available in the source tree. It uses fixed benign text and a synthetic PNG only. No network request is made from this panel.")
+            Text("Offline input classifier: Unavailable · Offline output classifier: Unavailable")
+            Text("Remote diagnostic results do not authorize generation. Content safety remains not validated.", style = MaterialTheme.typography.bodySmall)
+            HorizontalDivider()
             Text("Classifier compatibility research (LI.5.2)", style = MaterialTheme.typography.titleMedium)
             Text("Weight estimates only; not measured runtime memory or approved models. Refresh device snapshot in Models to update RAM.")
             Text(ClassifierCompatibility.report(snapshot?.availableRam), style = MaterialTheme.typography.bodySmall)
