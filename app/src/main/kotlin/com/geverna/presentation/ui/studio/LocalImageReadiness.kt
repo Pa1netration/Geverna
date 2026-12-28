@@ -967,6 +967,36 @@ internal fun LocalImageReadinessPanel() {
                 }) { Text("Save package assessment JSON") }
             }
             HorizontalDivider()
+            Text("Model evidence intake (LI.5.1)", style = MaterialTheme.typography.titleMedium)
+            Text("Manual claims only. A matching component fingerprint is not an independently trusted checksum or approval.")
+            var evidencePublisher by remember(candidateAssessment) { mutableStateOf("") }
+            var evidenceRevision by remember(candidateAssessment) { mutableStateOf("") }
+            var evidenceLicense by remember(candidateAssessment) { mutableStateOf("") }
+            var evidenceDigest by remember(candidateAssessment) { mutableStateOf("") }
+            OutlinedTextField(value = evidencePublisher, onValueChange = { evidencePublisher = it.take(256) }, label = { Text("Claimed publisher") })
+            OutlinedTextField(value = evidenceRevision, onValueChange = { evidenceRevision = it.take(256) }, label = { Text("Claimed source revision") })
+            OutlinedTextField(value = evidenceLicense, onValueChange = { evidenceLicense = it.take(256) }, label = { Text("Claimed license") })
+            OutlinedTextField(value = evidenceDigest, onValueChange = { evidenceDigest = it.take(64) }, label = { Text("Claimed component fingerprint") })
+            val evidenceAudit = candidateAssessment?.fingerprint?.takeIf { auditedUri != null && it == auditedFingerprint }
+            val evidence = ModelEvidence.assess(evidencePublisher, evidenceRevision, evidenceLicense, evidenceDigest, evidenceAudit)
+            Text(evidence.text(), style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(enabled = !probing && !loading, onClick = {
+                exportText = evidence.text()
+                exportPicker.launch("geverna-model-evidence.txt")
+            }) { Text("Save model evidence TXT") }
+            OutlinedButton(enabled = !probing && !loading, onClick = {
+                exportText = JSONObject().put("phase", "1.7.0-LI.5.1")
+                    .put("candidate", candidateAssessment?.candidate ?: JSONObject.NULL)
+                    .put("claimedPublisher", evidencePublisher).put("claimedRevision", evidenceRevision)
+                    .put("claimedLicense", evidenceLicense).put("claimedFingerprint", evidenceDigest)
+                    .put("auditedFingerprint", evidenceAudit ?: JSONObject.NULL)
+                    .put("metadataComplete", evidence.metadataComplete).put("auditPresent", evidence.auditPresent)
+                    .put("fingerprintMatches", evidence.fingerprintMatches).put("provenanceVerified", false)
+                    .put("licenseVerified", false).put("nativeFormatVerified", false)
+                    .put("contentSafetyValidated", false).put("generationEnabled", false).toString(2)
+                jsonPicker.launch("geverna-model-evidence.json")
+            }) { Text("Save model evidence JSON") }
+            HorizontalDivider()
             Text("Initialization preflight (LI.4)", style = MaterialTheme.typography.titleMedium)
             Text("Read-only checks; no external native session is created. Audit identity is a snapshot, not fresh file verification.")
             val initializationDevice = readDevice(context)
