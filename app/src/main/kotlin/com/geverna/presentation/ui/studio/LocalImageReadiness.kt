@@ -471,6 +471,14 @@ internal fun LocalImageReadinessPanel() {
                 if (exportStatus.isNotEmpty()) Text(exportStatus)
             }
             HorizontalDivider()
+            Text("Classifier compatibility research (LI.5.2)", style = MaterialTheme.typography.titleMedium)
+            Text("Weight estimates only; not measured runtime memory or approved models. Refresh device snapshot in Models to update RAM.")
+            Text(ClassifierCompatibility.report(snapshot?.availableRam), style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = {
+                exportText = ClassifierCompatibility.report(snapshot?.availableRam)
+                exportPicker.launch("geverna-classifier-compatibility.txt")
+            }) { Text("Save classifier compatibility TXT") }
+            HorizontalDivider()
             Text("Safety provider assessment (LI.3)", style = MaterialTheme.typography.titleMedium)
             Text("Research only. No classifier installed or approved. Text structure is not content safety.")
             SafetyProviderResearch.candidates.forEach { provider ->
