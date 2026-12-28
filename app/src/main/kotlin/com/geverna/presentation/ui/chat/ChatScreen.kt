@@ -133,7 +133,8 @@ import kotlinx.coroutines.withContext
 fun ChatScreen(
     chatViewModel: ChatViewModel = hiltViewModel(),
     onBackAction: () -> Unit,
-    onNavigateToLocalModels: () -> Unit = {}
+    onNavigateToLocalModels: () -> Unit = {},
+    onNavigateToImageStudio: () -> Unit = {}
 ) {
     val containerSize = LocalWindowInfo.current.containerSize
     val screenWidthDp = with(LocalDensity.current) { containerSize.width.toDp() }
@@ -396,14 +397,20 @@ fun ChatScreen(
                     resolvePlatformModel(platform, chatPlatformModels)
                 }
             }
-            ComposerPluginControl(
-                selection = pluginSelection,
-                enabled = isIdle,
-                load = chatViewModel::composerPlugins,
-                select = chatViewModel::selectPlugin
-            )
             ChatInputBox(
                 inputState = chatViewModel.question,
+                modelSummary = effortPlatforms.map { it.name + " · " + it.model }.joinToString(" / "),
+                onSelectModels = chatViewModel::openChatModelDialog,
+                modelSelectionEnabled = isIdle && chatViewModel.enabledPlatformsInChat.isNotEmpty(),
+                onOpenImageStudio = onNavigateToImageStudio,
+                pluginControl = {
+                    ComposerPluginControl(
+                        selection = pluginSelection,
+                        enabled = isIdle,
+                        load = chatViewModel::composerPlugins,
+                        select = chatViewModel::selectPlugin
+                    )
+                },
                 chatEnabled = canUseChat,
                 sendButtonEnabled = isIdle,
                 isRunning = !isIdle,
@@ -925,6 +932,11 @@ fun ChatInputBox(
     onFileSelected: (String) -> Unit = {},
     onFileRemoved: (String) -> Unit = {},
     onCancelButtonClick: () -> Unit = {},
+    modelSummary: String? = null,
+    onSelectModels: () -> Unit = {},
+    modelSelectionEnabled: Boolean = false,
+    onOpenImageStudio: (() -> Unit)? = null,
+    pluginControl: (@Composable () -> Unit)? = null,
     onSendButtonClick: () -> Unit = {}
 ) {
     val localStyle = LocalTextStyle.current
@@ -1029,6 +1041,19 @@ fun ChatInputBox(
         }
     }
 
+    val composerIdle = chatEnabled && !isRunning && !copyingMedia && !importingDocuments && pendingDocuments.isEmpty()
+    fun insertTask(task: ComposerTask) {
+        draftFlush.flush(inputState)
+        val updated = appendComposerTask(inputState.text.toString(), task)
+        if (updated == null) {
+            Toast.makeText(context, "Draft is too large for a quick action.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        draftFlush.currentText = null
+        inputState.edit { replace(0, length, updated) }
+        hasQuestionText = updated.isNotBlank()
+        editorGeneration++
+    }
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -1039,6 +1064,16 @@ fun ChatInputBox(
         shadowElevation = 0.dp
     ) {
         Column {
+            if (modelSummary != null) {
+                TextButton(enabled = modelSelectionEnabled && !copyingMedia && !importingDocuments && pendingDocuments.isEmpty(), onClick = {
+                    draftFlush.flush(inputState)
+                    onSelectModels()
+                }, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                    Text(modelSummary.ifBlank { "Select models" }, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Choose chat models")
+                }
+            }
+            pluginControl?.invoke()
             if (copyingMedia) Text("Preparing selected images…", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             if (selectedAttachments.isNotEmpty()) {
                 FileThumbnailRow(selectedAttachments = selectedAttachments, onFileRemoved = onFileRemoved)
@@ -1065,18 +1100,32 @@ fun ChatInputBox(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box {
-                    IconButton(enabled = chatEnabled && !isRunning && !copyingMedia && !importingDocuments, onClick = { attachmentMenuOpen = true }) {
+                    IconButton(enabled = composerIdle, onClick = { attachmentMenuOpen = true }) {
                         Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.attach_file))
                     }
                     DropdownMenu(expanded = attachmentMenuOpen, onDismissRequest = { attachmentMenuOpen = false }) {
-                        DropdownMenuItem(text = { Text("Images") }, enabled = selectedAttachments.size < 10, onClick = {
+                        DropdownMenuItem(text = { Text(if (visionNotice == null) "Images (${selectedAttachments.size}/10)" else "Images — select a vision model") }, enabled = composerIdle && selectedAttachments.size < 10 && visionNotice == null, onClick = {
                             attachmentMenuOpen = false
                             filePickerLauncher.launch("image/*")
                         })
-                        DropdownMenuItem(text = { Text("Import documents (TXT, CSV, JSON, PDF, DOCX, XLSX)") }, onClick = {
+                        DropdownMenuItem(text = { Text("Import documents (TXT, CSV, JSON, PDF, DOCX, XLSX)") }, enabled = composerIdle, onClick = {
                             attachmentMenuOpen = false
                             documentPicker.launch(arrayOf("text/plain", "text/csv", "application/json", "application/octet-stream", "application/vnd.ms-excel", "application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                         })
+                        androidx.compose.material3.HorizontalDivider()
+                        ComposerTask.entries.forEach { task ->
+                            DropdownMenuItem(text = { Text(task.label) }, enabled = composerIdle, onClick = {
+                                attachmentMenuOpen = false
+                                insertTask(task)
+                            })
+                        }
+                        if (onOpenImageStudio != null) {
+                            DropdownMenuItem(text = { Text("Open Image Studio") }, enabled = composerIdle, onClick = {
+                                attachmentMenuOpen = false
+                                draftFlush.flush(inputState)
+                                onOpenImageStudio.invoke()
+                            })
+                        }
                     }
                 }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
