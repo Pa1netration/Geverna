@@ -111,6 +111,8 @@ internal fun LocalImageReadinessPanel() {
             catch (_: Exception) { exportStatus = "Report save failed" }
         }
     }
+    var candidateIndex by remember { mutableIntStateOf(-1) }
+    var candidateAssessment by remember { mutableStateOf<CandidatePackageAssessment.Report?>(null) }
     var packageResult by remember { mutableStateOf<String?>(null) }
     var auditedUri by remember { mutableStateOf<Uri?>(null) }
     var auditedFingerprint by remember { mutableStateOf<String?>(null) }
@@ -129,6 +131,8 @@ internal fun LocalImageReadinessPanel() {
     val packagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && !probing) {
             probing = true
+            val selectedIndex = candidateIndex
+            candidateAssessment = null
             packageResult = null
             auditedUri = null
             auditedFingerprint = null
@@ -155,11 +159,14 @@ internal fun LocalImageReadinessPanel() {
                         val assessment = ModelCompatibilityRegistry.assess(result, device.availableRam, device.freeStorage,
                             device.arm64 && android.os.Process.is64Bit(), device.lowMemory, device.thermalStatus)
                         val report = "PASS: package entries match declared hashes and sizes. ${result.files} files; ${gib(result.payloadBytes)} payload.\nFree app storage: ${gib(device.freeStorage)}. No files installed.\n" + ModelCompatibilityRegistry.report(assessment)
-                        assessment.fingerprint to report
+                        val candidateReport = if (selectedIndex >= 0) CandidatePackageAssessment.assess(selectedIndex, result,
+                            device.freeStorage, device.availableRam, assessment.abiOk) else null
+                        Triple(assessment.fingerprint, report, candidateReport)
                     }
                     auditedUri = uri
                     auditedFingerprint = audited.first
                     packageResult = audited.second
+                    candidateAssessment = audited.third
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     packageResult = "Audit cancelled. No model installed."
                     throw e
@@ -886,6 +893,41 @@ internal fun LocalImageReadinessPanel() {
             }
             if (tab == 1) {
             HorizontalDivider()
+            Text("Candidate package assessment (LI.2)", style = MaterialTheme.typography.titleMedium)
+            Text("Select a research candidate before auditing a package. Selection is not proof of architecture or provenance.")
+            DiffusionCandidateResearch.candidates.forEachIndexed { index, candidate ->
+                OutlinedButton(enabled = !probing, onClick = {
+                    candidateIndex = index
+                    candidateAssessment = null
+                }) { Text((if (candidateIndex == index) "Selected: " else "Select: ") + candidate.name) }
+            }
+            Text("No native model parsing or loading. Generation eligibility: BLOCKED")
+            candidateAssessment?.let { report ->
+                Text(report.text(), style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(enabled = !probing, onClick = {
+                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Candidate package assessment", report.text()))
+                }) { Text("Copy package assessment") }
+                OutlinedButton(enabled = !probing, onClick = {
+                    exportText = report.text()
+                    exportPicker.launch("geverna-candidate-package.txt")
+                }) { Text("Save package assessment TXT") }
+                OutlinedButton(enabled = !probing, onClick = {
+                    val components = JSONArray()
+                    report.entries.forEach { e -> components.put(JSONObject().put("role", e.role).put("name", e.name).put("bytes", e.size).put("sha256", e.hash)) }
+                    exportText = JSONObject().put("phase", "1.7.0-LI.2").put("auditSnapshot", true)
+                        .put("candidate", report.candidate).put("candidateAssociationVerified", false)
+                        .put("fingerprint", report.fingerprint).put("components", components)
+                        .put("payloadBytes", report.payloadBytes).put("freeStorageBytes", report.freeStorage)
+                        .put("availableRamBytes", report.availableRam).put("payloadFitsSnapshot", report.payloadFits)
+                        .put("arm64Process", report.abiOk).put("manifestRuntime", "MNN 3.6.1")
+                        .put("requiredRamBytes", JSONObject.NULL).put("requiredStorageBytes", JSONObject.NULL)
+                        .put("provenanceVerified", false).put("licenseVerified", false).put("nativeFormatVerified", false)
+                        .put("externalModelValidated", false).put("contentSafetyValidated", false)
+                        .put("generationEnabled", false).put("eligibility", "BLOCKED").toString(2)
+                    jsonPicker.launch("geverna-candidate-package.json")
+                }) { Text("Save package assessment JSON") }
+            }
+            HorizontalDivider()
             Text("Model package audit (experimental)", style = MaterialTheme.typography.titleMedium)
             Text("Checks declared components, sizes and SHA-256 hashes in a Geverna ZIP envelope. Does not verify native model format, authenticity or safety. No extraction or initialization.")
             OutlinedButton(enabled = !probing && !loading, onClick = { packagePicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }) { Text("Select model package for audit") }
@@ -928,11 +970,13 @@ internal fun LocalImageReadinessPanel() {
                         } catch (e: kotlinx.coroutines.CancellationException) {
                             auditedUri = null
                             auditedFingerprint = null
+                            candidateAssessment = null
                             revalidationResult = "Revalidation cancelled. Audit the package again before retrying. External loading blocked."
                             throw e
                         } catch (_: Exception) {
                             auditedUri = null
                             auditedFingerprint = null
+                            candidateAssessment = null
                             revalidationResult = "FAIL: package changed, unreadable, invalid, or resource guard/time limit reached. Audit again. External loading blocked."
                         } finally {
                             packageJob = null
