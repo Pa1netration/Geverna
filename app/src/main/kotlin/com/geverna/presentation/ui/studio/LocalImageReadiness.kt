@@ -471,6 +471,11 @@ internal fun LocalImageReadinessPanel() {
                 if (exportStatus.isNotEmpty()) Text(exportStatus)
             }
             HorizontalDivider()
+            Text("Native APK ABI audit (LI.5.6)", style = MaterialTheme.typography.titleMedium)
+            Text("Developer-only static ELF inspection of an APK: architecture, SHA-256, SONAME, dependencies and selected JNI/MNN exports.")
+            Text("Run scripts/tests/audit_native_apk.py in Termux. Reports are not imported as approval evidence.", style = MaterialTheme.typography.bodySmall)
+            Text("Native loading, runtime compatibility and content safety remain unverified. Production generation remains blocked.", style = MaterialTheme.typography.bodySmall)
+            HorizontalDivider()
             Text("External backend review (LI.5.5)", style = MaterialTheme.typography.titleMedium)
             Text("Read-only architecture and license review. The reference backend is not bundled or executed.")
             Text("Geverna MNN 3.6.1 retained. Reference MNN 3.2.1: native compatibility not validated.", style = MaterialTheme.typography.bodySmall)
