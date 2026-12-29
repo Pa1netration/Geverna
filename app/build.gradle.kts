@@ -134,22 +134,35 @@ extensions.configure<ApplicationExtension> {
     sourceSets.getByName("main").assets.srcDir(file("../third_party/mnn-probe/assets"))
 }
 
+// Stage the original NDK notice as a generated asset for each variant.
+abstract class StageNdkRuntimeNotice : org.gradle.api.DefaultTask() {
+    @get:org.gradle.api.tasks.InputFile
+    @get:org.gradle.api.tasks.PathSensitive(org.gradle.api.tasks.PathSensitivity.NONE)
+    abstract val noticeFile: org.gradle.api.file.RegularFileProperty
+
+    @get:org.gradle.api.tasks.OutputDirectory
+    abstract val outputDirectory: org.gradle.api.file.DirectoryProperty
+
+    @org.gradle.api.tasks.TaskAction
+    fun stage() {
+        val source = noticeFile.get().asFile
+        require(source.isFile && source.length() > 0) { "NDK NOTICE is missing or empty" }
+        val target = outputDirectory.get().asFile.resolve("ndk-runtime-notices/NOTICE")
+        target.parentFile.mkdirs()
+        source.copyTo(target, overwrite = true)
+    }
+}
+
 extensions.configure<ApplicationAndroidComponentsExtension> {
-    // Preserve the actual NDK distribution notice alongside its shared runtime.
     val ndkNotice = sdkComponents.ndkDirectory.map { it.file("NOTICE") }
-    val noticeDir = project.layout.buildDirectory.dir("generated/ndkRuntimeNotices")
-    val stageNotice = tasks.register<org.gradle.api.tasks.Copy>("stageNdkRuntimeNotice") {
-        from(ndkNotice)
-        into(noticeDir.map { it.dir("ndk-runtime-notices") })
-        // The APK audit also rejects a missing or empty notice.
-    }
-    project.extensions.configure<ApplicationExtension> {
-        sourceSets.getByName("main").assets.srcDir(noticeDir)
-    }
-    tasks.configureEach {
-        if (name.startsWith("merge") && name.endsWith("Assets")) dependsOn(stageNotice)
-    }
     onVariants { variant ->
+        val variantName = variant.name.replaceFirstChar { it.uppercaseChar() }
+        val stageNotice = tasks.register<StageNdkRuntimeNotice>("stage${variantName}NdkRuntimeNotice") {
+            noticeFile.set(ndkNotice)
+        }
+        requireNotNull(variant.sources.assets).addGeneratedSourceDirectory(
+            stageNotice, StageNdkRuntimeNotice::outputDirectory
+        )
         variant.androidTest?.sources?.assets?.addStaticSourceDirectory("$projectDir/schemas")
     }
 }
