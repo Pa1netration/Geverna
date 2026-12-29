@@ -86,6 +86,31 @@ internal fun LocalImageReadinessPanel() {
     var sequentialRunning by remember { mutableStateOf(false) }
     val sequentialCancel = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
 
+    var trainedResult by remember { mutableStateOf("NOT RUN") }
+    val trainedPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && !probing) {
+            probing = true
+            trainedResult = "Running trained classifier smoke test"
+            scope.launch {
+                try {
+                    trainedResult = withContext(Dispatchers.IO) {
+                        val job = coroutineContext
+                        val start = SystemClock.elapsedRealtime()
+                        TrainedClassifierProbe.run(context, uri) {
+                            job.ensureActive()
+                            check(SystemClock.elapsedRealtime() - start < 300_000L)
+                            val d = readDevice(context)
+                            check(loadingResourcesOk(d) && d.availableRam >= 2L * 1024 * 1024 * 1024 && d.freeStorage >= 256L * 1024 * 1024)
+                        }
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (_: LinkageError) { trainedResult = "FAIL: native runtime linkage" }
+                catch (_: Exception) { trainedResult = "FAIL: bundle, tensor contract or resource guard. Generation: BLOCKED." }
+                finally { probing = false }
+            }
+        }
+    }
+
     var suiteSteps by remember { mutableStateOf<List<ReadinessStep>>(emptyList()) }
     var suiteRunning by remember { mutableStateOf(false) }
     var suiteCancel by remember { mutableStateOf(false) }
@@ -515,6 +540,17 @@ internal fun LocalImageReadinessPanel() {
                     exportPicker.launch("geverna-li6-sequential-runtime.txt")
                 }) { Text("Save sequential runtime TXT") }
             }
+            HorizontalDivider()
+            Text("Trained classifier Android smoke (LI.6.1)", style = MaterialTheme.typography.titleMedium)
+            Text("Select the CI benign bundle. Actual ONNX models, two pretokenized text fixtures and one neutral RGB fixture. No user prompt or safety verdict; generation remains blocked.")
+            OutlinedButton(enabled = !probing && !loading, onClick = {
+                trainedPicker.launch(arrayOf("application/zip", "application/octet-stream"))
+            }) { Text("Select bundle and run trained models") }
+            Text(trainedResult, style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(enabled = !probing && trainedResult != "NOT RUN", onClick = {
+                exportText = trainedResult
+                exportPicker.launch("geverna-li61-android-smoke.txt")
+            }) { Text("Save trained classifier report") }
             HorizontalDivider()
             Text("Classifier evaluation evidence (LI.5.8)", style = MaterialTheme.typography.titleMedium)
             Text("Developer-only signed aggregate evaluation reports: Malay and English text, image output, model and dataset fingerprints. No raw test content is imported.")

@@ -1,0 +1,143 @@
+package com.geverna.presentation.ui.studio
+
+import android.content.Context
+import android.net.Uri
+import android.os.Debug
+import android.os.SystemClock
+import ai.onnxruntime.OnnxJavaType
+import ai.onnxruntime.OnnxTensor
+import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.OrtSession
+import ai.onnxruntime.TensorInfo
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.FloatBuffer
+import java.nio.IntBuffer
+import java.nio.LongBuffer
+import java.security.MessageDigest
+import java.util.zip.ZipInputStream
+import org.json.JSONArray
+
+/** Actual trained-model execution, restricted to developer smoke testing. No safety verdicts. */
+internal object TrainedClassifierProbe {
+    private data class Artifact(val bytes: Long, val hash: String?)
+    private val artifacts = mapOf(
+        "text.onnx" to Artifact(141509564L, "156b2b60eb1606d4f3c25913bb4dfc234b0be9b7bb85f29365cf29729f3ce2aa"),
+        "image.onnx" to Artifact(13137569L, "8c28c49d9075f3ad15ebdc2961f02d5b3f99be944815b848b49c9f0e6f3fb689"),
+        "fixtures.json" to Artifact(16384L, null),
+    )
+    private val busy = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    fun run(context: Context, uri: Uri, checkpoint: () -> Unit): String {
+        check(busy.compareAndSet(false, true)) { "Already running" }
+        var dir: File? = null
+        try {
+            checkpoint()
+            val work = java.nio.file.Files.createTempDirectory(context.cacheDir.toPath(), "li61-").toFile()
+            dir = work
+            checkNotNull(context.contentResolver.openInputStream(uri)).use { raw ->
+                ZipInputStream(raw.buffered()).use { zip ->
+                    val seen = mutableSetOf<String>()
+                    while (true) {
+                        checkpoint()
+                        val entry = zip.nextEntry ?: break
+                        val spec = artifacts[entry.name] ?: error("Unexpected bundle member")
+                        check(!entry.isDirectory && seen.add(entry.name))
+                        val digest = MessageDigest.getInstance("SHA-256")
+                        var count = 0L
+                        File(work, entry.name).outputStream().buffered().use { out ->
+                            val buffer = ByteArray(65536)
+                            while (true) {
+                                checkpoint()
+                                val n = zip.read(buffer)
+                                if (n < 0) break
+                                count += n
+                                check(count <= spec.bytes)
+                                digest.update(buffer, 0, n)
+                                out.write(buffer, 0, n)
+                            }
+                        }
+                        if (spec.hash != null) {
+                            check(count == spec.bytes)
+                            check(digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) } == spec.hash)
+                        } else check(count > 0)
+                        zip.closeEntry()
+                    }
+                    check(seen == artifacts.keys)
+                }
+            }
+            val vectors = JSONArray(File(work, "fixtures.json").readText())
+            check(vectors.length() == 2)
+            val report = StringBuilder("LI.6.1 trained-model Android smoke test\nPinned ONNX SHA-256: PASS\n")
+            val env = OrtEnvironment.getEnvironment()
+            checkpoint()
+            session(env, File(work, "text.onnx")) { s ->
+                check(s.inputNames.contains("input_ids") && s.inputNames.all { it in setOf("input_ids", "attention_mask", "token_type_ids") })
+                for (i in 0..1) {
+                    checkpoint()
+                    val fixture = vectors.getJSONObject(i)
+                    val n = fixture.getJSONArray("input_ids").length()
+                    check(n in 1..128)
+                    val feed = mutableMapOf<String, OnnxTensor>()
+                    try {
+                        for ((name, node) in s.inputInfo) {
+                            val info = node.info as TensorInfo
+                            val a = fixture.getJSONArray(name)
+                            check(a.length() == n)
+                            val values = LongArray(n) { j -> a.getLong(j).also { check(it in 0..1000000) } }
+                            val shape = longArrayOf(1, n.toLong())
+                            feed[name] = when (info.type) {
+                                OnnxJavaType.INT64 -> OnnxTensor.createTensor(env, LongBuffer.wrap(values), shape)
+                                OnnxJavaType.INT32 -> OnnxTensor.createTensor(env, IntBuffer.wrap(IntArray(n) { values[it].toInt() }), shape)
+                                else -> error("Unexpected input type")
+                            }
+                        }
+                        measure(s, feed, 16, "Text fixture ${i+1}", report)
+                    } finally { feed.values.forEach { it.close() } }
+                }
+            }
+            checkpoint()
+            session(env, File(work, "image.onnx")) { s ->
+                val node = s.inputInfo.entries.single()
+                val info = node.value.info as TensorInfo
+                val shape = info.shape.copyOf()
+                check(shape.size == 4 && (shape[0] == 1L || shape[0] == -1L))
+                shape[0] = 1
+                check(shape.contentEquals(longArrayOf(1,3,224,224)) || shape.contentEquals(longArrayOf(1,224,224,3)))
+                val n = 3 * 224 * 224
+                val tensor = when (info.type) {
+                    OnnxJavaType.FLOAT -> OnnxTensor.createTensor(env, FloatBuffer.wrap(FloatArray(n) { 128f }), shape)
+                    OnnxJavaType.UINT8 -> OnnxTensor.createTensor(env, ByteBuffer.wrap(ByteArray(n) { 128.toByte() }), shape, OnnxJavaType.UINT8)
+                    else -> error("Unexpected image input type")
+                }
+                tensor.use { measure(s, mapOf(node.key to it), 3, "Neutral RGB fixture", report) }
+            }
+            checkpoint()
+            return report.append("SMOKE_PASS: 3/3\nText vectors prepared in CI; no Android tokenizer.\nFixture provenance is not independently authenticated.\nNo safety verdicts. Content safety: Not validated. Generation: BLOCKED.").toString()
+        } finally {
+            try { dir?.deleteRecursively() } finally { busy.set(false) }
+        }
+    }
+
+    private fun session(env: OrtEnvironment, model: File, action: (OrtSession) -> Unit) {
+        OrtSession.SessionOptions().use { options ->
+            options.setIntraOpNumThreads(2)
+            options.setInterOpNumThreads(1)
+            env.createSession(model.absolutePath, options).use(action)
+        }
+    }
+
+    private fun measure(s: OrtSession, feed: Map<String, OnnxTensor>, expected: Int, label: String, report: StringBuilder) {
+        val heap = Debug.getNativeHeapAllocatedSize()
+        val start = SystemClock.elapsedRealtimeNanos()
+        s.run(feed).use { result ->
+            check(result.size() == 1)
+            val value = result[0] as OnnxTensor
+            check(value.info.shape.contentEquals(longArrayOf(1, expected.toLong())))
+            val values = value.floatBuffer ?: error("Unexpected output type")
+            check(values.remaining() == expected)
+            while (values.hasRemaining()) check(values.get().isFinite())
+        }
+        report.append("$label: PASS; elapsed ms: ${(SystemClock.elapsedRealtimeNanos()-start)/1e6}; native heap delta bytes: ${Debug.getNativeHeapAllocatedSize()-heap}\n")
+    }
+}
