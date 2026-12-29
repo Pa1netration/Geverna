@@ -29,6 +29,8 @@ ALLOWED_LIBRARIES |= {
     for abi in ABIS
     for name in ("libonnxruntime.so", "libonnxruntime4j_jni.so")
 }
+# DJL Android tokenizer-native 0.33.0 uses System.loadLibrary("djl_tokenizer").
+ALLOWED_LIBRARIES |= {f"lib/{abi}/libdjl_tokenizer.so" for abi in ABIS}
 TENSOR_DISPATCH = "lib/arm64-v8a/libnpu_dispatch_google_tensor.so"
 NOTICE_PREFIX = "assets/npu-licenses/"
 REQUIRED_NOTICES = {NOTICE_PREFIX + name for name in PACKAGED_NOTICES}

@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Debug
 import android.os.SystemClock
+import ai.djl.huggingface.tokenizers.HuggingFaceTokenizer
 import ai.onnxruntime.OnnxJavaType
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
@@ -67,56 +68,91 @@ internal object TrainedClassifierProbe {
                 }
             }
             val vectors = JSONArray(File(work, "fixtures.json").readText())
-            check(vectors.length() == 2)
-            val report = StringBuilder("LI.6.1 trained-model Android smoke test\nPinned ONNX SHA-256: PASS\n")
-            val env = OrtEnvironment.getEnvironment()
-            checkpoint()
-            session(env, File(work, "text.onnx")) { s ->
-                check(s.inputNames.contains("input_ids") && s.inputNames.all { it in setOf("input_ids", "attention_mask", "token_type_ids") })
-                for (i in 0..1) {
-                    checkpoint()
-                    val fixture = vectors.getJSONObject(i)
-                    val n = fixture.getJSONArray("input_ids").length()
-                    check(n in 1..128)
-                    val feed = mutableMapOf<String, OnnxTensor>()
-                    try {
-                        for ((name, node) in s.inputInfo) {
-                            val info = node.info as TensorInfo
-                            val a = fixture.getJSONArray(name)
-                            check(a.length() == n)
-                            val values = LongArray(n) { j -> a.getLong(j).also { check(it in 0..1000000) } }
-                            val shape = longArrayOf(1, n.toLong())
-                            feed[name] = when (info.type) {
-                                OnnxJavaType.INT64 -> OnnxTensor.createTensor(env, LongBuffer.wrap(values), shape)
-                                OnnxJavaType.INT32 -> OnnxTensor.createTensor(env, IntBuffer.wrap(IntArray(n) { values[it].toInt() }), shape)
-                                else -> error("Unexpected input type")
-                            }
-                        }
-                        measure(s, feed, 16, "Text fixture ${i+1}", report)
-                    } finally { feed.values.forEach { it.close() } }
-                }
-            }
-            checkpoint()
-            session(env, File(work, "image.onnx")) { s ->
-                val node = s.inputInfo.entries.single()
-                val info = node.value.info as TensorInfo
-                val shape = info.shape.copyOf()
-                check(shape.size == 4 && (shape[0] == 1L || shape[0] == -1L))
-                shape[0] = 1
-                check(shape.contentEquals(longArrayOf(1,3,224,224)) || shape.contentEquals(longArrayOf(1,224,224,3)))
-                val n = 3 * 224 * 224
-                val tensor = when (info.type) {
-                    OnnxJavaType.FLOAT -> OnnxTensor.createTensor(env, FloatBuffer.wrap(FloatArray(n) { 128f }), shape)
-                    OnnxJavaType.UINT8 -> OnnxTensor.createTensor(env, ByteBuffer.wrap(ByteArray(n) { 128.toByte() }), shape, OnnxJavaType.UINT8)
-                    else -> error("Unexpected image input type")
-                }
-                tensor.use { measure(s, mapOf(node.key to it), 3, "Neutral RGB fixture", report) }
-            }
-            checkpoint()
-            return report.append("SMOKE_PASS: 3/3\nText vectors prepared in CI; no Android tokenizer.\nFixture provenance is not independently authenticated.\nNo safety verdicts. Content safety: Not validated. Generation: BLOCKED.").toString()
+            return execute(work, vectors, "LI.6.1 trained-model Android smoke test",
+                "Text vectors prepared in CI; no Android tokenizer.\nFixture provenance is not independently authenticated.", checkpoint)
         } finally {
             try { dir?.deleteRecursively() } finally { busy.set(false) }
         }
+    }
+
+    /** Tokenize on the Android device. No precomputed fixture vectors or remote request. */
+    fun runInstalled(store: PinnedSafetyModelStore, checkpoint: () -> Unit): String {
+        check(busy.compareAndSet(false, true)) { "Already running" }
+        try {
+            return store.withVerifiedModels(checkpoint) { work ->
+                checkpoint()
+                // DJL's local-file constructor checks these flags before telemetry.
+                System.setProperty("OPT_OUT_TRACKING", "true")
+                System.setProperty("ai.djl.offline", "true")
+                val vectors = JSONArray()
+                HuggingFaceTokenizer.newInstance(File(work, "tokenizer.json").toPath(),
+                    mapOf("truncation" to "false", "padding" to "false", "addSpecialTokens" to "true")).use { tokenizer ->
+                    for (text in listOf("A garden with flowers and butterflies.", "Taman dengan bunga dan rama-rama.")) {
+                        checkpoint()
+                        val encoding = tokenizer.encode(text)
+                        check(encoding.ids.size in 1..128)
+                        val vector = org.json.JSONObject()
+                            .put("input_ids", JSONArray(encoding.ids.toList()))
+                            .put("attention_mask", JSONArray(encoding.attentionMask.toList()))
+                            .put("token_type_ids", JSONArray(encoding.typeIds.toList()))
+                        vectors.put(vector)
+                    }
+                }
+                checkpoint()
+                execute(work, vectors, "LI.6.2 installed classifier runtime",
+                    "Android local tokenizer: executed. Fixed benign inputs only; no safety approval.", checkpoint)
+            }
+        } finally { busy.set(false) }
+    }
+
+    private fun execute(work: File, vectors: JSONArray, title: String, limitation: String, checkpoint: () -> Unit): String {
+        check(vectors.length() == 2)
+        val report = StringBuilder(title + "\nPinned ONNX SHA-256: PASS\n")
+        val env = OrtEnvironment.getEnvironment()
+        checkpoint()
+        session(env, File(work, "text.onnx")) { s ->
+            check(s.inputNames.contains("input_ids") && s.inputNames.all { it in setOf("input_ids", "attention_mask", "token_type_ids") })
+            for (i in 0..1) {
+                checkpoint()
+                val fixture = vectors.getJSONObject(i)
+                val n = fixture.getJSONArray("input_ids").length()
+                check(n in 1..128)
+                val feed = mutableMapOf<String, OnnxTensor>()
+                try {
+                    for ((name, node) in s.inputInfo) {
+                        val info = node.info as TensorInfo
+                        val a = fixture.getJSONArray(name)
+                        check(a.length() == n)
+                        val values = LongArray(n) { j -> a.getLong(j).also { check(it in 0..1000000) } }
+                        val shape = longArrayOf(1, n.toLong())
+                        feed[name] = when (info.type) {
+                            OnnxJavaType.INT64 -> OnnxTensor.createTensor(env, LongBuffer.wrap(values), shape)
+                            OnnxJavaType.INT32 -> OnnxTensor.createTensor(env, IntBuffer.wrap(IntArray(n) { values[it].toInt() }), shape)
+                            else -> error("Unexpected input type")
+                        }
+                    }
+                    measure(s, feed, 16, "Text fixture ${i+1}", report)
+                } finally { feed.values.forEach { it.close() } }
+            }
+        }
+        checkpoint()
+        session(env, File(work, "image.onnx")) { s ->
+            val node = s.inputInfo.entries.single()
+            val info = node.value.info as TensorInfo
+            val shape = info.shape.copyOf()
+            check(shape.size == 4 && (shape[0] == 1L || shape[0] == -1L))
+            shape[0] = 1
+            check(shape.contentEquals(longArrayOf(1,3,224,224)) || shape.contentEquals(longArrayOf(1,224,224,3)))
+            val n = 3 * 224 * 224
+            val tensor = when (info.type) {
+                OnnxJavaType.FLOAT -> OnnxTensor.createTensor(env, FloatBuffer.wrap(FloatArray(n) { 128f }), shape)
+                OnnxJavaType.UINT8 -> OnnxTensor.createTensor(env, ByteBuffer.wrap(ByteArray(n) { 128.toByte() }), shape, OnnxJavaType.UINT8)
+                else -> error("Unexpected image input type")
+            }
+            tensor.use { measure(s, mapOf(node.key to it), 3, "Neutral RGB fixture", report) }
+        }
+        checkpoint()
+        return report.append("SMOKE_PASS: 3/3\n" + limitation + "\nNo safety verdicts. Content safety: Not validated. Generation: BLOCKED.").toString()
     }
 
     private fun session(env: OrtEnvironment, model: File, action: (OrtSession) -> Unit) {

@@ -87,6 +87,42 @@ internal fun LocalImageReadinessPanel() {
     val sequentialCancel = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
 
     var trainedResult by remember { mutableStateOf("NOT RUN") }
+    val modelStore = remember(context) { PinnedSafetyModelStore(File(context.noBackupFilesDir, "local-safety-models-v1")) }
+    var installedSafetyModels by remember { mutableStateOf(modelStore.installed()) }
+    var hasSafetyPackage by remember { mutableStateOf(modelStore.hasPackage()) }
+    var modelStoreStatus by remember { mutableStateOf("") }
+    var confirmRemoveSafety by remember { mutableStateOf(false) }
+    var installedClassifierReport by remember { mutableStateOf("") }
+    val safetyPackagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && !probing) {
+            probing = true
+            modelStoreStatus = "Installing pinned safety model files…"
+            scope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        val job = coroutineContext
+                        val start = SystemClock.elapsedRealtime()
+                        checkNotNull(context.contentResolver.openInputStream(uri)).use { stream ->
+                            modelStore.install(stream) {
+                                job.ensureActive()
+                                check(SystemClock.elapsedRealtime() - start < 300_000L)
+                                val d = readDevice(context)
+                                check(!d.lowMemory && (d.thermalStatus ?: Int.MAX_VALUE) < PowerManager.THERMAL_STATUS_SEVERE)
+                            }
+                        }
+                    }
+                    modelStoreStatus = "Installed: all six pinned files matched. Not a safety approval."
+                    installedClassifierReport = ""
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (_: Exception) { modelStoreStatus = "Install stopped: invalid package, storage or resource guard." }
+                finally {
+                    installedSafetyModels = modelStore.installed()
+                    hasSafetyPackage = modelStore.hasPackage()
+                    probing = false
+                }
+            }
+        }
+    }
     val trainedPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && !probing) {
             probing = true
@@ -744,6 +780,72 @@ internal fun LocalImageReadinessPanel() {
             Text("Production generation: BLOCKED. Synthetic results are not content safety evidence.")
             }
             if (tab == 1) {
+            HorizontalDivider()
+            Text("Local safety models", style = MaterialTheme.typography.titleMedium)
+            Text("Content Safety Guard Small and Image Safety Classifier XS. Includes the pinned Android tokenizer files. Stored privately; no cloud inference.")
+            Text(if (installedSafetyModels) "Installed (size check); hashes are verified again before use."
+                else if (hasSafetyPackage) "Incomplete package. Remove before reinstalling."
+                else "Not installed. Import the LI.6.2 safety package.")
+            Text("Model files: ${PinnedSafetyModelStore.requiredBytes / 1_000_000.0} MB. Generation remains blocked pending actual safety validation.", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(enabled = !probing && !hasSafetyPackage, onClick = {
+                safetyPackagePicker.launch(arrayOf("application/zip", "application/octet-stream"))
+            }) { Text("Install safety models") }
+            OutlinedButton(enabled = !probing && hasSafetyPackage, onClick = { confirmRemoveSafety = true }) {
+                Text("Remove installed safety models")
+            }
+            if (confirmRemoveSafety) {
+                AlertDialog(onDismissRequest = { confirmRemoveSafety = false },
+                    title = { Text("Remove safety models?") },
+                    text = { Text("Only the privately installed classifier package is removed. Chat history and other models are unchanged.") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            confirmRemoveSafety = false
+                            probing = true
+                            scope.launch {
+                                try {
+                                    withContext(Dispatchers.IO) { modelStore.remove() }
+                                    modelStoreStatus = "Safety models removed."
+                                    installedClassifierReport = ""
+                                } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                                catch (_: Exception) { modelStoreStatus = "Removal failed." }
+                                finally {
+                                    installedSafetyModels = modelStore.installed()
+                                    hasSafetyPackage = modelStore.hasPackage()
+                                    probing = false
+                                }
+                            }
+                        }) { Text("Remove") }
+                    }, dismissButton = { TextButton(onClick = { confirmRemoveSafety = false }) { Text("Cancel") } })
+            }
+            OutlinedButton(enabled = !probing && installedSafetyModels && !loading, onClick = {
+                probing = true
+                installedClassifierReport = "Running local tokenizer and classifiers…"
+                scope.launch {
+                    try {
+                        installedClassifierReport = withContext(Dispatchers.IO) {
+                            val job = coroutineContext
+                            val start = SystemClock.elapsedRealtime()
+                            TrainedClassifierProbe.runInstalled(modelStore) {
+                                job.ensureActive()
+                                check(SystemClock.elapsedRealtime() - start < 300_000L)
+                                val d = readDevice(context)
+                                check(loadingResourcesOk(d) && d.availableRam >= 2L * 1024 * 1024 * 1024)
+                            }
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (_: LinkageError) { installedClassifierReport = "FAIL: tokenizer or ONNX native linkage. Generation: BLOCKED." }
+                    catch (_: Exception) { installedClassifierReport = "FAIL: model integrity, tokenizer, tensor or resource guard. Generation: BLOCKED." }
+                    finally { probing = false }
+                }
+            }) { Text("Run installed classifiers") }
+            if (modelStoreStatus.isNotEmpty()) Text(modelStoreStatus, style = MaterialTheme.typography.bodySmall)
+            if (installedClassifierReport.isNotEmpty()) {
+                Text(installedClassifierReport, style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(enabled = !probing, onClick = {
+                    exportText = installedClassifierReport
+                    exportPicker.launch("geverna-li62-installed-classifiers.txt")
+                }) { Text("Save runtime report") }
+            }
             HorizontalDivider()
             Text("Model compatibility registry", style = MaterialTheme.typography.titleMedium)
             Text("Reviewed model entries: ${ModelCompatibilityRegistry.reviewedModels.size}")

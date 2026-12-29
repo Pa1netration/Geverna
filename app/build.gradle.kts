@@ -41,7 +41,7 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.geverna.ai"
         minSdk = 31
         targetSdk = 37
-        versionCode = 106
+        versionCode = 107
         versionName = "1.7.0"
 
         packageAbi?.let { abi -> ndk { abiFilters.add(abi) } }
@@ -143,6 +143,8 @@ ksp {
 
 dependencies {
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.23.2")
+    implementation("ai.djl.huggingface:tokenizers:0.33.0")
+    implementation("ai.djl.android:tokenizer-native:0.33.0")
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     // Android
     implementation(libs.androidx.core.ktx)
