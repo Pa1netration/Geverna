@@ -82,6 +82,10 @@ internal fun LocalImageReadinessPanel() {
     val scope = rememberCoroutineScope()
     var probing by remember { mutableStateOf(false) }
     var ortProbeResult by remember { mutableStateOf("NOT RUN") }
+    var sequentialResult by remember { mutableStateOf<SequentialRuntimeDiagnostic.Report?>(null) }
+    var sequentialRunning by remember { mutableStateOf(false) }
+    val sequentialCancel = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+
     var suiteSteps by remember { mutableStateOf<List<ReadinessStep>>(emptyList()) }
     var suiteRunning by remember { mutableStateOf(false) }
     var suiteCancel by remember { mutableStateOf(false) }
@@ -470,6 +474,46 @@ internal fun LocalImageReadinessPanel() {
                     jsonPicker.launch("geverna-benchmark.json")
                 }) { Text("Save benchmark JSON") }
                 if (exportStatus.isNotEmpty()) Text(exportStatus)
+            }
+            HorizontalDivider()
+            Text("Sequential runtime diagnostics (LI.6)", style = MaterialTheme.typography.titleMedium)
+            Text("Four fixed CPU probes in order: MNN, ONNX, MNN, ONNX. Resource checks at each boundary. Not a diffusion benchmark.")
+            OutlinedButton(enabled = !probing && !loading, onClick = {
+                probing = true
+                sequentialRunning = true
+                sequentialCancel.set(false)
+                sequentialResult = null
+                scope.launch {
+                    try {
+                        sequentialResult = withContext(Dispatchers.IO) {
+                            val job = coroutineContext
+                            SequentialRuntimeDiagnostic.run(
+                                sample = {
+                                    val d = readDevice(context)
+                                    SequentialRuntimeDiagnostic.Sample(d.availableRam, Debug.getNativeHeapAllocatedSize(), d.thermalStatus, loadingResourcesOk(d))
+                                },
+                                clock = { SystemClock.elapsedRealtimeNanos() },
+                                cancelled = { sequentialCancel.get() },
+                                checkpoint = { job.ensureActive() },
+                                mnn = { MnnProbe.runSerializedModelInference() },
+                                ort = { OfflineOrtProbe.run(context) },
+                            )
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (_: Exception) { sequentialResult = SequentialRuntimeDiagnostic.Report("FAIL", emptyList()) }
+                    finally { sequentialRunning = false; probing = false }
+                }
+            }) { Text("Run sequential runtime diagnostics") }
+            if (sequentialRunning) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                OutlinedButton(onClick = { sequentialCancel.set(true) }) { Text("Cancel remaining runtime probes") }
+            }
+            sequentialResult?.let { report ->
+                Text(report.text(), style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(enabled = !probing, onClick = {
+                    exportText = report.text()
+                    exportPicker.launch("geverna-li6-sequential-runtime.txt")
+                }) { Text("Save sequential runtime TXT") }
             }
             HorizontalDivider()
             Text("Classifier evaluation evidence (LI.5.8)", style = MaterialTheme.typography.titleMedium)
