@@ -31,6 +31,9 @@ ALLOWED_LIBRARIES |= {
 }
 # DJL Android tokenizer-native 0.33.0 uses System.loadLibrary("djl_tokenizer").
 ALLOWED_LIBRARIES |= {f"lib/{abi}/libdjl_tokenizer.so" for abi in ABIS}
+# The NDK shared STL is required by the DJL tokenizer JNI library.
+ALLOWED_LIBRARIES |= {f"lib/{abi}/libc++_shared.so" for abi in ABIS}
+NDK_NOTICE = "assets/ndk-runtime-notices/NOTICE"
 TENSOR_DISPATCH = "lib/arm64-v8a/libnpu_dispatch_google_tensor.so"
 NOTICE_PREFIX = "assets/npu-licenses/"
 REQUIRED_NOTICES = {NOTICE_PREFIX + name for name in PACKAGED_NOTICES}
@@ -74,6 +77,11 @@ def audit_apk(path, require_mnn_probe=False):
         }
         if unexpected:
             raise ValueError(f"Unexpected native libraries or vendor files: {sorted(unexpected)}")
+        for abi in ABIS:
+            if f"lib/{abi}/libdjl_tokenizer.so" in files:
+                for name in (f"lib/{abi}/libc++_shared.so", NDK_NOTICE):
+                    if name not in files or apk.getinfo(name).file_size == 0:
+                        raise ValueError(f"Missing or empty DJL runtime dependency: {name}")
         if require_mnn_probe:
             for name in MNN_PROBE_LIBRARIES | MNN_PROBE_NOTICES:
                 if name not in files or apk.getinfo(name).file_size == 0:

@@ -45,6 +45,9 @@ extensions.configure<ApplicationExtension> {
         versionName = "1.7.0"
 
         packageAbi?.let { abi -> ndk { abiFilters.add(abi) } }
+        externalNativeBuild {
+            cmake { arguments.add("-DANDROID_STL=c++_shared") }
+        }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -132,6 +135,20 @@ extensions.configure<ApplicationExtension> {
 }
 
 extensions.configure<ApplicationAndroidComponentsExtension> {
+    // Preserve the actual NDK distribution notice alongside its shared runtime.
+    val ndkNotice = sdkComponents.ndkDirectory.map { it.file("NOTICE") }
+    val noticeDir = project.layout.buildDirectory.dir("generated/ndkRuntimeNotices")
+    val stageNotice = tasks.register<org.gradle.api.tasks.Copy>("stageNdkRuntimeNotice") {
+        from(ndkNotice)
+        into(noticeDir.map { it.dir("ndk-runtime-notices") })
+        // The APK audit also rejects a missing or empty notice.
+    }
+    project.extensions.configure<ApplicationExtension> {
+        sourceSets.getByName("main").assets.srcDir(noticeDir)
+    }
+    tasks.configureEach {
+        if (name.startsWith("merge") && name.endsWith("Assets")) dependsOn(stageNotice)
+    }
     onVariants { variant ->
         variant.androidTest?.sources?.assets?.addStaticSourceDirectory("$projectDir/schemas")
     }
