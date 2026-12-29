@@ -1,4 +1,4 @@
-"""Require a Tensor-only native manifest and APK payload."""
+"""Require a Tensor-only NPU manifest and explicitly approved APK native payloads."""
 
 import argparse
 import hashlib
@@ -22,6 +22,12 @@ ALLOWED_LIBRARIES = {
     "lib/arm64-v8a/liblitertlm_jni.so",
     "lib/x86_64/liblitertlm_jni.so",
     "lib/arm64-v8a/libnpu_dispatch_google_tensor.so",
+}
+# ONNX Runtime Android 1.23.2 (LI.5.7): exact Maven AAR library names only.
+ALLOWED_LIBRARIES |= {
+    f"lib/{abi}/{name}"
+    for abi in ABIS
+    for name in ("libonnxruntime.so", "libonnxruntime4j_jni.so")
 }
 TENSOR_DISPATCH = "lib/arm64-v8a/libnpu_dispatch_google_tensor.so"
 NOTICE_PREFIX = "assets/npu-licenses/"
