@@ -76,6 +76,19 @@ private fun thermalLabel(status: Int?) = when (status) {
     else -> "Unavailable"
 }
 
+private fun classifierRuntimeDeviceInfo(context: Context): String {
+    val names = runCatching {
+        File(context.applicationInfo.nativeLibraryDir).list()?.toSet().orEmpty()
+    }.getOrDefault(emptySet())
+    val relevant = listOf("libdjl_tokenizer.so", "libonnxruntime.so", "libonnxruntime4j_jni.so", "libc++_shared.so")
+    return buildString {
+        appendLine("Android API: ${Build.VERSION.SDK_INT}; ABIs: ${Build.SUPPORTED_ABIS.joinToString()}; 64-bit process: ${android.os.Process.is64Bit()}")
+        appendLine("DJL: 0.33.0; ONNX: 1.23.2")
+        relevant.forEach { appendLine("$it: ${if (it in names) "listed" else "not listed"}") }
+        append("Native directory listing is informational; libraries may be loaded directly from APK.")
+    }
+}
+
 @Composable
 internal fun LocalImageReadinessPanel() {
     val context = LocalContext.current.applicationContext
@@ -820,12 +833,13 @@ internal fun LocalImageReadinessPanel() {
             OutlinedButton(enabled = !probing && installedSafetyModels && !loading, onClick = {
                 probing = true
                 installedClassifierReport = "Running local tokenizer and classifiers…"
+                val trace = ClassifierRuntimeTrace()
                 scope.launch {
                     try {
                         installedClassifierReport = withContext(Dispatchers.IO) {
                             val job = coroutineContext
                             val start = SystemClock.elapsedRealtime()
-                            TrainedClassifierProbe.runInstalled(modelStore) {
+                            TrainedClassifierProbe.runInstalled(modelStore, trace) {
                                 job.ensureActive()
                                 check(SystemClock.elapsedRealtime() - start < 300_000L)
                                 val d = readDevice(context)
@@ -833,8 +847,8 @@ internal fun LocalImageReadinessPanel() {
                             }
                         }
                     } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-                    catch (_: LinkageError) { installedClassifierReport = "FAIL: tokenizer or ONNX native linkage. Generation: BLOCKED." }
-                    catch (_: Exception) { installedClassifierReport = "FAIL: model integrity, tokenizer, tensor or resource guard. Generation: BLOCKED." }
+                    catch (e: LinkageError) { installedClassifierReport = trace.failure(e, classifierRuntimeDeviceInfo(context)) }
+                    catch (e: Exception) { installedClassifierReport = trace.failure(e, classifierRuntimeDeviceInfo(context)) }
                     finally { probing = false }
                 }
             }) { Text("Run installed classifiers") }
@@ -842,8 +856,11 @@ internal fun LocalImageReadinessPanel() {
             if (installedClassifierReport.isNotEmpty()) {
                 Text(installedClassifierReport, style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(enabled = !probing, onClick = {
+                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Classifier runtime report", installedClassifierReport))
+                }) { Text("Copy runtime report") }
+                OutlinedButton(enabled = !probing, onClick = {
                     exportText = installedClassifierReport
-                    exportPicker.launch("geverna-li62-installed-classifiers.txt")
+                    exportPicker.launch("geverna-li62-linkage-report.txt")
                 }) { Text("Save runtime report") }
             }
             HorizontalDivider()

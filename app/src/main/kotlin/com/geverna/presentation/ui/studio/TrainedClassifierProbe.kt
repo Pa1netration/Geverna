@@ -76,20 +76,26 @@ internal object TrainedClassifierProbe {
     }
 
     /** Tokenize on the Android device. No precomputed fixture vectors or remote request. */
-    fun runInstalled(store: PinnedSafetyModelStore, checkpoint: () -> Unit): String {
+    fun runInstalled(store: PinnedSafetyModelStore, trace: ClassifierRuntimeTrace, checkpoint: () -> Unit): String {
+        trace.mark("Acquire diagnostic lock")
         check(busy.compareAndSet(false, true)) { "Already running" }
         try {
+            trace.mark("Verify installed model integrity")
             return store.withVerifiedModels(checkpoint) { work ->
                 checkpoint()
                 // DJL's local-file constructor checks these flags before telemetry.
+                trace.mark("Configure tokenizer offline properties")
                 System.setProperty("OPT_OUT_TRACKING", "true")
                 System.setProperty("ai.djl.offline", "true")
                 val vectors = JSONArray()
+                trace.mark("DJL tokenizer construction / JNI load")
                 HuggingFaceTokenizer.newInstance(File(work, "tokenizer.json").toPath(),
                     mapOf("truncation" to "false", "padding" to "false", "addSpecialTokens" to "true")).use { tokenizer ->
                     for (text in listOf("A garden with flowers and butterflies.", "Taman dengan bunga dan rama-rama.")) {
                         checkpoint()
+                        trace.mark("DJL tokenize fixed benign text")
                         val encoding = tokenizer.encode(text)
+                        trace.mark("DJL extract token vectors")
                         check(encoding.ids.size in 1..128)
                         val vector = org.json.JSONObject()
                             .put("input_ids", JSONArray(encoding.ids.toList()))
@@ -97,23 +103,28 @@ internal object TrainedClassifierProbe {
                             .put("token_type_ids", JSONArray(encoding.typeIds.toList()))
                         vectors.put(vector)
                     }
+                    trace.mark("DJL tokenizer close")
                 }
                 checkpoint()
                 execute(work, vectors, "LI.6.2 installed classifier runtime",
-                    "Android local tokenizer: executed. Fixed benign inputs only; no safety approval.", checkpoint)
+                    "Android local tokenizer: executed. Fixed benign inputs only; no safety approval.", checkpoint, trace::mark)
             }
         } finally { busy.set(false) }
     }
 
-    private fun execute(work: File, vectors: JSONArray, title: String, limitation: String, checkpoint: () -> Unit): String {
+    private fun execute(work: File, vectors: JSONArray, title: String, limitation: String, checkpoint: () -> Unit, stage: (String) -> Unit = {}): String {
         check(vectors.length() == 2)
         val report = StringBuilder(title + "\nPinned ONNX SHA-256: PASS\n")
+        stage("ONNX environment / JNI load")
         val env = OrtEnvironment.getEnvironment()
         checkpoint()
+        stage("ONNX text session initialization")
         session(env, File(work, "text.onnx")) { s ->
+            stage("ONNX text input contract")
             check(s.inputNames.contains("input_ids") && s.inputNames.all { it in setOf("input_ids", "attention_mask", "token_type_ids") })
             for (i in 0..1) {
                 checkpoint()
+                stage("ONNX text tensor preparation ${i+1}")
                 val fixture = vectors.getJSONObject(i)
                 val n = fixture.getJSONArray("input_ids").length()
                 check(n in 1..128)
@@ -131,12 +142,16 @@ internal object TrainedClassifierProbe {
                             else -> error("Unexpected input type")
                         }
                     }
+                    stage("ONNX text inference / output validation ${i+1}")
                     measure(s, feed, 16, "Text fixture ${i+1}", report)
                 } finally { feed.values.forEach { it.close() } }
             }
+            stage("ONNX text session close")
         }
         checkpoint()
+        stage("ONNX image session initialization")
         session(env, File(work, "image.onnx")) { s ->
+            stage("ONNX image input contract / tensor preparation")
             val node = s.inputInfo.entries.single()
             val info = node.value.info as TensorInfo
             val shape = info.shape.copyOf()
@@ -149,9 +164,12 @@ internal object TrainedClassifierProbe {
                 OnnxJavaType.UINT8 -> OnnxTensor.createTensor(env, ByteBuffer.wrap(ByteArray(n) { 128.toByte() }), shape, OnnxJavaType.UINT8)
                 else -> error("Unexpected image input type")
             }
+            stage("ONNX image inference / output validation")
             tensor.use { measure(s, mapOf(node.key to it), 3, "Neutral RGB fixture", report) }
+            stage("ONNX image session close")
         }
         checkpoint()
+        stage("Diagnostic completed")
         return report.append("SMOKE_PASS: 3/3\n" + limitation + "\nNo safety verdicts. Content safety: Not validated. Generation: BLOCKED.").toString()
     }
 
