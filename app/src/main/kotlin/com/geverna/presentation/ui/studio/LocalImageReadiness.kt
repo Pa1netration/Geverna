@@ -471,6 +471,10 @@ internal fun LocalImageReadinessPanel() {
                 if (exportStatus.isNotEmpty()) Text(exportStatus)
             }
             HorizontalDivider()
+            Text("Signed runtime evidence (LI.5.4)", style = MaterialTheme.typography.titleMedium)
+            Text("Developer-only offline signature and artifact digest verification is available in the source tree. No model is loaded by this check.")
+            Text("Independent review key and signed evidence required. Runtime initialization: NOT RUN. Content safety: Not validated.", style = MaterialTheme.typography.bodySmall)
+            HorizontalDivider()
             Text("Safety integration status (LI.5.3)", style = MaterialTheme.typography.titleMedium)
             Text("Optional developer remote moderation probe is available in the source tree. It uses fixed benign text and a synthetic PNG only. No network request is made from this panel.")
             Text("Offline input classifier: Unavailable · Offline output classifier: Unavailable")
