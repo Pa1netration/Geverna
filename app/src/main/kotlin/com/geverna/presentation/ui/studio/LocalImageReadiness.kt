@@ -472,6 +472,11 @@ internal fun LocalImageReadinessPanel() {
                 if (exportStatus.isNotEmpty()) Text(exportStatus)
             }
             HorizontalDivider()
+            Text("Classifier evaluation evidence (LI.5.8)", style = MaterialTheme.typography.titleMedium)
+            Text("Developer-only signed aggregate evaluation reports: Malay and English text, image output, model and dataset fingerprints. No raw test content is imported.")
+            Text("Independent evaluation: Pending. Actual classifier inference: NOT RUN. Content safety: Not validated. Generation: BLOCKED.", style = MaterialTheme.typography.bodySmall)
+            Text("Tool: scripts/tests/validate_classifier_evidence.py. Reports cannot authorize generation.", style = MaterialTheme.typography.bodySmall)
+            HorizontalDivider()
             Text("Offline safety runtime (LI.5.7)", style = MaterialTheme.typography.titleMedium)
             Text("ONNX Runtime 1.23.2: fixed arithmetic graph only; no classifier or external model is loaded.")
             OutlinedButton(enabled = !probing && !loading, onClick = {
