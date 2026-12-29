@@ -41,7 +41,7 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.geverna.ai"
         minSdk = 31
         targetSdk = 37
-        versionCode = 101
+        versionCode = 102
         versionName = "1.7.0"
 
         packageAbi?.let { abi -> ndk { abiFilters.add(abi) } }
@@ -89,7 +89,8 @@ extensions.configure<ApplicationExtension> {
             vcsInfo.include = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                "proguard-rules.pro",
+                "proguard-ort-diagnostic.pro"
             )
         }
     }
@@ -141,6 +142,7 @@ ksp {
 }
 
 dependencies {
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.23.2")
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     // Android
     implementation(libs.androidx.core.ktx)

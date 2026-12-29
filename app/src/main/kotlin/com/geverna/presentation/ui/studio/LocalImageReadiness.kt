@@ -81,6 +81,7 @@ internal fun LocalImageReadinessPanel() {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     var probing by remember { mutableStateOf(false) }
+    var ortProbeResult by remember { mutableStateOf("NOT RUN") }
     var suiteSteps by remember { mutableStateOf<List<ReadinessStep>>(emptyList()) }
     var suiteRunning by remember { mutableStateOf(false) }
     var suiteCancel by remember { mutableStateOf(false) }
@@ -470,6 +471,27 @@ internal fun LocalImageReadinessPanel() {
                 }) { Text("Save benchmark JSON") }
                 if (exportStatus.isNotEmpty()) Text(exportStatus)
             }
+            HorizontalDivider()
+            Text("Offline safety runtime (LI.5.7)", style = MaterialTheme.typography.titleMedium)
+            Text("ONNX Runtime 1.23.2: fixed arithmetic graph only; no classifier or external model is loaded.")
+            OutlinedButton(enabled = !probing && !loading, onClick = {
+                probing = true
+                ortProbeResult = "Running"
+                scope.launch {
+                    try {
+                        ortProbeResult = withContext(Dispatchers.IO) {
+                            val before = readDevice(context)
+                            if (!loadingResourcesOk(before)) "Skipped: resource guard not met"
+                            else OfflineOrtProbe.run(context)
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (_: LinkageError) { ortProbeResult = "FAIL: native runtime linkage" }
+                    catch (_: Exception) { ortProbeResult = "FAIL: ONNX diagnostic" }
+                    finally { probing = false }
+                }
+            }) { Text("Run fixed ONNX CPU test") }
+            Text(ortProbeResult, style = MaterialTheme.typography.bodySmall)
+            Text("Input and output safety classifiers: UNAVAILABLE. Production generation remains blocked.")
             HorizontalDivider()
             Text("Native APK ABI audit (LI.5.6)", style = MaterialTheme.typography.titleMedium)
             Text("Developer-only static ELF inspection of an APK: architecture, SHA-256, SONAME, dependencies and selected JNI/MNN exports.")
