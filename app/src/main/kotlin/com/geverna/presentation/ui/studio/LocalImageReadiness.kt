@@ -471,6 +471,12 @@ internal fun LocalImageReadinessPanel() {
                 if (exportStatus.isNotEmpty()) Text(exportStatus)
             }
             HorizontalDivider()
+            Text("External backend review (LI.5.5)", style = MaterialTheme.typography.titleMedium)
+            Text("Read-only architecture and license review. The reference backend is not bundled or executed.")
+            Text("Geverna MNN 3.6.1 retained. Reference MNN 3.2.1: native compatibility not validated.", style = MaterialTheme.typography.bodySmall)
+            Text("Independent distribution rights and mandatory input/output safety validation required. Production generation remains blocked.", style = MaterialTheme.typography.bodySmall)
+            Text("Developer metadata audit: scripts/tests/audit_backend_metadata.py", style = MaterialTheme.typography.bodySmall)
+            HorizontalDivider()
             Text("Signed runtime evidence (LI.5.4)", style = MaterialTheme.typography.titleMedium)
             Text("Developer-only offline signature and artifact digest verification is available in the source tree. No model is loaded by this check.")
             Text("Independent review key and signed evidence required. Runtime initialization: NOT RUN. Content safety: Not validated.", style = MaterialTheme.typography.bodySmall)
