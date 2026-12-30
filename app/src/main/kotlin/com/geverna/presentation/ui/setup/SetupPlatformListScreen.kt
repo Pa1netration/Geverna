@@ -1,5 +1,7 @@
 package com.geverna.presentation.ui.setup
 
+import androidx.compose.foundation.background
+import com.geverna.presentation.theme.auroraCardBrush
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +25,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.geverna.presentation.common.AuroraScaffold as Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -199,6 +201,7 @@ private fun PlatformCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(auroraCardBrush())
                 .padding(20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -260,6 +263,7 @@ private fun AddPlatformCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(auroraCardBrush())
                 .padding(20.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center

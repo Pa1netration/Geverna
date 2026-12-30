@@ -1,5 +1,7 @@
 package com.geverna.presentation.ui.migrate
 
+import androidx.compose.foundation.background
+import com.geverna.presentation.theme.auroraCardBrush
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,7 +19,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.geverna.presentation.common.AuroraScaffold as Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -75,7 +77,7 @@ fun MigrateScreen(
             )
             Spacer(modifier = Modifier.weight(1f))
             PrimaryLongButton(
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier.fillMaxWidth().background(auroraCardBrush()).padding(20.dp),
                 enabled = uiState.platformState == MigrateViewModel.MigrationState.MIGRATED &&
                     uiState.chatState == MigrateViewModel.MigrationState.MIGRATED,
                 onClick = onFinish,
@@ -130,7 +132,7 @@ fun MigrationCard(
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Row(
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier.fillMaxWidth().background(auroraCardBrush()).padding(20.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (status == MigrateViewModel.MigrationState.MIGRATING) {

@@ -1,5 +1,7 @@
 package com.geverna.presentation.ui.setting
 
+import com.geverna.presentation.common.AuroraPanel
+import com.geverna.presentation.common.AuroraSectionHeading
 import android.content.ClipData
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -124,6 +126,8 @@ internal fun UsageAnalyticsDialog(history: List<UsageRound>, onDismiss: () -> Un
                     AnalyticsChoice("Model", model?.let { "${it.provider} / ${it.model}" } ?: "All models", listOf("All models" to null) + models.map { "${it.provider} / ${it.model}" to it }, !busy) { model = it; page = 0 }
                 }
                 item {
+                    AuroraPanel {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Completed rounds: ${summary.usage.rounds}")
                     Text("Reported coverage: ${summary.usage.reportedRounds}/${summary.usage.rounds}")
                     Text("Input: ${number(summary.usage.reportedInput)} · Output: ${number(summary.usage.reportedOutput)}")
@@ -131,8 +135,9 @@ internal fun UsageAnalyticsDialog(history: List<UsageRound>, onDismiss: () -> Un
                     Text("Estimated cost: ${money(summary.estimatedUsd)} (${summary.priced}/${summary.usage.rounds} priced)")
                     Text("Cache hit rate: ${summary.cachePercent?.let { decimal(it) + "%" } ?: "Unavailable"} (${summary.cacheRounds} rounds with cache data)")
                     Text("Overall throughput: ${summary.throughput?.let { decimal(it) + " t/s" } ?: "Unavailable"}")
-                    HorizontalDivider()
-                    Text("Daily token usage and estimated cost (latest 30 recorded dates)", style = MaterialTheme.typography.titleMedium)
+                    }
+                    }
+                    AuroraSectionHeading("Daily token usage and estimated cost (latest 30 recorded dates)")
                     if (daily.isEmpty()) Text("No matching records.")
                 }
                 items(daily) { entry ->
@@ -144,7 +149,7 @@ internal fun UsageAnalyticsDialog(history: List<UsageRound>, onDismiss: () -> Un
                     }
                     Text("Input ${number(u.reportedInput)} / Output ${number(u.reportedOutput)} · ${money(entry.value.estimatedUsd)} (${entry.value.priced}/${u.rounds} priced)", style = MaterialTheme.typography.bodySmall)
                 }
-                item { HorizontalDivider(); Text("Provider / model comparison (top 30 by rounds)", style = MaterialTheme.typography.titleMedium) }
+                item { AuroraSectionHeading("Provider / model comparison (top 30 by rounds)") }
                 items(groups.take(30)) { entry ->
                     val a = entry.value
                     Text("${entry.key.provider} / ${entry.key.model}", style = MaterialTheme.typography.titleSmall)
@@ -152,7 +157,7 @@ internal fun UsageAnalyticsDialog(history: List<UsageRound>, onDismiss: () -> Un
                     Text("Throughput ${decimal(a.throughput)} t/s · Cache ${decimal(a.cachePercent)}%", style = MaterialTheme.typography.bodySmall)
                 }
                 item {
-                    HorizontalDivider(); Text("Round history", style = MaterialTheme.typography.titleMedium)
+                    AuroraSectionHeading("Round history")
                     Row {
                         TextButton(onClick = { page-- }, enabled = page > 0) { Text("Previous") }
                         TextButton(onClick = { page++ }, enabled = (page + 1) * 20 < filtered.size) { Text("Next") }
@@ -166,7 +171,7 @@ internal fun UsageAnalyticsDialog(history: List<UsageRound>, onDismiss: () -> Un
                     Text("Cached ${r.cachedTokens ?: "Unavailable"} · Reasoning ${r.reasoningTokens ?: "Unavailable"}", style = MaterialTheme.typography.bodySmall)
                 }
                 item {
-                    HorizontalDivider(); Text("Export ${filtered.size} filtered rounds", style = MaterialTheme.typography.titleMedium)
+                    AuroraSectionHeading("Export ${filtered.size} filtered rounds")
                     Text("Reports include model names, timestamps, usage and estimated costs. Review before sharing.", style = MaterialTheme.typography.bodySmall)
                     Row { TextButton(onClick = { export(false, false) }, enabled = !busy && filtered.isNotEmpty()) { Text("Save CSV") }; TextButton(onClick = { export(true, false) }, enabled = !busy && filtered.isNotEmpty()) { Text("Save JSON") } }
                     Row { TextButton(onClick = { export(false, true) }, enabled = !busy && filtered.isNotEmpty()) { Text("Share CSV") }; TextButton(onClick = { export(true, true) }, enabled = !busy && filtered.isNotEmpty()) { Text("Share JSON") } }

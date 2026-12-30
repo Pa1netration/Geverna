@@ -1,5 +1,6 @@
 package com.geverna.presentation.ui.studio
 
+import com.geverna.presentation.common.AuroraScaffold as Scaffold
 import android.content.Intent
 import android.content.ClipData
 import android.widget.Toast

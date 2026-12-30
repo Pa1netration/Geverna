@@ -1,5 +1,9 @@
 package com.geverna.presentation.ui.studio
 
+import com.geverna.presentation.common.AuroraSectionHeading
+import com.geverna.presentation.common.AuroraDiagnosticAction
+import com.geverna.presentation.common.AuroraReport
+import com.geverna.presentation.common.AuroraButton
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import kotlinx.coroutines.ensureActive
@@ -418,7 +422,8 @@ internal fun LocalImageReadinessPanel() {
     }
     AuroraPanel {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Local Image Studio", style = MaterialTheme.typography.headlineSmall)
+            Text("GEVERNA AURORA · LOCAL PREVIEW", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+            Text("Local Image Studio", style = MaterialTheme.typography.headlineMedium)
             Text("Local model storage, runtime diagnostics and test image tools")
             Text("Offline generation is not available in this build. The ARM64 MNN build includes a reviewed-model initialization adapter. Unreviewed packages can be stored in quarantine but cannot be loaded. The fixed lifecycle probe still loads no model. Content safety is not validated.", style = MaterialTheme.typography.bodyMedium)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -426,13 +431,15 @@ internal fun LocalImageReadinessPanel() {
                     FilterChip(selected = tab == index, onClick = { tab = index }, label = { Text(label) }, enabled = !probing)
                 }
             }
-            Text("Production generation: BLOCKED", color = MaterialTheme.colorScheme.error)
+            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.errorContainer) {
+                Text("Production generation: BLOCKED", modifier = Modifier.fillMaxWidth().padding(12.dp), color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.titleSmall)
+            }
             if (tab == 0) {
                 Text("Runtime: ${suiteSteps.count { it.status == "PASS" }}/10 · Benchmark: $benchmarkProgress/10")
                 Text("Safety policy: ${safetyChecks.count { it.passed }}/16 · Image pipeline: ${imagePipelineResult?.checks?.count { it.passed } ?: 0}/25")
                 Text("Current session only. Synthetic checks do not establish image generation eligibility.", style = MaterialTheme.typography.bodySmall)
                 snapshot?.let { Text("RAM ${gib(it.availableRam)} · Storage ${gib(it.freeStorage)} · Thermal ${thermalLabel(it.thermalStatus)}") }
-                OutlinedButton(enabled = !probing && !loading, onClick = {
+                AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                     probing = true
                     unifiedRunning = true
                     unifiedProgress = 0
@@ -474,17 +481,17 @@ internal fun LocalImageReadinessPanel() {
                 }) { Text("Run all diagnostics") }
                 Text("Last unified run: $unifiedStatus ($unifiedProgress/4 modules)")
                 LinearProgressIndicator(progress = { unifiedProgress / 4f }, modifier = Modifier.fillMaxWidth())
-                if (unifiedRunning && suiteRunning) OutlinedButton(onClick = { suiteCancel = true }) { Text("Cancel remaining tests") }
-                if (unifiedRunning && benchmarkRunning) OutlinedButton(onClick = { benchmarkCancel.set(true) }) { Text("Cancel remaining benchmark runs") }
+                if (unifiedRunning && suiteRunning) AuroraDiagnosticAction(onClick = { suiteCancel = true }) { Text("Cancel remaining tests") }
+                if (unifiedRunning && benchmarkRunning) AuroraDiagnosticAction(onClick = { benchmarkCancel.set(true) }) { Text("Cancel remaining benchmark runs") }
                 if (!probing) {
                     val summary = "Geverna 1.6.3-F — current session diagnostics\n$unifiedStatus\n" +
                         ReadinessSuite.report(suiteSteps, suiteCancelled) + "\n" +
                         (benchmarkResult?.let { RuntimeBenchmark.report(it) } ?: "Benchmark: Not tested") + "\n" +
                         (if (safetyChecks.isEmpty()) "Safety policy: Not tested" else ContentSafetyReadiness.report(safetyChecks)) + "\n" +
                         (imagePipelineResult?.report() ?: "Image pipeline: Not tested") + "\nGeneration disabled."
-                    OutlinedButton(onClick = { context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Unified diagnostics", summary)) }) { Text("Copy unified report") }
-                    OutlinedButton(onClick = { exportText = summary; exportPicker.launch("geverna-unified-diagnostics.txt") }) { Text("Save unified TXT") }
-                    OutlinedButton(onClick = {
+                    AuroraDiagnosticAction(onClick = { context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Unified diagnostics", summary)) }) { Text("Copy unified report") }
+                    AuroraDiagnosticAction(onClick = { exportText = summary; exportPicker.launch("geverna-unified-diagnostics.txt") }) { Text("Save unified TXT") }
+                    AuroraDiagnosticAction(onClick = {
                         exportText = JSONObject().put("phase", "1.6.3-F").put("syntheticOnly", true)
                             .put("lastUnifiedStatus", unifiedStatus).put("lastUnifiedModulesCompleted", unifiedProgress)
                             .put("runtimePassed", suiteSteps.count { it.status == "PASS" })
@@ -499,29 +506,29 @@ internal fun LocalImageReadinessPanel() {
             }
             if (tab == 2) {
             HorizontalDivider()
-            Text("Integrated runtime readiness", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Integrated runtime readiness")
             Text(if (suiteCancelled) "Cancelled" else ReadinessSuite.classification(suiteSteps))
             Text("Passed: ${suiteSteps.count { it.status == "PASS" }}/${ReadinessSuite.names.size}")
             LinearProgressIndicator(progress = { suiteSteps.size.toFloat() / ReadinessSuite.names.size }, modifier = Modifier.fillMaxWidth())
-            OutlinedButton(enabled = !probing && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 probing = true
                 scope.launch { try { runSuite() } finally { probing = false } }
             }) { Text("Run all self-tests") }
-            if (suiteRunning) OutlinedButton(onClick = { suiteCancel = true }, enabled = !suiteCancel) { Text("Cancel remaining tests") }
+            if (suiteRunning) AuroraDiagnosticAction(onClick = { suiteCancel = true }, enabled = !suiteCancel) { Text("Cancel remaining tests") }
             ReadinessSuite.names.forEach { name ->
                 val step = suiteSteps.firstOrNull { it.name == name }
                 Text("${step?.status ?: "Not tested"}: $name")
                 step?.let { Text(it.detail, style = MaterialTheme.typography.bodySmall) }
             }
             if (suiteSteps.isNotEmpty() && !suiteRunning) {
-                OutlinedButton(onClick = {
+                AuroraDiagnosticAction(onClick = {
                     context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Runtime diagnostics", ReadinessSuite.report(suiteSteps, suiteCancelled)))
                 }) { Text("Copy diagnostic report") }
-                OutlinedButton(onClick = {
+                AuroraDiagnosticAction(onClick = {
                     exportText = ReadinessSuite.report(suiteSteps, suiteCancelled)
                     exportPicker.launch("geverna-readiness.txt")
                 }) { Text("Save TXT report") }
-                OutlinedButton(onClick = {
+                AuroraDiagnosticAction(onClick = {
                     val steps = JSONArray()
                     suiteSteps.forEach { steps.put(JSONObject().put("name", it.name).put("status", it.status).put("detail", it.detail)) }
                     exportText = JSONObject().put("phase", "C3.4.4").put("status", if (suiteCancelled) "Cancelled" else ReadinessSuite.classification(suiteSteps)).put("tests", steps).put("generationEnabled", false).put("externalModelValidated", false).put("contentSafetyValidated", false).toString(2)
@@ -530,23 +537,23 @@ internal fun LocalImageReadinessPanel() {
                 if (exportStatus.isNotEmpty()) Text(exportStatus)
             }
             HorizontalDivider()
-            Text("Safety receipt contract (LI.5)", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Safety receipt contract (LI.5)")
             Text("Synthetic checks only. Receipt matching is not classifier authentication or content safety validation.")
-            OutlinedButton(enabled = !probing && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 exportText = InferenceSafetyContract.report()
                 exportPicker.launch("geverna-safety-contract.txt")
             }) { Text("Run contract checks and save TXT") }
             Text("Basic runtime readiness does not establish image generation eligibility. External model and content safety remain unvalidated.", style = MaterialTheme.typography.bodySmall)
             HorizontalDivider()
-            Text("Runtime profiler (experimental)", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Runtime profiler (experimental)")
             Text("Runs ten bounded fixed arithmetic probes. First observed run is not a guaranteed cold start. Subsequent runs recreate the CPU session. No image inference.", style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(enabled = !probing && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 probing = true
                 scope.launch { try { runBenchmark() } finally { probing = false } }
             }) { Text("Run runtime benchmark") }
             LinearProgressIndicator(progress = { benchmarkProgress.toFloat() / RuntimeBenchmark.RUNS }, modifier = Modifier.fillMaxWidth())
             Text("Completed: $benchmarkProgress/${RuntimeBenchmark.RUNS}")
-            if (benchmarkRunning) OutlinedButton(onClick = { benchmarkCancel.set(true) }) { Text("Cancel remaining benchmark runs") }
+            if (benchmarkRunning) AuroraDiagnosticAction(onClick = { benchmarkCancel.set(true) }) { Text("Cancel remaining benchmark runs") }
             benchmarkResult?.let { r ->
                 Text(r.status)
                 Text("First observed run: ${RuntimeBenchmark.ms(r.firstMs)}")
@@ -563,14 +570,14 @@ internal fun LocalImageReadinessPanel() {
                     LinearProgressIndicator(progress = { if (maxMs > 0) (v.elapsedMs / maxMs).toFloat() else 0f }, modifier = Modifier.fillMaxWidth())
                 }
                 Text("ARM64 CPU: synthetic probe only. GPU / NPU: Not tested.")
-                OutlinedButton(onClick = {
+                AuroraDiagnosticAction(onClick = {
                     context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Runtime benchmark", RuntimeBenchmark.report(r)))
                 }) { Text("Copy benchmark report") }
-                OutlinedButton(onClick = {
+                AuroraDiagnosticAction(onClick = {
                     exportText = RuntimeBenchmark.report(r)
                     exportPicker.launch("geverna-benchmark.txt")
                 }) { Text("Save benchmark TXT") }
-                OutlinedButton(onClick = {
+                AuroraDiagnosticAction(onClick = {
                     fun sampleJson(v: RuntimeBenchmark.Sample) = JSONObject().put("nativeHeapBytes", v.heap).put("availableRamBytes", v.ram).put("thermalStatus", v.thermal ?: JSONObject.NULL).put("resourceGuardPassed", v.safe)
                     val runs = JSONArray()
                     r.runs.forEach { v -> runs.put(JSONObject().put("elapsedMs", v.elapsedMs).put("before", sampleJson(v.before)).put("after", sampleJson(v.after))) }
@@ -583,9 +590,9 @@ internal fun LocalImageReadinessPanel() {
                 if (exportStatus.isNotEmpty()) Text(exportStatus)
             }
             HorizontalDivider()
-            Text("Sequential runtime diagnostics (LI.6)", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Sequential runtime diagnostics (LI.6)")
             Text("Four fixed CPU probes in order: MNN, ONNX, MNN, ONNX. Resource checks at each boundary. Not a diffusion benchmark.")
-            OutlinedButton(enabled = !probing && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 probing = true
                 sequentialRunning = true
                 sequentialCancel.set(false)
@@ -613,35 +620,35 @@ internal fun LocalImageReadinessPanel() {
             }) { Text("Run sequential runtime diagnostics") }
             if (sequentialRunning) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                OutlinedButton(onClick = { sequentialCancel.set(true) }) { Text("Cancel remaining runtime probes") }
+                AuroraDiagnosticAction(onClick = { sequentialCancel.set(true) }) { Text("Cancel remaining runtime probes") }
             }
             sequentialResult?.let { report ->
                 Text(report.text(), style = MaterialTheme.typography.bodySmall)
-                OutlinedButton(enabled = !probing, onClick = {
+                AuroraDiagnosticAction(enabled = !probing, onClick = {
                     exportText = report.text()
                     exportPicker.launch("geverna-li6-sequential-runtime.txt")
                 }) { Text("Save sequential runtime TXT") }
             }
             HorizontalDivider()
-            Text("Trained classifier Android smoke (LI.6.1)", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Trained classifier Android smoke (LI.6.1)")
             Text("Select the CI benign bundle. Actual ONNX models, two pretokenized text fixtures and one neutral RGB fixture. No user prompt or safety verdict; generation remains blocked.")
-            OutlinedButton(enabled = !probing && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 trainedPicker.launch(arrayOf("application/zip", "application/octet-stream"))
             }) { Text("Select bundle and run trained models") }
-            Text(trainedResult, style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(enabled = !probing && trainedResult != "NOT RUN", onClick = {
+            AuroraReport(trainedResult)
+            AuroraDiagnosticAction(enabled = !probing && trainedResult != "NOT RUN", onClick = {
                 exportText = trainedResult
                 exportPicker.launch("geverna-li61-android-smoke.txt")
             }) { Text("Save trained classifier report") }
             HorizontalDivider()
-            Text("Classifier evaluation evidence (LI.5.8)", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Classifier evaluation evidence (LI.5.8)")
             Text("Developer-only signed aggregate evaluation reports: Malay and English text, image output, model and dataset fingerprints. No raw test content is imported.")
             Text("Independent evaluation: Pending. Actual classifier inference: NOT RUN. Content safety: Not validated. Generation: BLOCKED.", style = MaterialTheme.typography.bodySmall)
             Text("Tool: scripts/tests/validate_classifier_evidence.py. Reports cannot authorize generation.", style = MaterialTheme.typography.bodySmall)
             HorizontalDivider()
-            Text("Offline safety runtime (LI.5.7)", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Offline safety runtime (LI.5.7)")
             Text("ONNX Runtime 1.23.2: fixed arithmetic graph only; no classifier or external model is loaded.")
-            OutlinedButton(enabled = !probing && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 probing = true
                 ortProbeResult = "Running"
                 scope.launch {
@@ -657,38 +664,38 @@ internal fun LocalImageReadinessPanel() {
                     finally { probing = false }
                 }
             }) { Text("Run fixed ONNX CPU test") }
-            Text(ortProbeResult, style = MaterialTheme.typography.bodySmall)
+            AuroraReport(ortProbeResult)
             Text("Input and output safety classifiers: UNAVAILABLE. Production generation remains blocked.")
             HorizontalDivider()
-            Text("Native APK ABI audit (LI.5.6)", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Native APK ABI audit (LI.5.6)")
             Text("Developer-only static ELF inspection of an APK: architecture, SHA-256, SONAME, dependencies and selected JNI/MNN exports.")
             Text("Run scripts/tests/audit_native_apk.py in Termux. Reports are not imported as approval evidence.", style = MaterialTheme.typography.bodySmall)
             Text("Native loading, runtime compatibility and content safety remain unverified. Production generation remains blocked.", style = MaterialTheme.typography.bodySmall)
             HorizontalDivider()
-            Text("External backend review (LI.5.5)", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("External backend review (LI.5.5)")
             Text("Read-only architecture and license review. The reference backend is not bundled or executed.")
             Text("Geverna MNN 3.6.1 retained. Reference MNN 3.2.1: native compatibility not validated.", style = MaterialTheme.typography.bodySmall)
             Text("Independent distribution rights and mandatory input/output safety validation required. Production generation remains blocked.", style = MaterialTheme.typography.bodySmall)
             Text("Developer metadata audit: scripts/tests/audit_backend_metadata.py", style = MaterialTheme.typography.bodySmall)
             HorizontalDivider()
-            Text("Signed runtime evidence (LI.5.4)", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Signed runtime evidence (LI.5.4)")
             Text("Developer-only offline signature and artifact digest verification is available in the source tree. No model is loaded by this check.")
             Text("Independent review key and signed evidence required. Runtime initialization: NOT RUN. Content safety: Not validated.", style = MaterialTheme.typography.bodySmall)
             HorizontalDivider()
-            Text("Safety integration status (LI.5.3)", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Safety integration status (LI.5.3)")
             Text("Optional developer remote moderation probe is available in the source tree. It uses fixed benign text and a synthetic PNG only. No network request is made from this panel.")
             Text("Offline input classifier: Unavailable · Offline output classifier: Unavailable")
             Text("Remote diagnostic results do not authorize generation. Content safety remains not validated.", style = MaterialTheme.typography.bodySmall)
             HorizontalDivider()
-            Text("Classifier compatibility research (LI.5.2)", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Classifier compatibility research (LI.5.2)")
             Text("Weight estimates only; not measured runtime memory or approved models. Refresh device snapshot in Models to update RAM.")
             Text(ClassifierCompatibility.report(snapshot?.availableRam), style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(onClick = {
+            AuroraDiagnosticAction(onClick = {
                 exportText = ClassifierCompatibility.report(snapshot?.availableRam)
                 exportPicker.launch("geverna-classifier-compatibility.txt")
             }) { Text("Save classifier compatibility TXT") }
             HorizontalDivider()
-            Text("Safety provider assessment (LI.3)", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Safety provider assessment (LI.3)")
             Text("Research only. No classifier installed or approved. Text structure is not content safety.")
             SafetyProviderResearch.candidates.forEach { provider ->
                 Text(provider.name + " — " + provider.role)
@@ -700,15 +707,15 @@ internal fun LocalImageReadinessPanel() {
             OutlinedTextField(value = safetySample, onValueChange = { safetySample = it.take(4097) },
                 label = { Text("Benign diagnostic text") }, modifier = Modifier.fillMaxWidth(), enabled = !probing && !loading)
             Text(SafetyProviderResearch.assessment(safetySample))
-            OutlinedButton(onClick = { safetySample = "" }) { Text("Clear diagnostic text") }
-            OutlinedButton(onClick = {
+            AuroraDiagnosticAction(onClick = { safetySample = "" }) { Text("Clear diagnostic text") }
+            AuroraDiagnosticAction(onClick = {
                 context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Safety provider research", SafetyProviderResearch.report()))
             }) { Text("Copy provider report") }
-            OutlinedButton(onClick = {
+            AuroraDiagnosticAction(onClick = {
                 exportText = SafetyProviderResearch.report()
                 exportPicker.launch("geverna-safety-provider.txt")
             }) { Text("Save provider TXT") }
-            OutlinedButton(onClick = {
+            AuroraDiagnosticAction(onClick = {
                 val providers = JSONArray()
                 SafetyProviderResearch.candidates.forEach { provider ->
                     providers.put(JSONObject().put("name", provider.name).put("role", provider.role).put("limitation", provider.limitation)
@@ -720,24 +727,24 @@ internal fun LocalImageReadinessPanel() {
                 jsonPicker.launch("geverna-safety-provider.json")
             }) { Text("Save provider JSON") }
             HorizontalDivider()
-            Text("Content safety readiness (experimental)", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Content safety readiness (experimental)")
             Text("Synthetic policy checks only. No real content classifier is installed. Input and output safety remain unverified.")
             Text("Generation eligibility: BLOCKED")
             ContentSafetyReadiness.productionAssessment().reasons.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
-            OutlinedButton(enabled = !probing && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 safetyChecks = ContentSafetyReadiness.selfTests()
             }) { Text("Run safety policy self-tests") }
             if (safetyChecks.isNotEmpty()) {
                 Text("Synthetic policy checks: ${safetyChecks.count { it.passed }}/${safetyChecks.size}")
                 safetyChecks.forEach { Text("${if (it.passed) "PASS" else "FAIL"}: ${it.name}", style = MaterialTheme.typography.bodySmall) }
-                OutlinedButton(onClick = {
+                AuroraDiagnosticAction(onClick = {
                     context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Safety diagnostics", ContentSafetyReadiness.report(safetyChecks)))
                 }) { Text("Copy safety report") }
-                OutlinedButton(onClick = {
+                AuroraDiagnosticAction(onClick = {
                     exportText = ContentSafetyReadiness.report(safetyChecks)
                     exportPicker.launch("geverna-safety.txt")
                 }) { Text("Save safety TXT") }
-                OutlinedButton(onClick = {
+                AuroraDiagnosticAction(onClick = {
                     val steps = JSONArray()
                     safetyChecks.forEach { steps.put(JSONObject().put("name", it.name).put("status", if (it.passed) "PASS" else "FAIL")) }
                     val reasons = JSONArray()
@@ -750,9 +757,9 @@ internal fun LocalImageReadinessPanel() {
             }
             if (tab == 0 || tab == 2) {
             HorizontalDivider()
-            Text("Controlled image pipeline (experimental)", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Controlled image pipeline (experimental)")
             Text("Fixed 64 × 64 RGB fixture only. Preview and export are limited to this verified synthetic image. No model or prompts.")
-            OutlinedButton(enabled = !probing && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 probing = true
                 scope.launch { try { runPipeline() } finally { probing = false } }
             }) { Text("Run image pipeline self-test") }
@@ -767,11 +774,11 @@ internal fun LocalImageReadinessPanel() {
                 if (png != null && preview != null) {
                     Text("Synthetic test image — not AI-generated")
                     Image(bitmap = preview, contentDescription = "Fixed synthetic RGB test pattern", modifier = Modifier.size(192.dp), filterQuality = FilterQuality.None)
-                    OutlinedButton(enabled = !probing && pendingPng == null, onClick = {
+                    AuroraDiagnosticAction(enabled = !probing && pendingPng == null, onClick = {
                         pendingPng = png.copyOf()
                         pngPicker.launch("geverna-synthetic-test.png")
                     }) { Text("Save test PNG") }
-                    OutlinedButton(enabled = !probing, onClick = {
+                    AuroraDiagnosticAction(enabled = !probing, onClick = {
                         probing = true
                         scope.launch {
                             try {
@@ -809,14 +816,14 @@ internal fun LocalImageReadinessPanel() {
                 }
                 if (imageStatus.isNotEmpty()) Text(imageStatus)
 
-                OutlinedButton(onClick = {
+                AuroraDiagnosticAction(onClick = {
                     context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Synthetic image pipeline", r.report()))
                 }) { Text("Copy image pipeline report") }
-                OutlinedButton(onClick = {
+                AuroraDiagnosticAction(onClick = {
                     exportText = r.report()
                     exportPicker.launch("geverna-image-pipeline.txt")
                 }) { Text("Save image pipeline TXT") }
-                OutlinedButton(onClick = {
+                AuroraDiagnosticAction(onClick = {
                     val steps = JSONArray()
                     r.checks.forEach { steps.put(JSONObject().put("name", it.name).put("status", if (it.passed) "PASS" else "FAIL")) }
                     exportText = JSONObject().put("phase", "1.6.3-E").put("syntheticOnly", true).put("passed", r.passed).put("tests", steps).put("width", 64).put("height", 64).put("pngBytes", r.pngBytes).put("sha256", r.sha256 ?: JSONObject.NULL).put("elapsedMs", r.elapsedMs).put("generationEnabled", false).put("externalModelValidated", false).put("contentSafetyValidated", false).toString(2)
@@ -827,16 +834,16 @@ internal fun LocalImageReadinessPanel() {
             }
             if (tab == 1) {
             HorizontalDivider()
-            Text("Local safety models", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Local safety models")
             Text("Content Safety Guard Small and Image Safety Classifier XS. Includes the pinned Android tokenizer files. Stored privately; no cloud inference.")
             Text(if (installedSafetyModels) "Installed (size check); hashes are verified again before use."
                 else if (hasSafetyPackage) "Incomplete package. Remove before reinstalling."
                 else "Not installed. Import the LI.6.2 safety package.")
             Text("Model files: ${PinnedSafetyModelStore.requiredBytes / 1_000_000.0} MB. Generation remains blocked pending actual safety validation.", style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(enabled = !probing && !hasSafetyPackage, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !hasSafetyPackage, onClick = {
                 safetyPackagePicker.launch(arrayOf("application/zip", "application/octet-stream"))
             }) { Text("Install safety models") }
-            OutlinedButton(enabled = !probing && hasSafetyPackage, onClick = { confirmRemoveSafety = true }) {
+            AuroraDiagnosticAction(enabled = !probing && hasSafetyPackage, onClick = { confirmRemoveSafety = true }) {
                 Text("Remove installed safety models")
             }
             if (confirmRemoveSafety) {
@@ -863,7 +870,7 @@ internal fun LocalImageReadinessPanel() {
                         }) { Text("Remove") }
                     }, dismissButton = { TextButton(onClick = { confirmRemoveSafety = false }) { Text("Cancel") } })
             }
-            OutlinedButton(enabled = !probing && installedSafetyModels && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && installedSafetyModels && !loading, onClick = {
                 probing = true
                 installedClassifierReport = "Running local tokenizer and classifiers…"
                 val trace = ClassifierRuntimeTrace()
@@ -885,25 +892,25 @@ internal fun LocalImageReadinessPanel() {
                     finally { probing = false }
                 }
             }) { Text("Run installed classifiers") }
-            if (modelStoreStatus.isNotEmpty()) Text(modelStoreStatus, style = MaterialTheme.typography.bodySmall)
+            if (modelStoreStatus.isNotEmpty()) AuroraReport(modelStoreStatus)
             if (installedClassifierReport.isNotEmpty()) {
-                Text(installedClassifierReport, style = MaterialTheme.typography.bodySmall)
-                OutlinedButton(enabled = !probing, onClick = {
+                AuroraReport(installedClassifierReport)
+                AuroraDiagnosticAction(enabled = !probing, onClick = {
                     context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Classifier runtime report", installedClassifierReport))
                 }) { Text("Copy runtime report") }
-                OutlinedButton(enabled = !probing, onClick = {
+                AuroraDiagnosticAction(enabled = !probing, onClick = {
                     exportText = installedClassifierReport
                     exportPicker.launch("geverna-li62-linkage-report.txt")
                 }) { Text("Save runtime report") }
             }
             HorizontalDivider()
-            Text("Local diffusion package", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Local diffusion package")
             Text(if (diffusionStored) "Package stored privately in quarantine." else "No diffusion package stored.")
             Text("Import verifies component sizes and SHA-256. Imported files never approve themselves. Native initialization requires a compiled-in reviewed model. Generation remains blocked.", style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(enabled = !probing && !diffusionStored, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !diffusionStored, onClick = {
                 diffusionPackagePicker.launch(arrayOf("application/zip", "application/octet-stream"))
             }) { Text("Import diffusion package") }
-            OutlinedButton(enabled = !probing && diffusionStored, onClick = { confirmRemoveDiffusion = true }) { Text("Remove stored diffusion package") }
+            AuroraDiagnosticAction(enabled = !probing && diffusionStored, onClick = { confirmRemoveDiffusion = true }) { Text("Remove stored diffusion package") }
             if (confirmRemoveDiffusion) {
                 AlertDialog(onDismissRequest = { confirmRemoveDiffusion = false }, title = { Text("Remove diffusion package?") },
                     text = { Text("Only the quarantined diffusion package is removed. Safety models and chat history are unchanged.") },
@@ -921,7 +928,7 @@ internal fun LocalImageReadinessPanel() {
                     }) { Text("Remove") } }, dismissButton = { TextButton(onClick = { confirmRemoveDiffusion = false }) { Text("Cancel") } })
             }
             val nativeReviewed = ModelCompatibilityRegistry.reviewedModels.any { it.nativeInitializationReviewed }
-            OutlinedButton(enabled = !probing && !loading && diffusionStored && nativeReviewed, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading && diffusionStored && nativeReviewed, onClick = {
                 probing = true
                 diffusionStoreStatus = "Initializing reviewed diffusion model…"
                 scope.launch {
@@ -940,18 +947,18 @@ internal fun LocalImageReadinessPanel() {
                 }
             }) { Text("Initialize reviewed diffusion model") }
             if (!nativeReviewed) Text("Native initialization unavailable: no reviewed model entry.", style = MaterialTheme.typography.bodySmall)
-            if (diffusionStoreStatus.isNotEmpty()) Text(diffusionStoreStatus, style = MaterialTheme.typography.bodySmall)
+            if (diffusionStoreStatus.isNotEmpty()) AuroraReport(diffusionStoreStatus)
             HorizontalDivider()
-            Text("Model compatibility registry", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Model compatibility registry")
             Text("Reviewed model entries: ${ModelCompatibilityRegistry.reviewedModels.size}")
             Text("Audit a package below to compute its component fingerprint and compare with the reviewed catalog. Self-declared hashes do not prove publisher identity or license. No external model is loaded.", style = MaterialTheme.typography.bodySmall)
             Text("Native format verification, actual memory requirements and content safety remain pending.")
             HorizontalDivider()
-            Text("Diffusion candidate research (LI.1)", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Diffusion candidate research (LI.1)")
             Text("Research candidates: ${DiffusionCandidateResearch.candidates.size}. Not approved for loading.")
             var selectedCandidate by remember { mutableStateOf(-1) }
             DiffusionCandidateResearch.candidates.forEachIndexed { index, candidate ->
-                OutlinedButton(enabled = !probing, onClick = { selectedCandidate = if (selectedCandidate == index) -1 else index }) {
+                AuroraDiagnosticAction(enabled = !probing, onClick = { selectedCandidate = if (selectedCandidate == index) -1 else index }) {
                     Text(candidate.name + " — " + candidate.priority)
                 }
                 if (selectedCandidate == index) {
@@ -964,14 +971,14 @@ internal fun LocalImageReadinessPanel() {
                     Text("Generation eligibility: BLOCKED", color = MaterialTheme.colorScheme.error)
                 }
             }
-            OutlinedButton(enabled = !probing, onClick = {
+            AuroraDiagnosticAction(enabled = !probing, onClick = {
                 context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Candidate research", DiffusionCandidateResearch.report()))
             }) { Text("Copy candidate report") }
-            OutlinedButton(enabled = !probing, onClick = {
+            AuroraDiagnosticAction(enabled = !probing, onClick = {
                 exportText = DiffusionCandidateResearch.report()
                 exportPicker.launch("geverna-candidate-research.txt")
             }) { Text("Save candidate TXT") }
-            OutlinedButton(enabled = !probing, onClick = {
+            AuroraDiagnosticAction(enabled = !probing, onClick = {
                 val entries = JSONArray()
                 DiffusionCandidateResearch.candidates.forEach { c ->
                     entries.put(JSONObject().put("name", c.name).put("priority", c.priority).put("evidence", c.evidence)
@@ -987,7 +994,7 @@ internal fun LocalImageReadinessPanel() {
             }
             if (tab == 0 || tab == 2) {
             HorizontalDivider()
-            Text("Device snapshot", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Device snapshot")
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (failed) Text("Device information unavailable. Try refreshing.")
             snapshot?.let { data ->
@@ -1002,15 +1009,15 @@ internal fun LocalImageReadinessPanel() {
                 }
             }
             Text("Snapshots are informational, not a guarantee of model compatibility. GPU/NPU support and inference memory requirements have not been validated.", style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(onClick = { refresh++ }, enabled = !loading) { Text("Refresh device snapshot") }
+            AuroraDiagnosticAction(onClick = { refresh++ }, enabled = !loading) { Text("Refresh device snapshot") }
             }
             if (tab == 2) {
-            OutlinedButton(onClick = { showDetails = !showDetails }, enabled = !probing) { Text(if (showDetails) "Hide individual self-tests" else "Show individual self-tests") }
+            AuroraDiagnosticAction(onClick = { showDetails = !showDetails }, enabled = !probing) { Text(if (showDetails) "Hide individual self-tests" else "Show individual self-tests") }
             if (showDetails) {
             HorizontalDivider()
-            Text("Native bridge self-test", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Native bridge self-test")
             Text("Tests library loading, JNI and fixed CPU arithmetic only. No diffusion or GPU inference.")
-            OutlinedButton(enabled = !probing && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 probing = true
                 probeResult = null
                 scope.launch {
@@ -1047,9 +1054,9 @@ internal fun LocalImageReadinessPanel() {
             if (probing) LinearProgressIndicator(Modifier.fillMaxWidth())
             probeResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             HorizontalDivider()
-            Text("MNN core self-test", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("MNN core self-test")
             Text("Loads the optional ARM64 MNN library and queries its real version through JNI. No model or inference is executed.")
-            OutlinedButton(enabled = !probing && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 probing = true
                 mnnResult = null
                 scope.launch {
@@ -1086,9 +1093,9 @@ internal fun LocalImageReadinessPanel() {
             }) { Text("Test MNN core runtime") }
             mnnResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             HorizontalDivider()
-            Text("MNN tensor self-test", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("MNN tensor self-test")
             Text("Executes a fixed four-element Add operation with a dedicated MNN CPU executor. No diffusion or model is loaded.")
-            OutlinedButton(enabled = !probing && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 probing = true
                 tensorResult = null
                 scope.launch {
@@ -1125,9 +1132,9 @@ internal fun LocalImageReadinessPanel() {
             }) { Text("Run MNN tensor self-test") }
             tensorResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             HorizontalDivider()
-            Text("MNN diffusion linkage self-test", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("MNN diffusion linkage self-test")
             Text("Checks linkage to the actual MNN diffusion factory. Does not create an engine, load a model or generate images.")
-            OutlinedButton(enabled = !probing && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 probing = true
                 diffusionResult = null
                 scope.launch {
@@ -1164,9 +1171,9 @@ internal fun LocalImageReadinessPanel() {
             }) { Text("Test MNN diffusion linkage") }
             diffusionResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             HorizontalDivider()
-            Text("MNN diffusion lifecycle self-test", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("MNN diffusion lifecycle self-test")
             Text("Creates and releases a native diffusion instance. Does not load a model or generate images.")
-            OutlinedButton(enabled = !probing && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 probing = true
                 lifecycleResult = null
                 scope.launch {
@@ -1203,9 +1210,9 @@ internal fun LocalImageReadinessPanel() {
             }) { Text("Test MNN diffusion lifecycle") }
             lifecycleResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             HorizontalDivider()
-            Text("Model integrity readiness", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Model integrity readiness")
             Text("Tests SHA-256 verification using a tiny synthetic fixture, not model weights. No external files are loaded.")
-            OutlinedButton(enabled = !probing && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 probing = true
                 integrityResult = null
                 scope.launch {
@@ -1222,9 +1229,9 @@ internal fun LocalImageReadinessPanel() {
             }) { Text("Run model integrity self-test") }
             integrityResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             HorizontalDivider()
-            Text("MNN tokenizer runtime self-test", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("MNN tokenizer runtime self-test")
             Text("Encodes and decodes two fixed words using a tiny synthetic vocabulary. No model or prompt is loaded.")
-            OutlinedButton(enabled = !probing && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 probing = true
                 tokenizerResult = null
                 scope.launch {
@@ -1264,10 +1271,10 @@ internal fun LocalImageReadinessPanel() {
             }
             if (tab == 1) {
             HorizontalDivider()
-            Text("Candidate package assessment (LI.2)", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Candidate package assessment (LI.2)")
             Text("Select a research candidate before auditing a package. Selection is not proof of architecture or provenance.")
             DiffusionCandidateResearch.candidates.forEachIndexed { index, candidate ->
-                OutlinedButton(enabled = !probing, onClick = {
+                AuroraDiagnosticAction(enabled = !probing, onClick = {
                     candidateIndex = index
                     candidateAssessment = null
                 }) { Text((if (candidateIndex == index) "Selected: " else "Select: ") + candidate.name) }
@@ -1275,14 +1282,14 @@ internal fun LocalImageReadinessPanel() {
             Text("No native model parsing or loading. Generation eligibility: BLOCKED")
             candidateAssessment?.let { report ->
                 Text(report.text(), style = MaterialTheme.typography.bodySmall)
-                OutlinedButton(enabled = !probing, onClick = {
+                AuroraDiagnosticAction(enabled = !probing, onClick = {
                     context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Candidate package assessment", report.text()))
                 }) { Text("Copy package assessment") }
-                OutlinedButton(enabled = !probing, onClick = {
+                AuroraDiagnosticAction(enabled = !probing, onClick = {
                     exportText = report.text()
                     exportPicker.launch("geverna-candidate-package.txt")
                 }) { Text("Save package assessment TXT") }
-                OutlinedButton(enabled = !probing, onClick = {
+                AuroraDiagnosticAction(enabled = !probing, onClick = {
                     val components = JSONArray()
                     report.entries.forEach { e -> components.put(JSONObject().put("role", e.role).put("name", e.name).put("bytes", e.size).put("sha256", e.hash)) }
                     exportText = JSONObject().put("phase", "1.7.0-LI.2").put("auditSnapshot", true)
@@ -1299,7 +1306,7 @@ internal fun LocalImageReadinessPanel() {
                 }) { Text("Save package assessment JSON") }
             }
             HorizontalDivider()
-            Text("Model evidence intake (LI.5.1)", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Model evidence intake (LI.5.1)")
             Text("Manual claims only. A matching component fingerprint is not an independently trusted checksum or approval.")
             var evidencePublisher by remember(candidateAssessment) { mutableStateOf("") }
             var evidenceRevision by remember(candidateAssessment) { mutableStateOf("") }
@@ -1312,11 +1319,11 @@ internal fun LocalImageReadinessPanel() {
             val evidenceAudit = candidateAssessment?.fingerprint?.takeIf { auditedUri != null && it == auditedFingerprint }
             val evidence = ModelEvidence.assess(evidencePublisher, evidenceRevision, evidenceLicense, evidenceDigest, evidenceAudit)
             Text(evidence.text(), style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(enabled = !probing && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 exportText = evidence.text()
                 exportPicker.launch("geverna-model-evidence.txt")
             }) { Text("Save model evidence TXT") }
-            OutlinedButton(enabled = !probing && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 exportText = JSONObject().put("phase", "1.7.0-LI.5.1")
                     .put("candidate", candidateAssessment?.candidate ?: JSONObject.NULL)
                     .put("claimedPublisher", evidencePublisher).put("claimedRevision", evidenceRevision)
@@ -1329,7 +1336,7 @@ internal fun LocalImageReadinessPanel() {
                 jsonPicker.launch("geverna-model-evidence.json")
             }) { Text("Save model evidence JSON") }
             HorizontalDivider()
-            Text("Initialization preflight (LI.4)", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Initialization preflight (LI.4)")
             Text("Read-only checks; no external native session is created. Audit identity is a snapshot, not fresh file verification.")
             val initializationDevice = readDevice(context)
             val initializationReasons = InitializationReadiness.blockers(
@@ -1339,27 +1346,27 @@ internal fun LocalImageReadinessPanel() {
                 initializationDevice.thermalStatus, initializationDevice.availableRam, initializationDevice.freeStorage,
                 candidateAssessment?.payloadBytes)
             Text(InitializationReadiness.report(initializationReasons), style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(enabled = false, onClick = {}) { Text("Initialize verified model — unavailable") }
-            OutlinedButton(enabled = !probing && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = false, onClick = {}) { Text("Initialize verified model — unavailable") }
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 exportText = InitializationReadiness.report(initializationReasons)
                 exportPicker.launch("geverna-initialization-preflight.txt")
             }) { Text("Save initialization TXT") }
-            OutlinedButton(enabled = !probing && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 exportText = JSONObject().put("phase", "1.7.0-LI.4").put("snapshotOnly", true)
                     .put("blockers", JSONArray(initializationReasons)).put("initializationAttempted", false)
                     .put("generationEnabled", false).toString(2)
                 jsonPicker.launch("geverna-initialization-preflight.json")
             }) { Text("Save initialization JSON") }
             HorizontalDivider()
-            Text("Model package audit (experimental)", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Model package audit (experimental)")
             Text("Checks declared components, sizes and SHA-256 hashes in a Geverna ZIP envelope. Does not verify native model format, authenticity or safety. No extraction or initialization.")
-            OutlinedButton(enabled = !probing && !loading, onClick = { packagePicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }) { Text("Select model package for audit") }
-            if (packageJob != null && auditedUri == null) OutlinedButton(onClick = { packageJob?.cancel() }) { Text("Cancel package audit") }
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = { packagePicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) }) { Text("Select model package for audit") }
+            if (packageJob != null && auditedUri == null) AuroraDiagnosticAction(onClick = { packageJob?.cancel() }) { Text("Cancel package audit") }
             packageResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             HorizontalDivider()
-            Text("Controlled model loading (experimental)", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Controlled model loading (experimental)")
             Text("External loading: Disabled. Revalidate the last audited package without installing or parsing its model files. A successful checksum does not authorize loading.", style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(enabled = !probing && !loading && auditedUri != null && auditedFingerprint != null, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading && auditedUri != null && auditedFingerprint != null, onClick = {
                 val uri = auditedUri
                 val fingerprint = auditedFingerprint
                 if (uri != null && fingerprint != null) {
@@ -1408,11 +1415,11 @@ internal fun LocalImageReadinessPanel() {
                     }
                 }
             }) { Text("Revalidate last audited package") }
-            if (packageJob != null && auditedUri != null) OutlinedButton(onClick = { packageJob?.cancel() }) { Text("Cancel revalidation") }
+            if (packageJob != null && auditedUri != null) AuroraDiagnosticAction(onClick = { packageJob?.cancel() }) { Text("Cancel revalidation") }
             revalidationResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            Text("Fixed staged graph initialization", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Fixed staged graph initialization")
             Text("Creates a small internal arithmetic graph in a temporary app-private file, verifies the read-back bytes, initializes a CPU session, releases it and deletes the file. No external model or inference.", style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(enabled = !probing && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 probing = true
                 stageResult = null
                 stageJob = scope.launch {
@@ -1449,7 +1456,7 @@ internal fun LocalImageReadinessPanel() {
                     }
                 }
             }) { Text("Run fixed staged graph self-test") }
-            if (stageJob != null) OutlinedButton(onClick = { stageJob?.cancel() }) { Text("Cancel staged graph test") }
+            if (stageJob != null) AuroraDiagnosticAction(onClick = { stageJob?.cancel() }) { Text("Cancel staged graph test") }
             stageResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             }
             if (tab == 2 && showDetails) {
@@ -1457,9 +1464,9 @@ internal fun LocalImageReadinessPanel() {
             Text("Tokenizer: synthetic vocabulary only; model tokenizer not validated")
             Text("Model license and compatibility: Not validated")
             Text("Content safety: Not validated")
-            Text("Fixed serialized model initialization", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Fixed serialized model initialization")
             Text("Creates a tiny internal arithmetic graph, parses it through MNN and creates/releases a CPU session. No external model or inference. Requires at least 1 GiB available RAM and a safe thermal status.")
-            OutlinedButton(enabled = !probing && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 probing = true
                 modelInitResult = null
                 scope.launch {
@@ -1497,9 +1504,9 @@ internal fun LocalImageReadinessPanel() {
             }) { Text("Run serialized model initialization self-test") }
             modelInitResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             HorizontalDivider()
-            Text("Fixed serialized model inference", style = MaterialTheme.typography.titleMedium)
+            AuroraSectionHeading("Fixed serialized model inference")
             Text("Executes two fixed arithmetic cases through an internal serialized MNN CPU graph. No external model or image inference. Requires at least 1 GiB available RAM and a safe thermal status.")
-            OutlinedButton(enabled = !probing && !loading, onClick = {
+            AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 probing = true
                 modelInferenceResult = null
                 scope.launch {
@@ -1540,7 +1547,7 @@ internal fun LocalImageReadinessPanel() {
             Text("External image model initialization: Not tested")
             Text("GPU / NPU: Not tested")
             Text("Image models: Not available")
-            Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("Generate locally — unavailable") }
+            AuroraButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("Generate locally — unavailable") }
             Text("No network request is made by this panel. Switch to Cloud to use the existing image providers.", style = MaterialTheme.typography.bodySmall)
         }
     }

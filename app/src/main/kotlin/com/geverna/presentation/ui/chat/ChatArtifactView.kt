@@ -1,5 +1,6 @@
 package com.geverna.presentation.ui.chat
 
+import com.geverna.presentation.common.AuroraPanel
 import android.content.ClipData
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -37,7 +38,7 @@ internal fun ChatArtifactCard(artifact: ChatArtifact, modifier: Modifier = Modif
     val validation by produceState<ArtifactValidation?>(null, artifact) {
         value = withContext(Dispatchers.Default) { validateArtifact(artifact) }
     }
-    OutlinedCard(modifier = modifier.padding(vertical = 4.dp)) {
+    AuroraPanel(modifier = modifier.padding(vertical = 4.dp)) {
         Column(Modifier.padding(12.dp)) {
             Text("${artifact.kind.uppercase()} artifact", style = MaterialTheme.typography.titleMedium)
             Text("Static preview · no scripts or network", style = MaterialTheme.typography.bodySmall)

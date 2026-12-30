@@ -1,5 +1,6 @@
 package com.geverna.presentation.ui.chat
 
+import com.geverna.presentation.common.AuroraPanel
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -174,7 +175,7 @@ internal fun ChatDocumentExportCard(source: String, modifier: Modifier = Modifie
             }
         }
     }
-    OutlinedCard(modifier = modifier.padding(vertical = 4.dp)) {
+    AuroraPanel(modifier = modifier.padding(vertical = 4.dp)) {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Text(document?.name ?: "Document artifact", style = MaterialTheme.typography.titleMedium)
             Text(

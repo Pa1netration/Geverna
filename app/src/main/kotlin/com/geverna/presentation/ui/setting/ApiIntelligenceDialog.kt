@@ -1,5 +1,7 @@
 package com.geverna.presentation.ui.setting
 
+import com.geverna.presentation.common.AuroraButton
+import com.geverna.presentation.common.AuroraSectionHeading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -98,7 +100,7 @@ internal fun ApiIntelligenceDialog(onDismiss: () -> Unit) {
                 } else {
                     val history = rounds.orEmpty()
                     val summary = summarizeUsage(history)
-                    TextButton(onClick = { analytics = true }, enabled = !refreshing && !clearing) { Text("Open usage analytics") }
+                    AuroraButton(onClick = { analytics = true }, enabled = !refreshing && !clearing) { Text("Open usage analytics") }
                     if (history.isEmpty()) Text(stringResource(R.string.api_usage_empty))
                     MetricLine(stringResource(R.string.api_usage_rounds), count(summary.rounds.toLong()))
                     MetricLine(stringResource(R.string.api_usage_coverage), "${count(summary.reportedRounds.toLong())} / ${count(summary.rounds.toLong())}")
@@ -108,7 +110,7 @@ internal fun ApiIntelligenceDialog(onDismiss: () -> Unit) {
                     MetricLine(stringResource(R.string.api_usage_average), duration(summary.averageRoundMillis))
                     history.lastOrNull()?.let { last ->
                         HorizontalDivider()
-                        Text(stringResource(R.string.api_usage_latest), style = MaterialTheme.typography.titleSmall)
+                        AuroraSectionHeading(stringResource(R.string.api_usage_latest))
                         Text("${last.provider} · ${last.model}", style = MaterialTheme.typography.bodyMedium)
                         Text(
                             DateFormat.getDateTimeInstance().format(Date(last.timestampMillis)),
