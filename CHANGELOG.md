@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.2 — Geverna Studio Integration Preview (code 109)
+- Adapted the supplied Studio module and Aurora branding into the v1.7.1 host.
+- Preserved the v1.7.1 chat-media, HTML/SVG and native/Gradle cache changes.
+- Optional ARM64 single-APK Studio preview; existing core build and release workflows retained.
+- Media execution stays blocked pending validated safeguards; no model weights bundled.
+- Combined distribution rights and Android runtime remain unverified.
+
 ## 1.6.2 — Chat Phase D (code 72)
 
 - Add native donut, area, scatter, radar, two-series line, numeric timeline and progress charts.

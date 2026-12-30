@@ -20,7 +20,8 @@ plugins {
 }
 
 // Optional standalone ABI-specific build; default remains universal.
-val packageAbi = providers.gradleProperty("gevernaAbi").orNull
+val builtInStudio = providers.gradleProperty("gevernaBuiltInStudio").orNull == "true"
+val packageAbi = if (builtInStudio) "arm64-v8a" else providers.gradleProperty("gevernaAbi").orNull
 require(packageAbi == null || packageAbi == "arm64-v8a") { "Unsupported Geverna ABI: $packageAbi" }
 
 val npuExpectedNames = setOf("libnpu_dispatch_google_tensor.so")
@@ -33,7 +34,7 @@ val useDebugDispatch = !hasStagedNpuLibraries && debugJniRoot.isDirectory
 
 extensions.configure<ApplicationExtension> {
     namespace = "com.geverna"
-    compileSdk = 37
+    if (builtInStudio) { compileSdk { version = release(37) { minorApiLevel = 1 } } } else { compileSdk = 37 }
     buildToolsVersion = "37.0.0"
     ndkVersion = localDebugNdkVersion ?: "28.2.13676358"
 
@@ -41,9 +42,11 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.geverna.ai"
         minSdk = 31
         targetSdk = 37
-        versionCode = 108
-        versionName = "1.7.1"
+        versionCode = 109
+        versionName = "1.7.2"
 
+        buildConfigField("boolean", "BUILT_IN_STUDIO", builtInStudio.toString())
+        buildConfigField("String", "ORT_RUNTIME_TARGET", if (builtInStudio) "\"1.29.0\"" else "\"1.23.2\"")
         packageAbi?.let { abi -> ndk { abiFilters.add(abi) } }
         externalNativeBuild {
             cmake { arguments.add("-DANDROID_STL=c++_shared") }
@@ -108,7 +111,7 @@ extensions.configure<ApplicationExtension> {
     packaging {
         jniLibs.useLegacyPackaging = true
         // The staged MNN probe binaries are already stripped and checksummed.
-        jniLibs.keepDebugSymbols += setOf("**/libMNN.so", "**/libgeverna_mnn_probe.so")
+        jniLibs.keepDebugSymbols += setOf("**/libMNN.so", "**/libgeverna_mnn_probe.so", "**/libstable_diffusion_core.so", "**/libace_*.so", "**/libyue_*.so", "**/libflash_*.so")
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
             excludes += "META-INF/INDEX.LIST"
@@ -172,7 +175,11 @@ ksp {
 }
 
 dependencies {
-    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.23.2")
+    if (builtInStudio) {
+        implementation(project(":studio-engine"))
+        implementation(files("../studio-engine/app/libs/foxlet-release.aar"))
+    }
+    implementation(if (builtInStudio) "com.microsoft.onnxruntime:onnxruntime-android:1.29.0" else "com.microsoft.onnxruntime:onnxruntime-android:1.23.2")
     implementation("ai.djl.huggingface:tokenizers:0.33.0")
     implementation("ai.djl.android:tokenizer-native:0.33.0")
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")

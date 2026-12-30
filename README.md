@@ -59,3 +59,8 @@ Chats are stored locally. Cloud providers and enabled remote plugins receive dat
 ## License
 
 [GPL-3.0](LICENSE). [Source provenance and notices](SOURCE_NOTICE.md). Third-party licenses are included in the app. No release is a claim of complete security or device compatibility.
+
+
+## Geverna Studio 1.7.2 preview
+
+See [integration notes](docs/GEVERNA_STUDIO_172.md) for the optional single-APK Studio workspace and its limitations. The existing core builds remain available.

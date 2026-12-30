@@ -87,7 +87,7 @@ private fun classifierRuntimeDeviceInfo(context: Context): String {
     val relevant = listOf("libdjl_tokenizer.so", "libonnxruntime.so", "libonnxruntime4j_jni.so", "libc++_shared.so")
     return buildString {
         appendLine("Android API: ${Build.VERSION.SDK_INT}; ABIs: ${Build.SUPPORTED_ABIS.joinToString()}; 64-bit process: ${android.os.Process.is64Bit()}")
-        appendLine("DJL: 0.33.0; ONNX: 1.23.2")
+        appendLine("DJL: 0.33.0; ONNX target: ${com.geverna.BuildConfig.ORT_RUNTIME_TARGET}")
         relevant.forEach { appendLine("$it: ${if (it in names) "listed" else "not listed"}") }
         append("Native directory listing is informational; libraries may be loaded directly from APK.")
     }
@@ -647,7 +647,7 @@ internal fun LocalImageReadinessPanel() {
             Text("Tool: scripts/tests/validate_classifier_evidence.py. Reports cannot authorize generation.", style = MaterialTheme.typography.bodySmall)
             HorizontalDivider()
             AuroraSectionHeading("Offline safety runtime (LI.5.7)")
-            Text("ONNX Runtime 1.23.2: fixed arithmetic graph only; no classifier or external model is loaded.")
+            Text("ONNX Runtime target ${com.geverna.BuildConfig.ORT_RUNTIME_TARGET}: fixed arithmetic graph only; no classifier or external model is loaded.")
             AuroraDiagnosticAction(enabled = !probing && !loading, onClick = {
                 probing = true
                 ortProbeResult = "Running"

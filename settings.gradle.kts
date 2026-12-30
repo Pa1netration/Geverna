@@ -50,3 +50,9 @@ dependencyResolutionManagement {
 
 rootProject.name = "Geverna"
 include(":app")
+
+// Studio is an Android library, not an installable application.
+if (providers.gradleProperty("gevernaBuiltInStudio").orNull == "true") {
+    include(":studio-engine")
+    project(":studio-engine").projectDir = file("studio-engine/app")
+}

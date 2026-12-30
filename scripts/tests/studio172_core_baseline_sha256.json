@@ -1,0 +1,15 @@
+{
+  ".github/workflows/debug-build.yml": "0d18f650cae1b1aaf343bd2c06989a2e9670898e6abd0b36ae577ee1d85b3c19",
+  "app/src/main/kotlin/com/geverna/data/context/ContextBuilder.kt": "e2adccb2f10830042688ed8b7a668580a27da33b7c2ac2813a0c750691c5e96e",
+  "app/src/main/kotlin/com/geverna/data/network/ChatImageResponse.kt": "1828ba18eaea1ec87bdd6de6047f4d78ef9da30cfa2f26c563176b25c528c081",
+  "app/src/main/kotlin/com/geverna/data/network/ChatOutputImage.kt": "d5fb688b0cbc64447f30d5067bbbc9861c8449d836ae6e9a8bd3a7a4da9b3485",
+  "app/src/main/kotlin/com/geverna/data/network/OpenAIAPIImpl.kt": "75fe9b59c24a76185ac453615160c3cd08221937984320be7e4072bd46f45e4e",
+  "app/src/main/kotlin/com/geverna/data/repository/ChatRepositoryImpl.kt": "4edcf2409f84cd6f67563cec4823c313d0b5ed512c8af9670f209df650a1dc8b",
+  "app/src/main/kotlin/com/geverna/di/NetworkModule.kt": "887a6eef2e45f5f2d552a0929363f4655bcb4ca4019aac637dc3a7e82fb71d60",
+  "app/src/main/kotlin/com/geverna/presentation/ui/chat/ChatArtifact.kt": "656ddf3e2d12d007cf048547d997d968ac206651d682e95b9ef9031776380130",
+  "app/src/main/kotlin/com/geverna/presentation/ui/chat/ChatArtifactView.kt": "ca0848c5e6b2d82030ce1bdf7b46dbef1c2a08af3a0d8768fcb7bfcb6e40a32c",
+  "app/src/main/kotlin/com/geverna/presentation/ui/chat/ChatOutputImageCard.kt": "9511c13e53effea5c09481b1964727e5ce8553c1f0a3831125b0378e57bd038c",
+  "app/src/main/kotlin/com/geverna/presentation/ui/chat/ChatScreen.kt": "19fc3ada8586384fc2a3feb5099ba9abead4f0f258256099711616a376a56756",
+  "app/src/main/kotlin/com/geverna/presentation/ui/chat/ChatVisualData.kt": "b3afc385eaf0ecc5d12c439e3ec09c09b1c547afd228adf65f9f0fd3603edba3",
+  "scripts/tests/ChatMedia171Smoke.kt": "7e94088c016a3ed9f1579be1bc5a52b490e8e7e359291cf501e9719d5259b79b"
+}

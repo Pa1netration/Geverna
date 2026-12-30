@@ -54,7 +54,23 @@ class GevernaApp :
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    private fun isStudioProcess() = Application.getProcessName().orEmpty().substringAfter(':', "") in setOf("studio", "studio_vlm")
+
+    override fun attachBaseContext(base: Context) {
+        // Before ONNX providers or inference can initialize, in every process.
+        android.system.Os.setenv("ORT_DISABLE_TELEMETRY", "1", true)
+        super.attachBaseContext(base)
+    }
+
     override fun onCreate() {
+        if (isStudioProcess()) {
+            super.onCreate()
+            if (Application.getProcessName().orEmpty().endsWith(":studio")) {
+                Class.forName("com.abrah.nightmare.StudioBootstrap")
+                    .getMethod("initialize", Context::class.java).invoke(null, this)
+            }
+            return
+        }
         SanitizedChatBackup.restoreIfPresent(this)
         super.onCreate()
         registerActivityLifecycleCallbacks(AppForegroundTracker)
@@ -95,6 +111,7 @@ class GevernaApp :
     @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
+        if (isStudioProcess()) return
         if (level < ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) return
         applicationScope.launch {
             trimLocalRuntimeForMemory(level, startupDependencies().localRuntime())

@@ -45,3 +45,11 @@ __pycache__/
 *.p12
 
 /third_party/mnn-probe/
+
+# Built-in Studio engine build outputs
+/foxlet-translate/
+/studio-engine/app/build/
+/studio-engine/local.properties
+
+/buildSrc/build/
+/studio-engine/app/libs/

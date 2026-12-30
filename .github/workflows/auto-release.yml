@@ -105,7 +105,7 @@ jobs:
 
           Creators: Pa1netration & GDenven
 
-          Experimental development build.
+          Experimental core-only development build. Embedded Studio is provided by a separate manual preview workflow.
 
           Commit: $BUILD_SHA
           Build ID: $BUILD_ID

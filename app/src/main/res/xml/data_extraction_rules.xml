@@ -7,6 +7,28 @@
         <exclude domain="database" path="chat_v2" />
         <exclude domain="database" path="chat_v2-wal" />
         <exclude domain="database" path="chat_v2-shm" />
+        <exclude domain="file" path="geverna_studio/" />
+        <exclude domain="external" path="geverna_studio/" />
+        <exclude domain="sharedpref" path="geverna_studio_crash-report.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_decoder.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_device_probe.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_hex_fallback.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_lora_library.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_lora_sources.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_mask_defaults.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_nightmare.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_nightmare.prefs.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_nightmare_agent.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_nightmare_api.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_prompt_prefix.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_qwen_decode.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_run_on.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_run_progress.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_run_resume.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_spillfill.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_tag_dictionary.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_ultrafix.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_vlm.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="datastore/token.preferences_pb" />
@@ -15,5 +37,27 @@
         <exclude domain="database" path="chat_v2" />
         <exclude domain="database" path="chat_v2-wal" />
         <exclude domain="database" path="chat_v2-shm" />
+        <exclude domain="file" path="geverna_studio/" />
+        <exclude domain="external" path="geverna_studio/" />
+        <exclude domain="sharedpref" path="geverna_studio_crash-report.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_decoder.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_device_probe.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_hex_fallback.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_lora_library.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_lora_sources.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_mask_defaults.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_nightmare.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_nightmare.prefs.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_nightmare_agent.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_nightmare_api.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_prompt_prefix.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_qwen_decode.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_run_on.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_run_progress.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_run_resume.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_spillfill.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_tag_dictionary.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_ultrafix.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_vlm.xml" />
     </device-transfer>
 </data-extraction-rules>
