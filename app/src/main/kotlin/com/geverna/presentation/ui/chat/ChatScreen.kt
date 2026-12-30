@@ -294,7 +294,7 @@ fun ChatScreen(
                         val pairKey = chatMessagePairKey(message, index)
                         val selected = groupedMessages.assistantMessages.getOrNull(index)?.getOrNull(indexStates.getOrElse(index) { 0 })
                         val answer = selected?.effectiveContent().orEmpty()
-                        val split = !fitsDirectTextField(answer) || hasArtifactFence(answer)
+                        val split = !fitsDirectTextField(answer) || hasArtifactFence(answer) || com.geverna.data.network.hasChatOutputImage(answer)
                         val renderPair: @Composable (Int) -> Unit = { section ->
                             ChatMessagePair(
                                 messageIndex = index,
@@ -335,6 +335,7 @@ fun ChatScreen(
                                 val bodyModifier = Modifier.fillMaxWidth().padding(horizontal = 40.dp)
                                 if (slice.artifact?.kind == "document") ChatDocumentExportCard(slice.artifact.source, modifier = bodyModifier)
                                 else if (slice.artifact != null) ChatArtifactCard(slice.artifact, modifier = bodyModifier)
+                                else if (slice.outputImage != null) ChatOutputImageCard(slice.outputImage, modifier = bodyModifier)
                                 else if (slice.markdown) ChatMarkdown(content = slice.text, contentIdentity = "$pairKey-answer-$part", modifier = bodyModifier)
                                 else if (slice.sourceCode) ArtifactSourceChunk(slice.displayCode ?: slice.text, slice.codeLanguage, bodyModifier)
                                 else Text(slice.text, modifier = bodyModifier, style = MaterialTheme.typography.bodyLarge)

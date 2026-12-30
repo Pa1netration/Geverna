@@ -2,6 +2,8 @@ package com.geverna.presentation.ui.chat
 
 import com.geverna.presentation.common.AuroraPanel
 import android.content.ClipData
+import android.util.Base64
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -134,13 +136,17 @@ private fun ArtifactDialog(artifact: ChatArtifact, initialSource: Boolean, close
 @Composable
 private fun StaticArtifactWebView(html: String, modifier: Modifier, onHeight: ((Float) -> Unit)? = null) {
     val heightCallback by rememberUpdatedState(onHeight)
+    val encoded = remember(html) { Base64.encodeToString(html.toByteArray(Charsets.UTF_8), Base64.NO_WRAP) }
+    var loadError by remember(html) { mutableStateOf(false) }
+    Column(modifier) {
     AndroidView(
-        modifier = modifier,
+        modifier = Modifier.fillMaxWidth().weight(1f),
         factory = { context ->
             WebView(context).apply {
+                setBackgroundColor(android.graphics.Color.WHITE)
                 settings.javaScriptEnabled = false
                 settings.useWideViewPort = true
-                settings.loadWithOverviewMode = true
+                settings.loadWithOverviewMode = false
                 settings.javaScriptCanOpenWindowsAutomatically = false
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
@@ -163,20 +169,29 @@ private fun StaticArtifactWebView(html: String, modifier: Modifier, onHeight: ((
                         })
                     }
                     override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = true
-                    override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse =
-                        WebResourceResponse("text/plain", "UTF-8", ByteArrayInputStream(byteArrayOf()))
+                    override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
+                        if (request?.isForMainFrame == true) loadError = true
+                    }
+                    override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                        // Allow only the inline document itself; no external or local resource reads.
+                        if (request?.isForMainFrame == true && request.url.scheme == "data") return null
+                        return WebResourceResponse("text/plain", "UTF-8", ByteArrayInputStream(byteArrayOf()))
+                    }
                 }
-                loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+                loadData(encoded, "text/html; charset=UTF-8", "base64")
                 tag = html
             }
         },
         update = { view ->
             if (view.tag != html) {
-                view.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+                loadError = false
+                view.loadData(encoded, "text/html; charset=UTF-8", "base64")
                 view.tag = html
             }
         },
         onReset = null,
         onRelease = { view -> view.stopLoading(); view.destroy() }
     )
+    if (loadError) Text("Preview could not load. Source code remains available.", style = MaterialTheme.typography.bodySmall)
+    }
 }

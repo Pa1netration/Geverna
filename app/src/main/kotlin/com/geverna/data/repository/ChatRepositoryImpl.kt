@@ -961,7 +961,7 @@ private fun List<ConversationTurn>.useCompatibleVision(platform: PlatformV2): Bo
 }
 
 internal fun MessageV2.sendableAssistantContent(): String {
-    val strippedContent = stripAssistantErrorNote(effectiveContent()).trim()
+    val strippedContent = com.geverna.data.network.stripChatOutputImages(stripAssistantErrorNote(effectiveContent())).trim()
     return if (strippedContent.startsWith("Error: ")) "" else strippedContent
 }
 

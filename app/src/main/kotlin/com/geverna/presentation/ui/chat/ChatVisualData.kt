@@ -1,5 +1,9 @@
 package com.geverna.presentation.ui.chat
 
+import com.geverna.data.network.ChatOutputImage
+import com.geverna.data.network.hasChatOutputImage
+import com.geverna.data.network.parseChatOutputImage
+
 internal data class ChatVisual(val type: String, val title: String, val unit: String, val points: List<Pair<String, Double>>, val secondary: List<Double> = emptyList(), val seriesNames: List<String> = emptyList())
 
 /** Strict data-only format. Never interpreted as HTML, SVG, JavaScript or a URL. */
@@ -43,11 +47,12 @@ internal fun parseChatVisual(source: String): ChatVisual? {
     return ChatVisual(type, title, unit, points, secondary, names)
 }
 
-internal data class AnswerSlice(val text: String, val markdown: Boolean, val artifact: ChatArtifact? = null, val sourceCode: Boolean = false, val displayCode: String? = null, val codeLanguage: String? = null)
+internal data class AnswerSlice(val text: String, val markdown: Boolean, val artifact: ChatArtifact? = null, val sourceCode: Boolean = false, val displayCode: String? = null, val codeLanguage: String? = null, val outputImage: ChatOutputImage? = null)
 
 /** Keep complete paragraphs and fenced code together when bounded; preserve every character. */
 internal fun answerSlices(text: String): List<AnswerSlice> {
-    if (fitsDirectTextField(text) && !hasArtifactFence(text)) return listOf(AnswerSlice(text, true))
+    standaloneArtifact(text)?.let { return listOf(AnswerSlice(text, false, it)) }
+    if (fitsDirectTextField(text) && !hasArtifactFence(text) && !hasChatOutputImage(text)) return listOf(AnswerSlice(text, true))
     val result = mutableListOf<AnswerSlice>()
     val pending = StringBuilder()
     fun flush() {
@@ -78,6 +83,15 @@ internal fun answerSlices(text: String): List<AnswerSlice> {
         val line = text.substring(start, end)
         val match = marker.matchEntire(line.trimEnd('\r', '\n'))
         val active = fence
+        if (active == null && match == null) {
+            val image = parseChatOutputImage(line)
+            if (image != null) {
+                flush()
+                result += AnswerSlice(line, false, outputImage = image)
+                start = end
+                continue
+            }
+        }
         if (active == null && match != null) {
             flush()
             fence = match.groupValues[1]

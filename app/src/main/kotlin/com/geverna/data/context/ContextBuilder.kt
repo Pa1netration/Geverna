@@ -4,6 +4,7 @@ import com.geverna.data.database.entity.ACTIVE_REVISION_LATEST
 import com.geverna.data.database.entity.MessageV2
 import com.geverna.data.database.entity.PlatformV2
 import com.geverna.data.database.entity.effectiveContent
+import com.geverna.data.network.stripChatOutputImages
 import com.geverna.util.isAssistantErrorMessage
 import com.geverna.util.stripAssistantErrorNote
 import javax.inject.Inject
@@ -53,7 +54,7 @@ class ContextBuilder @Inject constructor() {
     }
 
     private fun sanitizeAssistantMessageForContext(message: MessageV2): MessageV2 {
-        val sanitizedContent = stripAssistantErrorNote(message.effectiveContent()).trimEnd()
+        val sanitizedContent = stripChatOutputImages(stripAssistantErrorNote(message.effectiveContent())).trimEnd()
         return if (sanitizedContent == message.content && message.activeRevisionIndex == ACTIVE_REVISION_LATEST) {
             message
         } else {

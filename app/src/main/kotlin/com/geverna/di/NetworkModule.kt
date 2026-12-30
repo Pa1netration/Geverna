@@ -1,5 +1,8 @@
 package com.geverna.di
 
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
+import com.geverna.data.network.ChatOutputImageStore
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -26,7 +29,8 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideOpenAIAPI(networkClient: NetworkClient): OpenAIAPI = OpenAIAPIImpl(networkClient)
+    fun provideOpenAIAPI(networkClient: NetworkClient, @ApplicationContext context: Context): OpenAIAPI =
+        OpenAIAPIImpl(networkClient, ChatOutputImageStore(context.cacheDir.resolve("chat-output-images")))
 
     @Provides
     @Singleton

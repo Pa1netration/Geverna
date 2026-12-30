@@ -19,6 +19,10 @@ on:
       - "!metadata/**"
       - ".github/workflows/debug-build.yml"
 
+concurrency:
+  group: geverna-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -72,7 +76,29 @@ jobs:
       - name: Install pinned CMake
         run: sdkmanager "cmake;3.22.1"
 
+      - name: Restore pinned MNN native cache
+        id: mnn-cache
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: third_party/mnn-probe
+          key: mnn-ubuntu24-arm64-ndk28.2-cmake3.22.1-${{ hashFiles('scripts/ci/stage-mnn-probe.sh', 'app/src/main/cpp/**') }}
+
+      - name: Check cached MNN checksums
+        if: steps.mnn-cache.outputs.cache-hit == 'true'
+        run: |
+          test -s third_party/mnn-probe/assets/mnn-probe-notices/LICENSE
+          grep -F d407447ed56c4121a11ccbd266dc184ca1ead0c2 third_party/mnn-probe/assets/mnn-probe-notices/SOURCE.txt
+          cd third_party/mnn-probe/jni
+          sha256sum -c ../assets/mnn-probe-notices/SHA256SUMS.txt
+
+      - name: Restore Gradle dependencies and build cache
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ github.ref != 'refs/heads/main' || github.event_name == 'pull_request' }}
+
       - name: Stage source-built ARM64 MNN core probe
+        if: steps.mnn-cache.outputs.cache-hit != 'true'
         env:
           LD_LIBRARY_PATH: ""
         run: bash scripts/ci/stage-mnn-probe.sh
@@ -99,7 +125,7 @@ jobs:
           JAVA_TOOL_OPTIONS: -XX:-UseContainerSupport
           # setup-python exports LD_LIBRARY_PATH, which breaks later Java tooling.
           LD_LIBRARY_PATH: ""
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleDebug --build-cache
 
       - name: Verify Tensor dispatch in debug APK
         run: |
@@ -119,7 +145,7 @@ jobs:
           LD_LIBRARY_PATH: ""
         run: |
           set -euo pipefail
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew assembleRelease --build-cache
           mkdir -p "$RUNNER_TEMP/unsigned"
           cp app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/unsigned/Geverna.apk"
 
@@ -130,7 +156,7 @@ jobs:
           LD_LIBRARY_PATH: ""
         run: |
           set -euo pipefail
-          ./gradlew assembleRelease -PgevernaAbi=arm64-v8a --no-daemon
+          ./gradlew assembleRelease -PgevernaAbi=arm64-v8a --build-cache
           cp app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/unsigned/Geverna-arm64-v8a.apk"
 
       - name: Verify optimized APK contents and generate size report
@@ -168,6 +194,7 @@ jobs:
           name: geverna-unsigned-optimized
           path: ${{ runner.temp }}/unsigned/*.apk
           if-no-files-found: error
+          compression-level: 0
 
       - name: Upload debug APK
         if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
@@ -267,6 +294,7 @@ jobs:
         with:
           name: geverna-signed-apk
           path: ${{ runner.temp }}/signed/Geverna.apk
+          compression-level: 0
           if-no-files-found: error
 
       - name: Upload ARM64 signed APK
@@ -274,4 +302,5 @@ jobs:
         with:
           name: geverna-signed-arm64-apk
           path: ${{ runner.temp }}/signed/Geverna-arm64-v8a.apk
+          compression-level: 0
           if-no-files-found: error

@@ -27,7 +27,6 @@ import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.readLine
 import java.io.File
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -37,8 +36,9 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 
-class OpenAIAPIImpl @Inject constructor(
-    private val networkClient: NetworkClient
+class OpenAIAPIImpl(
+    private val networkClient: NetworkClient,
+    private val outputImages: ChatOutputImageStore? = null
 ) : OpenAIAPI {
     override suspend fun uploadFile(
         filePath: String,
@@ -138,7 +138,7 @@ class OpenAIAPIImpl @Inject constructor(
             if (!request.stream || responseType.contains("application/json", ignoreCase = true)) {
                 val body = response.body<String>()
                 val payload = if (config.mistralChatCompletions) normalizeMistralChatCompletionChunk(body) else body
-                val chunk = NetworkClient.openAIJson.decodeFromString<ChatCompletionChunk>(payload)
+                val chunk = NetworkClient.openAIJson.decodeFromString<ChatCompletionChunk>(normalizeChatImageResponse(payload) { outputImages?.accept(it) ?: it.takeIf(::safeRemoteImageReference) })
                 if (chunk.error == null && chunk.choices.isNullOrEmpty()) {
                     emit(ChatCompletionChunk(error = ErrorDetail("Provider returned no completion choices.", "protocol_error")))
                 } else emit(chunk)
@@ -162,7 +162,7 @@ class OpenAIAPIImpl @Inject constructor(
                         data
                     }
                     val chunk = try {
-                        NetworkClient.openAIJson.decodeFromString<ChatCompletionChunk>(payload)
+                        NetworkClient.openAIJson.decodeFromString<ChatCompletionChunk>(normalizeChatImageResponse(payload) { outputImages?.accept(it) ?: it.takeIf(::safeRemoteImageReference) })
                     } catch (_: SerializationException) {
                         // Skip malformed chunks.
                         continue
