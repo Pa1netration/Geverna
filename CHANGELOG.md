@@ -1,3 +1,10 @@
+## 1.7.8 — Simplified Local Preview
+
+- Replace the old Local preview diagnostic UI with a simplified text-to-image screen using the built-in Studio engine.
+- Hide negative prompt, photo colour presets and resolution upscaler in a collapsible Advanced section.
+- Reuse models, screened output, progress, save/share and history; preserve the full Studio and Cloud modes.
+- Back up dirty active workflows before quick generation. Retain single APK, signing and safety logic.
+
 ## 1.7.7 — Studio Brand Completion
 
 - Finish remaining public cutout filename and network client branding.

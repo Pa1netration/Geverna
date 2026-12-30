@@ -13008,6 +13008,75 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
     private var retryAfterLearning = false
     private var autoRetry = false
 
+    // Quick Image is a UI adapter over the SAME process-scoped canvas, run lock and executor.
+    var quickPreparing by mutableStateOf(false)
+        private set
+    var quickNotice by mutableStateOf<String?>(null)
+        private set
+    internal var lastQuickRequest by mutableStateOf<QuickImageRequest?>(null)
+        private set
+    val quickModel: ModelSpec?
+        get() {
+            // Read modelRows as Compose state so a completed install refreshes the quick screen.
+            val rows = modelRows
+            val installed = if (rows.isEmpty()) ModelCatalog.installedIds.toSet() else rows.filter { it.installed }.map { it.spec.id }.toSet()
+            val models = ModelCatalog.all.filter { it.id in installed && QuickImage.supports(it) &&
+                !it.chipBlocked(deviceCaps) && !it.int8Blocked(deviceCaps) }
+            return models.firstOrNull { it.id == SelectedModel.id } ?: models.firstOrNull()
+        }
+
+    internal fun prepareQuickNavigation() {
+        // The quick screen has its own Models entry. No view-selection or starter-prompt run.
+        if (askView) chooseDefaultView(MainView.NODES)
+        if (startOffer != null) {
+            Prefs.startModelAnswered(getApplication())
+            startOffer = null
+        }
+    }
+
+    // Only final, screened Output values. Never expose live frames or sampler buffers.
+    internal val quickResultId: String?
+        get() = if (!working && !quickPreparing && runError == null && runLog.totalMs != null &&
+            QuickImage.matches(canvas.workflow.graph)) canvas.previews[QuickImage.OUTPUT]?.first else null
+
+    internal fun startQuickImage(request: QuickImageRequest) {
+        if (working || quickPreparing || RunLock.heldBy != null) return
+        quickNotice = null
+        if (!restoreLanded) { quickNotice = "Loading your Studio workspace. Try again when ready."; return }
+        val spec = quickModel ?: run { quickNotice = "Download a compatible image model in Models first."; return }
+        if (request.prompt.isBlank()) return
+        val res = if (spec.id == SelectedModel.id) SelectedModel.res else spec.bornAt
+        val next = runCatching { QuickImage.workflow(request, spec, res) }.getOrElse {
+            quickNotice = "Could not prepare the image workflow."; return
+        }
+        // Preserve edited work even if the normal recipe-draft preference is off.
+        if (activeFlow.dirty) {
+            val name = "local-preview-backup-" + System.currentTimeMillis()
+            try { store.save(name, canvas.workflow, nodeTypes, canvas.savedView) }
+            catch (_: Exception) { quickNotice = "Could not back up the active workflow. Save it in Studio before generating."; return }
+            refreshWorkflows()
+        }
+        lastQuickRequest = request
+        quickPreparing = true
+        try { guardedOpen("Local preview") { openWorkflow(next); closeLibrary() } }
+        catch (_: Exception) { quickPreparing = false; quickNotice = "Could not open the image workflow."; return }
+        // Switching the selected model can schedule a backend stop. Wait for that normal lifecycle,
+        // not a second backend instance; never execute a graph that changed in the meantime.
+        viewModelScope.launch {
+            try {
+                val ready = kotlinx.coroutines.withTimeoutOrNull(60_000L) {
+                    while (working || RunLock.heldBy != null) kotlinx.coroutines.delay(100)
+                    true
+                } == true
+                if (!ready || canvas.workflow.graph != next.graph) {
+                    quickNotice = "Studio is busy or the workflow changed. Tap Generate again."
+                } else {
+                    runCanvas()
+                }
+            } finally { quickPreparing = false }
+        }
+    }
+
     fun runCanvas() = runCanvas(auto = false)
 
     private fun runCanvas(auto: Boolean) = run("canvas", ::canvasModels) {

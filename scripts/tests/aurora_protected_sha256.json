@@ -336,7 +336,7 @@
   "app/src/main/kotlin/com/geverna/presentation/ui/studio/ControlledModelLoading.kt": "0e9f5f7a8e3f7f5d92c441e5467bb020879c0443efff2804c7b12be72b0b99aa",
   "app/src/main/kotlin/com/geverna/presentation/ui/studio/DiffusionCandidateResearch.kt": "4e6f95b93c49c74b6f27a0f04332ea97d18572d836bcd315f4d269c1e0833a80",
   "app/src/main/kotlin/com/geverna/presentation/ui/studio/DiffusionPackageStore.kt": "56b1d757fb2abad65e4edb6accd6690da30713fab3c412415a4ef3e931bd8bf5",
-  "app/src/main/kotlin/com/geverna/presentation/ui/studio/ImageStudioScreen.kt": "2fd3adb1b78863effbd0f2326b6d0d1e5e7db02e90aa5b267e0909bd459742de",
+  "app/src/main/kotlin/com/geverna/presentation/ui/studio/ImageStudioScreen.kt": "255aa22dc9a208d98ec890803c1ade5475dcb62defce322d3e4f2f44cb2e78d8",
   "app/src/main/kotlin/com/geverna/presentation/ui/studio/InferenceSafetyContract.kt": "d46e5c1f11cee591060a076e3abeeda1b4dfc0a44edeb9e5b02c0fb0d9ecb771",
   "app/src/main/kotlin/com/geverna/presentation/ui/studio/InitializationReadiness.kt": "4306b1f5c6aa8ab7488a1c0960829b7fd9b4aed1125e578066bbd1ce5c411774",
   "app/src/main/kotlin/com/geverna/presentation/ui/studio/LocalImageReadiness.kt": "1553ac6c7a406ee64bbaac3c8afc8371e521914212da5ac3980319fe65fc88a0",

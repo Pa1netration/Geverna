@@ -97,7 +97,7 @@ class MainActivity : LanguageActivity() {
     private fun takeStudioNavigation(intent: Intent?) {
         val section = intent?.getStringExtra("com.geverna.studio.SECTION") ?: return
         intent.removeExtra("com.geverna.studio.SECTION")
-        if (section !in setOf("image", "video", "music", "all")) return
+        if (section !in setOf("image", "video", "music", "all", "quick-image")) return
         studioSection = section.takeUnless { it == "all" }
         studioNonce++
     }
@@ -277,7 +277,7 @@ class MainActivity : LanguageActivity() {
                             Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
                         ) {
                             ExitGuard(vm)
-                            HarnessScreen(op = pending, nonce = pendingNonce, vm = vm, studioSection = studioSection, studioNonce = studioNonce, onClearStudioSection = { studioSection = null })
+                            HarnessScreen(op = pending, nonce = pendingNonce, vm = vm, studioSection = studioSection, studioNonce = studioNonce, onClearStudioSection = { studioSection = null }, onLeaveQuick = { finish() })
                         }
                     }
                 }
@@ -453,6 +453,7 @@ fun HarnessScreen(
     studioSection: String? = null,
     studioNonce: Int = 0,
     onClearStudioSection: () -> Unit = {},
+    onLeaveQuick: () -> Unit = {},
 ) {
     // ⭐ The sidebar (`ui/ShellDrawer.kt`) and its Save flow, which opens the canvas's own dialog.
     var drawerOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
@@ -488,7 +489,8 @@ fun HarnessScreen(
     LaunchedEffect(studioNonce, vm.askView, vm.startOffer != null) {
         if (studioNonce > handledStudioNonce && !vm.askView && vm.startOffer == null) {
             handledStudioNonce = studioNonce
-            vm.setWorkflowsVisible(true)
+            if (studioSection == "quick-image") { vm.closeLibrary(); vm.setCanvasVisible(true); vm.showView(MainView.NODES) }
+            else vm.setWorkflowsVisible(true)
         }
     }
 
@@ -521,7 +523,9 @@ fun HarnessScreen(
     // here, above both. ⚠ Before the unsaved-flow confirm in the view model's
     // order of events: choosing a flow here may raise that one next.
     // ⭐⭐ First launch, at most two short steps: the view, then on a fresh install the model to start with.
-    if (vm.askView) {
+    if (studioSection == "quick-image") {
+        LaunchedEffect(studioNonce) { vm.prepareQuickNavigation() }
+    } else if (vm.askView) {
         com.abrah.nightmare.ui.StartViewDialog({ vm.chooseDefaultView(MainView.NODES) }, { vm.chooseDefaultView(MainView.GRAPH) })
     } else vm.startOffer?.let {
         com.abrah.nightmare.ui.StartModelDialog(it, DeviceProbe.caps(), vm::chooseStartModel)
@@ -694,7 +698,9 @@ fun HarnessScreen(
                 elapsedMs = vm.runElapsedMs(), onStop = vm::cancelRun, onKeep = vm::dismissCancel,
             )
         }
-        CanvasScreen(
+        if (studioSection == "quick-image") {
+            com.abrah.nightmare.ui.QuickImageScreen(vm, onLeaveQuick)
+        } else CanvasScreen(
             state = vm.canvas,
             types = vm.nodeTypes,
             // ⭐⭐ The SAME import the Settings tab runs, reachable from the

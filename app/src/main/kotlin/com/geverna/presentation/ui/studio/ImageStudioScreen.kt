@@ -2,6 +2,7 @@ package com.geverna.presentation.ui.studio
 
 import com.geverna.presentation.common.AuroraScaffold as Scaffold
 import android.content.Intent
+import com.geverna.BuildConfig
 import android.content.ClipData
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -39,6 +40,17 @@ internal fun ImageStudioScreen(onBack: () -> Unit, viewModel: StudioViewModel = 
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var studioTab by rememberSaveable { mutableStateOf("cloud") }
+    var localNotice by rememberSaveable { mutableStateOf<String?>(null) }
+    val openLocal = {
+        localNotice = null
+        if (BuildConfig.BUILT_IN_STUDIO) {
+            try {
+                context.startActivity(Intent().setClassName(context.packageName, "com.abrah.nightmare.MainActivity")
+                    .putExtra("com.geverna.studio.SECTION", "quick-image"))
+            } catch (_: android.content.ActivityNotFoundException) { localNotice = "Built-in Studio is not available." }
+            catch (_: SecurityException) { localNotice = "Android blocked Studio navigation." }
+        } else localNotice = "Install the built-in Studio build to use local image generation."
+    }
     var modelName by rememberSaveable { mutableStateOf(StudioModel.PHOENIX.name) }
     val model = StudioModel.valueOf(modelName)
     var ratio by rememberSaveable { mutableStateOf("1:1") }
@@ -67,11 +79,22 @@ internal fun ImageStudioScreen(onBack: () -> Unit, viewModel: StudioViewModel = 
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item { FilterChip(selected = studioTab == "cloud", onClick = { studioTab = "cloud" }, label = { Text("Cloud") }, enabled = !state.busy) }
-                item { FilterChip(selected = studioTab == "preview", onClick = { studioTab = "preview" }, label = { Text("Local preview") }, enabled = !state.busy) }
+                item { FilterChip(selected = studioTab == "preview", onClick = { studioTab = "preview"; openLocal() }, label = { Text("Local preview") }, enabled = !state.busy) }
                 item { FilterChip(selected = studioTab == "geverna", onClick = { studioTab = "geverna" }, label = { Text("Geverna Studio") }, enabled = !state.busy) }
             }
             when (studioTab) {
-                "preview" -> { LocalImageReadinessPanel(); return@Column }
+                "preview" -> {
+                    AuroraPanel {
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Local preview", style = MaterialTheme.typography.headlineMedium)
+                            Text("Generate an image from text using the built-in Geverna Studio engine. Models and results are shared with Studio.")
+                            AuroraButton(onClick = openLocal, modifier = Modifier.fillMaxWidth(), enabled = BuildConfig.BUILT_IN_STUDIO) { Text("Open local image generator") }
+                            localNotice?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                            if (!BuildConfig.BUILT_IN_STUDIO) Text("Local generation requires the built-in Studio build.")
+                        }
+                    }
+                    return@Column
+                }
                 "geverna" -> { GevernaStudioPanel(); return@Column }
             }
             AuroraPanel {

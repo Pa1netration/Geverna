@@ -47,7 +47,7 @@ internal fun GevernaStudioPanel() {
     AuroraPanel {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Independent workspace", style = MaterialTheme.typography.titleMedium)
-            Text("Models, workflows and results are managed separately from Local preview. Third-party notices are included.")
+            Text("Local preview shares installed image models and results with Studio. Use this workspace for full workflows, video and music. Third-party notices are included.")
         }
     }
 }
