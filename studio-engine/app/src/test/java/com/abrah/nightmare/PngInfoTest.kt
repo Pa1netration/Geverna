@@ -39,10 +39,24 @@ class PngInfoTest {
             val read = PngInfo.read(out.inputStream())
             assertEquals(info.parameters, read[PngInfo.PARAMETERS])
             assertEquals(info.json, read[PngInfo.NIGHTMARE])
+            assertEquals(info.json, read[PngInfo.STUDIO])
+            assertTrue(String(out, Charsets.ISO_8859_1).contains("geverna-studio\u0000"))
+            assertTrue(!String(out, Charsets.ISO_8859_1).contains("nightmare\u0000"))
             // ⚠ The picture itself is untouched: the original's bytes, with the chunks after its first 33.
             assertArrayEquals(png.copyOfRange(0, 33), out.copyOfRange(0, 33))
             assertArrayEquals(png.copyOfRange(33, png.size), out.copyOfRange(out.size - (png.size - 33), out.size))
         }
+    }
+
+    @Test
+    fun legacyPicturesRemainReadable() {
+        val json = """{"flow":"{}"}"""
+        val old = png.copyOfRange(0, 33) +
+            PngInfo.textChunk(PngInfo.NIGHTMARE, json, forceUtf8 = true) +
+            png.copyOfRange(33, png.size)
+        val read = PngInfo.read(old.inputStream())
+        assertEquals(json, read[PngInfo.STUDIO])
+        assertEquals(json, read[PngInfo.NIGHTMARE])
     }
 
     @Test

@@ -1,3 +1,11 @@
+## 1.7.7 — Studio Brand Completion
+
+- Finish remaining public cutout filename and network client branding.
+- Write new PNG workflow metadata under `geverna-studio`; accept the older keyword on import.
+- Rename the Studio generation wake-lock diagnostic label.
+- Preserve original upstream notices, package/JNI and plugin identifiers, preference keys, model URLs, and native/safety code.
+- Preserve one APK, signing and existing Studio header cleanup.
+
 ## 1.7.6 — Studio Header Cleanup
 
 - Hide version beneath the Studio wordmark on canvas and drawer.

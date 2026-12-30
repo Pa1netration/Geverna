@@ -1194,7 +1194,7 @@ internal fun MaskToolbar(
                                             val cut = com.abrah.nightmare.MaskCutout.cut(photoBmp, mask)
                                             if (cut == null) cutEmpty
                                             else {
-                                                com.abrah.nightmare.ImageSaver.saveBitmap(context, cut, "nightmare-cutout-" + System.currentTimeMillis())
+                                                com.abrah.nightmare.ImageSaver.saveBitmap(context, cut, "geverna-studio-cutout-" + System.currentTimeMillis())
                                                 cutSaved
                                             }
                                         }.getOrElse { it.message ?: it.javaClass.simpleName }

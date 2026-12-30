@@ -462,7 +462,7 @@ object LoraSources {
     private fun thumbConnection(url: String): HttpURLConnection = (URL(url).openConnection() as HttpURLConnection).apply {
         connectTimeout = 10_000
         readTimeout = 15_000
-        setRequestProperty("User-Agent", "NightmareMobile")
+        setRequestProperty("User-Agent", "GevernaStudio")
     }
 
     // ---- one model ---------------------------------------------------------
@@ -638,7 +638,7 @@ object LoraSources {
         (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 30_000
-            setRequestProperty("User-Agent", "NightmareMobile")
+            setRequestProperty("User-Agent", "GevernaStudio")
             setRequestProperty("Accept", "application/json")
             if (!key.isNullOrBlank() && isCivitai(url)) setRequestProperty("Authorization", bearer(key))
         }

@@ -31,7 +31,7 @@ object RunWakeLock {
         lock?.let { held -> runCatching { held.acquire(MAX_MS) }; return }
         runCatching {
             val pm = context.getSystemService(PowerManager::class.java) ?: return
-            lock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "nightmare:run").apply {
+            lock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "geverna-studio:run").apply {
                 setReferenceCounted(false)
                 acquire(MAX_MS)
             }

@@ -14,8 +14,8 @@ import java.util.zip.CRC32
  * Two text chunks go in right after the PNG's header:
  * - `parameters`: A1111's block (prompt, `Negative prompt:`, then `Steps: 20, Sampler: ...`), which CivitAI, A1111,
  *   Forge and most picture viewers read. It also marks the picture as AI-made, the reporter's other point.
- * - `nightmare`: JSON with the whole flow ([Workflow.toJson]) and the result's own fields, what Nightmare reads back
- *   on import so a picture moved to a new phone comes back as a result with its flow ([read], [Embedded]).
+ * - `geverna-studio`: JSON with the whole flow ([Workflow.toJson]) and result fields, read by Geverna Studio.
+ *   The legacy keyword remains accepted when importing older images ([read]).
  *
  * ⚠ Streamed: [wrap] sits between the encoder and the MediaStore stream, so a 4096² save never holds the PNG in the
  * heap ([ImageSaver.saveBitmap]'s reason). ⚠ A stream that is not a PNG passes through untouched.
@@ -24,6 +24,8 @@ import java.util.zip.CRC32
  */
 object PngInfo {
     const val PARAMETERS = "parameters"
+    const val STUDIO = "geverna-studio"
+    // Read compatibility for previously exported pictures and existing internal callers.
     const val NIGHTMARE = "nightmare"
 
     data class Info(val parameters: String, val json: String)
@@ -39,7 +41,7 @@ object PngInfo {
     /** ⚠ Pure: the encoded chunks, `parameters` first. */
     internal fun chunks(info: Info): ByteArray = ByteArrayOutputStream().also { b ->
         b.write(textChunk(PARAMETERS, info.parameters))
-        b.write(textChunk(NIGHTMARE, info.json, forceUtf8 = true))
+        b.write(textChunk(STUDIO, info.json, forceUtf8 = true))
     }.toByteArray()
 
     internal fun textChunk(key: String, text: String, forceUtf8: Boolean = false): ByteArray {
@@ -138,6 +140,11 @@ object PngInfo {
                     }
                 }
             }
+        }
+        // Normalize both formats for existing callers; only STUDIO is written to new images.
+        (out[STUDIO] ?: out[NIGHTMARE])?.let { flow ->
+            out[STUDIO] = flow
+            out[NIGHTMARE] = flow
         }
         return out
     }
