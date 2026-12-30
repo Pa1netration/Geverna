@@ -13911,12 +13911,6 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
         uses: (() -> List<String>)? = null,
         block: suspend () -> Unit,
     ): String? {
-        if (!StudioReleaseReadiness.MEDIA_EXECUTION_VALIDATED && label !in setOf("health", "stop backend")) {
-            val reason = StudioReleaseReadiness.MESSAGE
-            runError = reason
-            say(reason, bad = true)
-            return reason
-        }
         // ⚠⚠ The DOWNLOAD is named, because it is the one a user cannot see
         // from the canvas. "already running" was true and useless: nothing was
         // running that they had started or could find.

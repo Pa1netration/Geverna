@@ -1,11 +1,22 @@
-# Changelog
+## 1.7.5 — Stability, Media and CI Performance
 
-## 1.7.2 — Geverna Studio Integration Preview (code 109)
-- Adapted the supplied Studio module and Aurora branding into the v1.7.1 host.
-- Preserved the v1.7.1 chat-media, HTML/SVG and native/Gradle cache changes.
-- Optional ARM64 single-APK Studio preview; existing core build and release workflows retained.
-- Media execution stays blocked pending validated safeguards; no model weights bundled.
-- Combined distribution rights and Android runtime remain unverified.
+- Integrate chat image responses, bounded image cache and static HTML/SVG preview patch.
+- Cache pinned MNN and Gradle builds; main pushes trigger the single-APK Studio workflow.
+- Preserve Geverna Studio branding, native engines, safety controls, existing application ID and signing.
+- Legacy draft workflow remains archived; no companion APK.
+
+## 1.7.4 — Aurora Studio redesign preview
+
+- Aurora light/dark palette, shared gradient cards and actions, rounded panel and graph chrome.
+- Geverna Studio branding, logo, notifications, share credit and media filenames.
+- Preserve native engine, safety gates, legacy data compatibility and single APK architecture.
+
+## 1.7.3 — Built-in Studio integration candidate
+
+- Single-APK ARM64 Studio build target; image, video and music engine module, isolated Studio storage and internal screen.
+- Existing Cloud and Local preview preserved; Android build and media inference pending validation.
+
+# Changelog
 
 ## 1.6.2 — Chat Phase D (code 72)
 

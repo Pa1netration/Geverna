@@ -124,6 +124,3 @@ icon-source.png
 media/*.mp4
 media/*.gif
 __pycache__/
-
-# Preserve checked-in binary test fixture (not generated output).
-!app/src/test/resources/int8/moss_sft_q_row0.bin

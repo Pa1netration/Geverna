@@ -11,8 +11,8 @@ android {
         ndk { abiFilters += "arm64-v8a" }
         buildConfigField("boolean", "PLAY", "false")
         buildConfigField("boolean", "TRANSFER_JOB", "true")
-        buildConfigField("String", "VERSION_NAME", "\"1.7.2\"")
-        buildConfigField("int", "VERSION_CODE", "109")
+        buildConfigField("String", "VERSION_NAME", "\"1.7.4\"")
+        buildConfigField("int", "VERSION_CODE", "111")
         consumerProguardFiles("proguard-rules.pro")
         externalNativeBuild { cmake {
             arguments += listOf("-DANDROID_STL=c++_static", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON")

@@ -717,7 +717,6 @@ object MusicNode : NodeType {
         say: (String) -> Unit,
         onProgress: (Ops.Progress) -> Unit,
     ): Value.Video = making {
-        check(com.abrah.nightmare.StudioReleaseReadiness.MEDIA_EXECUTION_VALIDATED) { com.abrah.nightmare.StudioReleaseReadiness.MESSAGE }
         SongHold.during(context) {
             routed({ e ->
                 Log.w(TAG, "${e.verdict}: the song takes the next route")

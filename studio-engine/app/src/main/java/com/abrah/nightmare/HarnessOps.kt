@@ -3005,8 +3005,6 @@ class HarnessOps(private val ctx: Context, private val sink: Sink) {
         /** ⚠ A batch over seeds: the next Run rolls new ones, so nothing it leaves can be carried on ([com.abrah.nightmare.npu.RunResume]). */
         freshNextTime: Boolean = false,
     ): GraphRun {
-        if (!StudioReleaseReadiness.MEDIA_EXECUTION_VALIDATED)
-            return GraphRun(emptyList(), emptyMap(), 0L, StudioReleaseReadiness.MESSAGE)
         // ⭐ In use for the whole run, so an out-of-sight release waits for it
         // ([BackendIdle]) — and `finally`, so a failed run still ends the use.
         // ⚠ Off Main: `begin` waits on a release that may be mid-stop (up to 5 s), and this

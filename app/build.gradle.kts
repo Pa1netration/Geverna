@@ -42,11 +42,10 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.geverna.ai"
         minSdk = 31
         targetSdk = 37
-        versionCode = 109
-        versionName = "1.7.2"
+        versionCode = 112
+        versionName = "1.7.5"
 
         buildConfigField("boolean", "BUILT_IN_STUDIO", builtInStudio.toString())
-        buildConfigField("String", "ORT_RUNTIME_TARGET", if (builtInStudio) "\"1.29.0\"" else "\"1.23.2\"")
         packageAbi?.let { abi -> ndk { abiFilters.add(abi) } }
         externalNativeBuild {
             cmake { arguments.add("-DANDROID_STL=c++_shared") }
@@ -179,7 +178,7 @@ dependencies {
         implementation(project(":studio-engine"))
         implementation(files("../studio-engine/app/libs/foxlet-release.aar"))
     }
-    implementation(if (builtInStudio) "com.microsoft.onnxruntime:onnxruntime-android:1.29.0" else "com.microsoft.onnxruntime:onnxruntime-android:1.23.2")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.23.2")
     implementation("ai.djl.huggingface:tokenizers:0.33.0")
     implementation("ai.djl.android:tokenizer-native:0.33.0")
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")

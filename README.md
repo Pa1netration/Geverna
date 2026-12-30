@@ -1,3 +1,15 @@
+## Geverna 1.7.5 — Stability, Media and CI Performance
+
+Use **Build Geverna — Built-in Studio (one APK)** (also triggered by pushes to main). See [patch integration notes](docs/STABILITY_MEDIA_CI_175.md).
+
+## Geverna 1.7.4 — Aurora Studio redesign preview
+
+The built-in Studio uses Geverna branding and Aurora shared UI components. One signed APK; see `docs/STUDIO_AURORA_174.md`.
+
+## Geverna 1.7.3 — Built-in Studio integration preview
+
+For the single-APK ARM64 Studio build, use GitHub Actions **Build Geverna — Built-in Studio (one APK)**. The ordinary legacy workflows remain core-only; they are not the Studio build. See [integration notes](docs/LOCAL_MEDIA_BUILT_IN_STUDIO.md). Do not publicly redistribute combined binaries until upstream licensing permissions are resolved.
+
 <div align="center">
 <img src="images/logo.png" width="144" alt="Geverna logo">
 
@@ -59,8 +71,3 @@ Chats are stored locally. Cloud providers and enabled remote plugins receive dat
 ## License
 
 [GPL-3.0](LICENSE). [Source provenance and notices](SOURCE_NOTICE.md). Third-party licenses are included in the app. No release is a claim of complete security or device compatibility.
-
-
-## Geverna Studio 1.7.2 preview
-
-See [integration notes](docs/GEVERNA_STUDIO_172.md) for the optional single-APK Studio workspace and its limitations. The existing core builds remain available.

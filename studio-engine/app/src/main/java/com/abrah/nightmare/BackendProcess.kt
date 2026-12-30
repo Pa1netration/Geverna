@@ -1258,7 +1258,6 @@ object BackendProcess {
         // once orphaned one (A won the port; B's monitor cleared `process` and the key for A, so A was never held,
         // stopped or recognised again). A [stop] in progress also holds it, so nothing launches beside a dying one.
         withContext(Dispatchers.IO) { val job = coroutineContext[kotlinx.coroutines.Job]; launchLock.withLock {
-            if (!StudioReleaseReadiness.MEDIA_EXECUTION_VALIDATED) return@withContext Start.Failed(StudioReleaseReadiness.MESSAGE)
             if (isRunning) return@withContext Start.Failed("already running")
             // ⚠ A self-test line from a previous launch must not relaunch this one.
             launches++

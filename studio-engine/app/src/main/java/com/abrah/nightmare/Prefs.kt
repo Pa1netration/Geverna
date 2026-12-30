@@ -71,7 +71,8 @@ object Prefs {
             .getString(KEY_MIRROR, null)?.takeIf { it.isNotBlank() } ?: HF_ORIGIN
         civitaiKey = loadCivitaiKey(context)
         matureContent = false
-        ditLivePreview = false
+        ditLivePreview = context.studioPrefs(FILE, Context.MODE_PRIVATE)
+            .getBoolean(KEY_DIT_LIVE_PREVIEW, true)
         contentFilter = true
         val p = context.studioPrefs(FILE, Context.MODE_PRIVATE)
         defaultView = MainView.entries.firstOrNull { it.name == p.getString(KEY_VIEW, null) }
@@ -324,13 +325,13 @@ object Prefs {
      * ⭐ TG-046 (the user, 2026-12-17): a DiT sampler shows its picture forming, every step, on its node (the engine's
      * cheap latent projection, `PREVIEW_PROJ`). ON by default; Settings turns it off.
      */
-    @Volatile var ditLivePreview: Boolean = false
+    @Volatile var ditLivePreview: Boolean = true
         private set
 
     fun setDitLivePreview(context: Context, value: Boolean) {
-        ditLivePreview = false
+        ditLivePreview = value
         context.studioPrefs(FILE, Context.MODE_PRIVATE).edit()
-            .putBoolean(KEY_DIT_LIVE_PREVIEW, false).apply()
+            .putBoolean(KEY_DIT_LIVE_PREVIEW, value).apply()
     }
 
     fun setMatureContent(context: Context, value: Boolean) {

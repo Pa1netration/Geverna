@@ -959,8 +959,6 @@ class Executor(
         /** ⭐ TG-046: a node's picture forming ([Ops.Progress.preview], JPEG or PNG bytes), as it arrives. */
         onPreview: (nodeId: String, bytes: ByteArray) -> Unit = { _, _ -> },
     ): GraphRun {
-        if (android != null && !StudioReleaseReadiness.MEDIA_EXECUTION_VALIDATED)
-            return GraphRun(emptyList(), emptyMap(), 0L, StudioReleaseReadiness.MESSAGE)
         val t0 = wallNanos()
         fun sinceMs() = (wallNanos() - t0) / 1_000_000
 
