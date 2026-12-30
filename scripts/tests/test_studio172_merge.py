@@ -23,6 +23,17 @@ class Studio172MergeTests(unittest.TestCase):
         self.assertIn('workflow_dispatch:',(w/'built-in-studio.yml').read_text())
         self.assertNotIn('contents: write',(w/'built-in-studio.yml').read_text())
         self.assertIn('Geverna-1.7.2-studio-arm64.apk',(w/'built-in-studio.yml').read_text())
+    def test_default_studio_build_and_theme(self):
+        workflows=ROOT/'.github/workflows'
+        core=(workflows/'debug-build.yml').read_text()
+        studio=(workflows/'built-in-studio.yml').read_text()
+        self.assertNotIn('\n  push:',core)
+        self.assertIn('\n  push:\n    branches: [main]',studio)
+        self.assertIn("github.event.repository.private || github.event_name == 'workflow_dispatch'",studio)
+        self.assertIn('enabled = BuildConfig.BUILT_IN_STUDIO',(ROOT/'app/src/main/kotlin/com/geverna/presentation/ui/studio/GevernaStudioPanel.kt').read_text())
+        panel=(ROOT/'app/src/main/kotlin/com/geverna/presentation/ui/studio/GevernaStudioPanel.kt').read_text()
+        self.assertIn('LocalContentColor provides MaterialTheme.colorScheme.onSurface',panel)
+        self.assertIn('color = MaterialTheme.colorScheme.onSurfaceVariant',panel)
     def test_local_preview_preserved(self):
         screen=(ROOT/'app/src/main/kotlin/com/geverna/presentation/ui/studio/ImageStudioScreen.kt').read_text()
         self.assertIn('LocalImageReadinessPanel()',screen);self.assertIn('GevernaStudioPanel()',screen)

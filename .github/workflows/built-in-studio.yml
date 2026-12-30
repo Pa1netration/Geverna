@@ -1,6 +1,8 @@
 name: Build Geverna — Built-in Studio Preview (one APK)
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 concurrency:
   group: geverna-studio-${{ github.ref }}
   cancel-in-progress: true
@@ -8,6 +10,8 @@ permissions:
   contents: read
 jobs:
   build:
+    # Automatic embedded builds are for private evaluation; no automatic release.
+    if: github.event.repository.private || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
