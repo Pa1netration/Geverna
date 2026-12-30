@@ -99,6 +99,39 @@ internal fun LocalImageReadinessPanel() {
     var sequentialRunning by remember { mutableStateOf(false) }
     val sequentialCancel = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
 
+    val diffusionStore = remember(context) { DiffusionPackageStore(File(context.noBackupFilesDir, "local-diffusion-quarantine-v1")) }
+    var diffusionStored by remember { mutableStateOf(diffusionStore.hasArchive()) }
+    var diffusionStoreStatus by remember { mutableStateOf("") }
+    var confirmRemoveDiffusion by remember { mutableStateOf(false) }
+    val diffusionPackagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && !probing) {
+            probing = true
+            diffusionStoreStatus = "Importing diffusion package into quarantine…"
+            scope.launch {
+                try {
+                    val result = withContext(Dispatchers.IO) {
+                        val job = coroutineContext
+                        var lastCheck = 0L
+                        checkNotNull(context.contentResolver.openInputStream(uri)).use { input ->
+                            diffusionStore.importArchive(input) {
+                                job.ensureActive()
+                                val now = SystemClock.elapsedRealtime()
+                                if (now - lastCheck >= 1000L) {
+                                    val d = readDevice(context)
+                                    check(!d.lowMemory && d.thermalStatus != null && d.thermalStatus in 0..2)
+                                    lastCheck = now
+                                }
+                            }
+                        }
+                    }
+                    diffusionStoreStatus = "Stored in quarantine: ${result.files} verified components; ${gib(result.payloadBytes)} payload. Fingerprint: ${ModelCompatibilityRegistry.fingerprint(result.entries)}. Not approved for native loading or generation."
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (_: Exception) { diffusionStoreStatus = "Import stopped: invalid package, storage or resource pressure." }
+                finally { diffusionStored = diffusionStore.hasArchive(); probing = false }
+            }
+        }
+    }
+
     var trainedResult by remember { mutableStateOf("NOT RUN") }
     val modelStore = remember(context) { PinnedSafetyModelStore(File(context.noBackupFilesDir, "local-safety-models-v1")) }
     var installedSafetyModels by remember { mutableStateOf(modelStore.installed()) }
@@ -386,8 +419,8 @@ internal fun LocalImageReadinessPanel() {
     AuroraPanel {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Local Image Studio", style = MaterialTheme.typography.headlineSmall)
-            Text("Integrated synthetic diagnostics and test image tools")
-            Text("Offline generation is not available in this build. The optional ARM64 MNN build includes diffusion code. The lifecycle probe creates and releases an engine instance without loading a model. Offline generation and validated content safety are not integrated.", style = MaterialTheme.typography.bodyMedium)
+            Text("Local model storage, runtime diagnostics and test image tools")
+            Text("Offline generation is not available in this build. The ARM64 MNN build includes a reviewed-model initialization adapter. Unreviewed packages can be stored in quarantine but cannot be loaded. The fixed lifecycle probe still loads no model. Content safety is not validated.", style = MaterialTheme.typography.bodyMedium)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf("Overview", "Models", "Diagnostics").forEachIndexed { index, label ->
                     FilterChip(selected = tab == index, onClick = { tab = index }, label = { Text(label) }, enabled = !probing)
@@ -863,6 +896,51 @@ internal fun LocalImageReadinessPanel() {
                     exportPicker.launch("geverna-li62-linkage-report.txt")
                 }) { Text("Save runtime report") }
             }
+            HorizontalDivider()
+            Text("Local diffusion package", style = MaterialTheme.typography.titleMedium)
+            Text(if (diffusionStored) "Package stored privately in quarantine." else "No diffusion package stored.")
+            Text("Import verifies component sizes and SHA-256. Imported files never approve themselves. Native initialization requires a compiled-in reviewed model. Generation remains blocked.", style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(enabled = !probing && !diffusionStored, onClick = {
+                diffusionPackagePicker.launch(arrayOf("application/zip", "application/octet-stream"))
+            }) { Text("Import diffusion package") }
+            OutlinedButton(enabled = !probing && diffusionStored, onClick = { confirmRemoveDiffusion = true }) { Text("Remove stored diffusion package") }
+            if (confirmRemoveDiffusion) {
+                AlertDialog(onDismissRequest = { confirmRemoveDiffusion = false }, title = { Text("Remove diffusion package?") },
+                    text = { Text("Only the quarantined diffusion package is removed. Safety models and chat history are unchanged.") },
+                    confirmButton = { TextButton(onClick = {
+                        confirmRemoveDiffusion = false
+                        probing = true
+                        scope.launch {
+                            try {
+                                withContext(Dispatchers.IO) { diffusionStore.remove() }
+                                diffusionStoreStatus = "Diffusion package removed."
+                            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                            catch (_: Exception) { diffusionStoreStatus = "Removal failed." }
+                            finally { diffusionStored = diffusionStore.hasArchive(); probing = false }
+                        }
+                    }) { Text("Remove") } }, dismissButton = { TextButton(onClick = { confirmRemoveDiffusion = false }) { Text("Cancel") } })
+            }
+            val nativeReviewed = ModelCompatibilityRegistry.reviewedModels.any { it.nativeInitializationReviewed }
+            OutlinedButton(enabled = !probing && !loading && diffusionStored && nativeReviewed, onClick = {
+                probing = true
+                diffusionStoreStatus = "Initializing reviewed diffusion model…"
+                scope.launch {
+                    try {
+                        diffusionStoreStatus = withContext(Dispatchers.IO) {
+                            val job = coroutineContext
+                            MnnProbe.initializeReviewedDiffusion(diffusionStore, {
+                                val d = readDevice(context)
+                                DiffusionPackageStore.Resources(d.availableRam, d.freeStorage, d.arm64 && android.os.Process.is64Bit(), d.lowMemory, d.thermalStatus)
+                            }) { job.ensureActive() }
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (_: LinkageError) { diffusionStoreStatus = "Native initialization failed: linkage. Generation blocked." }
+                    catch (_: Exception) { diffusionStoreStatus = "Initialization stopped: package review, integrity, native load or resources. Generation blocked." }
+                    finally { probing = false }
+                }
+            }) { Text("Initialize reviewed diffusion model") }
+            if (!nativeReviewed) Text("Native initialization unavailable: no reviewed model entry.", style = MaterialTheme.typography.bodySmall)
+            if (diffusionStoreStatus.isNotEmpty()) Text(diffusionStoreStatus, style = MaterialTheme.typography.bodySmall)
             HorizontalDivider()
             Text("Model compatibility registry", style = MaterialTheme.typography.titleMedium)
             Text("Reviewed model entries: ${ModelCompatibilityRegistry.reviewedModels.size}")

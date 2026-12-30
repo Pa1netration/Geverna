@@ -14,6 +14,8 @@ internal object ModelCompatibilityRegistry {
         val runtime: String,
         val minimumAvailableRam: Long,
         val minimumFreeStorage: Long,
+        // Must be set only by independent review of the exact MNN SD 1.5 layout and native loading.
+        val nativeInitializationReviewed: Boolean = false,
     )
     data class Assessment(
         val fingerprint: String,

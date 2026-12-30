@@ -55,6 +55,17 @@ internal object MnnProbe {
     private external fun tensor(): FloatArray?
     private external fun diffusionLinked(): Boolean
     private external fun diffusionLifecycle(): Boolean
+    private external fun reviewedDiffusionInit(directory: String): Boolean
+
+    @Synchronized
+    fun initializeReviewedDiffusion(store: DiffusionPackageStore, snapshot: () -> DiffusionPackageStore.Resources, checkpoint: () -> Unit): String {
+        val version = run()
+        store.initializeReviewed(snapshot, checkpoint) { directory ->
+            check(reviewedDiffusionInit(directory.absolutePath)) { "MNN diffusion load failed" }
+        }
+        return "PASS: MNN $version reviewed diffusion model initialized and released. No prompt, inference or image output."
+    }
+
 
     @Synchronized
     fun runDiffusionLifecycle(): String {

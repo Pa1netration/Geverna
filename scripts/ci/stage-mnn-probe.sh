@@ -78,7 +78,7 @@ done
 test -s "$src/LICENSE.txt"
 cp "$src/LICENSE.txt" "$stage/assets/mnn-probe-notices/LICENSE"
 if test -f "$src/NOTICE"; then cp "$src/NOTICE" "$stage/assets/mnn-probe-notices/NOTICE"; fi
-printf 'MNN source: https://github.com/alibaba/MNN\nCommit: %s\nLocal build patch: default visibility on two tokenizer methods for diagnostic JNI linkage.\nCPU core, fixed tensor, diffusion linkage, instance lifecycle, fixed synthetic tokenizer and fixed serialized arithmetic graph initialization and inference probes only; no external model or diffusion execution.\n' "$commit" > "$stage/assets/mnn-probe-notices/SOURCE.txt"
+printf 'MNN source: https://github.com/alibaba/MNN\nCommit: %s\nLocal build patch: default visibility on two tokenizer methods for diagnostic JNI linkage.\nCPU core, fixed tensor, diffusion linkage, instance lifecycle, fixed synthetic tokenizer, fixed serialized arithmetic probes and catalog-reviewed diffusion initialization adapter; no diffusion generation interface.\n' "$commit" > "$stage/assets/mnn-probe-notices/SOURCE.txt"
 (cd "$stage/jni" && sha256sum arm64-v8a/*.so) > "$stage/assets/mnn-probe-notices/SHA256SUMS.txt"
 # Staging only after all checks succeed.
 rm -rf "$repo/third_party/mnn-probe"

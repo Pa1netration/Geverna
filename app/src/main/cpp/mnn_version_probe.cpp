@@ -1,7 +1,7 @@
 #include <jni.h>
 #include <MNN/Interpreter.hpp>
 
-// Fixed diagnostics only. No external model loading or prompt interface.
+// Diagnostics plus reviewed-model initialization only. No prompt or generation interface.
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_geverna_presentation_ui_studio_MnnProbe_version(JNIEnv* env, jobject) {
     const char* version = MNN::getVersion();
@@ -65,6 +65,25 @@ Java_com_geverna_presentation_ui_studio_MnnProbe_diffusionLifecycle(JNIEnv*, job
         std::unique_ptr<Diffusion> instance(Diffusion::createDiffusion(
             std::string{}, STABLE_DIFFUSION_1_5, MNN_FORWARD_CPU, 0));
         if (!instance) return JNI_FALSE;
+        instance.reset();
+        return JNI_TRUE;
+    } catch (...) { return JNI_FALSE; }
+}
+
+// Called only after the Kotlin store validates a compiled-in reviewed fingerprint,
+// resource budget, and the staged files. No run() or output path is exposed.
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_geverna_presentation_ui_studio_MnnProbe_reviewedDiffusionInit(JNIEnv* env, jobject, jstring directory) {
+    if (!directory) return JNI_FALSE;
+    const char* raw = env->GetStringUTFChars(directory, nullptr);
+    if (!raw) return JNI_FALSE;
+    std::string path(raw);
+    env->ReleaseStringUTFChars(directory, raw);
+    if (path.empty()) return JNI_FALSE;
+    try {
+        using namespace MNN::DIFFUSION;
+        std::unique_ptr<Diffusion> instance(Diffusion::createDiffusion(path, STABLE_DIFFUSION_1_5, MNN_FORWARD_CPU, 0));
+        if (!instance || !instance->load()) return JNI_FALSE;
         instance.reset();
         return JNI_TRUE;
     } catch (...) { return JNI_FALSE; }

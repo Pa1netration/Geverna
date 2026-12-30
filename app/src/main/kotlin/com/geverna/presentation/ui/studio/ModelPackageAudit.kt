@@ -1,6 +1,7 @@
 package com.geverna.presentation.ui.studio
 
 import java.io.InputStream
+import java.io.File
 import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 
@@ -34,7 +35,18 @@ internal object ModelPackageAudit {
         return entries
     }
 
-    fun audit(input: InputStream, checkpoint: () -> Unit = {}): Result = ZipInputStream(input).use { zip ->
+    fun audit(input: InputStream, checkpoint: () -> Unit = {}): Result = scan(input, null, null, checkpoint)
+
+    /** Only a catalog-reviewed exact fingerprint may be extracted for native initialization. */
+    fun extractReviewed(input: InputStream, destination: File, fingerprint: String, checkpoint: () -> Unit): Result {
+        require(ModelCompatibilityRegistry.reviewedModels.any { it.fingerprint == fingerprint && it.nativeInitializationReviewed }) {
+            "Native initialization review required"
+        }
+        require(destination.isDirectory && destination.list()?.isEmpty() == true) { "Private staging directory must be empty" }
+        return scan(input, destination, fingerprint, checkpoint)
+    }
+
+    private fun scan(input: InputStream, destination: File?, fingerprint: String?, checkpoint: () -> Unit): Result = ZipInputStream(input).use { zip ->
         checkpoint()
         val first = zip.nextEntry ?: error("Empty package")
         require(first.name == "manifest.tsv" && !first.isDirectory) { "Manifest must be first" }
@@ -49,6 +61,9 @@ internal object ModelPackageAudit {
         }
         val text = Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(raw.toByteArray())).toString()
         val entries = parse(text)
+        if (destination != null) {
+            require(fingerprint == ModelCompatibilityRegistry.fingerprint(entries)) { "Reviewed manifest mismatch" }
+        }
         val pending = entries.associateBy { it.name }.toMutableMap()
         var bytes = 0L
         while (true) {
@@ -58,14 +73,19 @@ internal object ModelPackageAudit {
             val expected = pending.remove(item.name) ?: error("Unexpected or duplicate entry")
             val sha = MessageDigest.getInstance("SHA-256")
             var count = 0L
-            while (true) {
-                checkpoint()
-                val n = zip.read(buffer, 0, minOf(buffer.size.toLong(), expected.size - count + 1).toInt())
-                if (n == -1) break
-                require(n > 0 && count + n <= expected.size) { "Component exceeds declared size" }
-                sha.update(buffer, 0, n)
-                count += n
-            }
+            val output = destination?.let { File(it, expected.name).outputStream() }
+            try {
+                while (true) {
+                    checkpoint()
+                    val n = zip.read(buffer, 0, minOf(buffer.size.toLong(), expected.size - count + 1).toInt())
+                    if (n == -1) break
+                    require(n > 0 && count + n <= expected.size) { "Component exceeds declared size" }
+                    sha.update(buffer, 0, n)
+                    output?.write(buffer, 0, n)
+                    count += n
+                }
+                output?.fd?.sync()
+            } finally { output?.close() }
             require(count == expected.size) { "Component size mismatch" }
             val actual = sha.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
             require(actual == expected.hash) { "Component SHA-256 mismatch" }
