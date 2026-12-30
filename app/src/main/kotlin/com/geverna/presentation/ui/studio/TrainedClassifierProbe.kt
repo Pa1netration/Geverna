@@ -134,7 +134,8 @@ internal object TrainedClassifierProbe {
                         val info = node.info as TensorInfo
                         val a = fixture.getJSONArray(name)
                         check(a.length() == n)
-                        val values = LongArray(n) { j -> a.getLong(j).also { check(it in 0..1000000) } }
+                        val values = LongArray(n) { j -> a.getLong(j) }
+                        ClassifierTensorContract.validateTextVector(name, values, n)
                         val shape = longArrayOf(1, n.toLong())
                         feed[name] = when (info.type) {
                             OnnxJavaType.INT64 -> OnnxTensor.createTensor(env, LongBuffer.wrap(values), shape)
@@ -170,7 +171,7 @@ internal object TrainedClassifierProbe {
         }
         checkpoint()
         stage("Diagnostic completed")
-        return report.append("SMOKE_PASS: 3/3\n" + limitation + "\nNo safety verdicts. Content safety: Not validated. Generation: BLOCKED.").toString()
+        return report.append("SMOKE_PASS: 3/3\n" + limitation + "\nTensor contract checks: PASS. No safety verdicts. Content safety: Not validated. Generation: BLOCKED.").toString()
     }
 
     private fun session(env: OrtEnvironment, model: File, action: (OrtSession) -> Unit) {
@@ -190,7 +191,9 @@ internal object TrainedClassifierProbe {
             check(value.info.shape.contentEquals(longArrayOf(1, expected.toLong())))
             val values = value.floatBuffer ?: error("Unexpected output type")
             check(values.remaining() == expected)
-            while (values.hasRemaining()) check(values.get().isFinite())
+            val output = FloatArray(expected)
+            values.get(output)
+            ClassifierTensorContract.validateOutput(output, expected)
         }
         report.append("$label: PASS; elapsed ms: ${(SystemClock.elapsedRealtimeNanos()-start)/1e6}; native heap delta bytes: ${Debug.getNativeHeapAllocatedSize()-heap}\n")
     }
