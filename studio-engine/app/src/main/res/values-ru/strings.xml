@@ -1590,16 +1590,14 @@
     <string name="schedule_radiance_shift">Radiance Shift</string>
     <string name="schedule_unavailable">У LCM своё расписание</string>
     <string name="schedule_unavailable_spectral">Euler Spectral идёт по расписанию модели</string>
-    <string name="drawer_support">Благодарности</string>
-    <string name="support_coffee">Поддержать разработчиков</string>
+
+
     <string name="viewer_hide_buttons">скрыть кнопки</string>
     <string name="viewer_show_buttons">показать кнопки</string>
-    <string name="support_afdian">Afdian (爱发电), для поддержки из Китая</string>
 
 
-    <string name="support_more">Связанные проекты</string>
-    <string name="support_npuforge">Конвертирует чекпойнт SD 1.5 или SDXL для NPU прямо на телефоне, без ПК.</string>
-    <string name="support_facefusion">Офлайн-замена лиц на NPU, GPU или CPU телефона.</string>
+
+
     <string name="knob_lp_eyebrow_direction">Брови</string>
     <string name="knob_lp_eye_gaze_horizontal">Взгляд влево / вправо</string>
     <string name="knob_lp_eye_gaze_vertical">Взгляд вверх / вниз</string>
@@ -2040,6 +2038,10 @@
     <string name="ultrafix_quality_label">Промпт для качества</string>
     <string name="flow_h3ref_cost">Около 8 минут на 1,6 с на 8 Elite.</string>
     <string name="terms_non_commercial">Только для некоммерческого использования.</string>
-    <string name="support_title">Поддержка исходного проекта</string>
-    <string name="support_body">Эти ссылки поддерживают разработчиков исходного движка и связанные проекты. Это не платежи в Geverna Studio.</string>
+
+
+    <string name="studio_licenses">Лицензии</string>
+    <string name="studio_legal_notice">Уведомления</string>
+    <string name="studio_legal_license">Лицензия</string>
+    <string name="studio_legal_unavailable">Юридический документ недоступен.</string>
 </resources>

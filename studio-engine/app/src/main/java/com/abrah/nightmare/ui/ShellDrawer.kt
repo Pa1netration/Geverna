@@ -33,7 +33,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.HorizontalDivider
@@ -154,7 +153,7 @@ fun ShellDrawer(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    // ⭐ The brand (the app's one `BrandMark`) with the build under the name.
+                    // Studio brand without a visible build number.
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             BrandMark(version = version)
@@ -219,67 +218,43 @@ fun ShellDrawer(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     DrawerRow(Icons.Filled.Settings, stringResource(R.string.cd_settings), go(onSettings))
                     DrawerRow(Icons.Filled.Info, stringResource(R.string.drawer_about), go(onAbout))
-                    // ⭐ Support (the user, 2026-10-14): Buy Me a Coffee, with why, and the other two apps.
-                    DrawerLabel(stringResource(R.string.drawer_support))
-                    var supporting by remember { mutableStateOf(false) }
-                    DrawerRow(Icons.Filled.Favorite, stringResource(R.string.support_coffee)) { supporting = true }
-                    if (supporting) SupportDialog { supporting = false }
+                    var showingLicenses by remember { mutableStateOf(false) }
+                    DrawerRow(Icons.Filled.Info, stringResource(R.string.studio_licenses)) { showingLicenses = true }
+                    if (showingLicenses) StudioLicensesDialog { showingLicenses = false }
                 }
             }
         }
     }
 }
 
-/** The links the Support popup opens. ⚠ The same Buy Me a Coffee page as README and `.github/FUNDING.yml`. */
-internal const val COFFEE_URL = "https://buymeacoffee.com/abrahampaulj"
-/** ⭐ The second way, for supporters in China (README, the user 2026-11-29). */
-internal const val AFDIAN_URL = "https://afdian.com/a/abrahampj"
-internal const val NPUFORGE_URL = "https://github.com/AbrahamPaulJ/npuforge"
-internal const val FACEFUSION_URL = "https://github.com/AbrahamPaulJ/facefusion-mobile"
-
-/**
- * ⭐ Why support helps, the coffee link, and the author's other two apps (the user's words,
- * 2026-10-14). Links open in the browser; nothing is sent from the app.
- */
+/** Local legal documents; no donation buttons or promotional links. */
 @Composable
-internal fun SupportDialog(onDismiss: () -> Unit) {
-    val uri = androidx.compose.ui.platform.LocalUriHandler.current
-    fun open(url: String) = runCatching { uri.openUri(url) }
+internal fun StudioLicensesDialog(onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var showNotice by remember { mutableStateOf(true) }
+    val document = remember(context, showNotice) {
+        val file = if (showNotice) "NOTICE" else "LICENSE"
+        runCatching {
+            context.assets.open("studio-engine-notices/$file").bufferedReader().use { it.readText() }
+        }.getOrNull()
+    }
+    val scroll = rememberScrollState()
+    androidx.compose.runtime.LaunchedEffect(showNotice) { scroll.scrollTo(0) }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.support_title)) },
+        title = { Text(stringResource(R.string.studio_licenses)) },
         text = {
-            // ⚠ Scrolls: an AlertDialog does not scroll its own text slot (as [BatchSheet]).
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.support_body), style = MaterialTheme.typography.bodyMedium)
-                com.abrah.nightmare.ui.StudioButton(onClick = { open(COFFEE_URL) }, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Filled.Favorite, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.support_coffee))
-                }
-                com.abrah.nightmare.ui.StudioOutlinedButton(onClick = { open(AFDIAN_URL) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.support_afdian))
-                }
-                DrawerLabel(stringResource(R.string.support_more))
-                for ((name, body, url) in listOf(
-                    Triple("npuforge", R.string.support_npuforge, NPUFORGE_URL),
-                    Triple("FaceFusion Mobile", R.string.support_facefusion, FACEFUSION_URL),
-                )) {
-                    Surface(
-                        onClick = { open(url) },
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(name, style = MaterialTheme.typography.titleSmall)
-                                Text(stringResource(body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+            Column(Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StudioOutlinedButton(onClick = { showNotice = true }, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.studio_legal_notice))
                     }
+                    StudioOutlinedButton(onClick = { showNotice = false }, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.studio_legal_license))
+                    }
+                }
+                androidx.compose.foundation.text.selection.SelectionContainer {
+                    Text(document ?: stringResource(R.string.studio_legal_unavailable), style = MaterialTheme.typography.bodySmall)
                 }
             }
         },

@@ -259,7 +259,7 @@ internal fun LibraryToggleCard(
  * ⚠ The canvas header is now its only caller (the library dropped it, 1.6.083).
  */
 @Composable
-fun BrandMark(modifier: Modifier = Modifier, version: String = "") {
+fun BrandMark(modifier: Modifier = Modifier, @Suppress("UNUSED_PARAMETER") version: String = "") {
     androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
         val density = androidx.compose.ui.platform.LocalDensity.current
@@ -282,10 +282,6 @@ fun BrandMark(modifier: Modifier = Modifier, version: String = "") {
             Column(Modifier.weight(1f)) {
                 Text("Geverna Studio", style = base.copy(fontSize = size),
                     color = MaterialTheme.colorScheme.onSurface, maxLines = 1, softWrap = false,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                if (version.isNotEmpty()) Text("v$version",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.studio.accentText, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         }

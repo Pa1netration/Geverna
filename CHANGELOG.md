@@ -1,3 +1,10 @@
+## 1.7.6 — Studio Header Cleanup
+
+- Hide version beneath the Studio wordmark on canvas and drawer.
+- Remove upstream support/promotional drawer section, donation links and related strings.
+- Keep original attribution and legal notices accessible through Licenses.
+- No changes to media engine or content safety logic.
+
 ## 1.7.5 — Stability, Media and CI Performance
 
 - Integrate chat image responses, bounded image cache and static HTML/SVG preview patch.
