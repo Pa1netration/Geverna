@@ -17,12 +17,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -80,19 +83,22 @@ private fun ArtifactDialog(artifact: ChatArtifact, initialSource: Boolean, close
     }
     val sanitized = validation?.html
     var exportStatus by remember { mutableStateOf("") }
-    val sourceChunks = remember(artifact) {
-        // Same bounded slicing policy as long assistant answers, without Markdown interpretation.
-        val parts = mutableListOf<String>()
-        var start = 0
-        while (start < artifact.source.length) {
-            var end = minOf(start + TEXT_CHUNK_MAX_CHARS, artifact.source.length)
-            var breaks = 0
-            for (i in start until end) if (artifact.source[i] == '\n' && ++breaks >= TEXT_CHUNK_MAX_NEWLINES) { end = i + 1; break }
-            if (end < artifact.source.length && Character.isHighSurrogate(artifact.source[end - 1]) && Character.isLowSurrogate(artifact.source[end])) end--
-            parts += artifact.source.substring(start, end)
-            start = end
+    val sourceLines = remember(artifact) { artifactCodeLines(artifact.source) }
+    var resetZoom by remember(artifact) { mutableIntStateOf(0) }
+    val svgExport by produceState<String?>(null, artifact) {
+        if (artifact.kind == "svg") value = withContext(Dispatchers.Default) { standaloneSanitizedSvg(artifact) }
+    }
+    val svgExporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/svg+xml")) { uri ->
+        val svg = svgExport
+        if (uri != null && svg != null) scope.launch {
+            exportStatus = withContext(Dispatchers.IO) {
+                try {
+                    context.contentResolver.openOutputStream(uri, "w")?.use { it.write(svg.toByteArray(Charsets.UTF_8)) }
+                        ?: error("No stream")
+                    "Exported sanitized SVG"
+                } catch (_: Exception) { "SVG export failed" }
+            }
         }
-        parts
     }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/html")) { uri ->
         val html = sanitized
@@ -108,45 +114,69 @@ private fun ArtifactDialog(artifact: ChatArtifact, initialSource: Boolean, close
     }
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            Column(Modifier.fillMaxSize().padding(16.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Artifact · ${artifact.kind.uppercase()}", style = MaterialTheme.typography.titleLarge)
+            Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Artifact Viewer", style = MaterialTheme.typography.titleLarge)
+                        Text("${artifact.kind.uppercase()} · Static artifact", style = MaterialTheme.typography.labelMedium)
+                    }
                     TextButton(onClick = close) { Text("Close") }
                 }
-                Row {
-                    TextButton(onClick = { sourceTab = false }, enabled = sourceTab) { Text("Preview") }
-                    TextButton(onClick = { sourceTab = true }, enabled = !sourceTab) { Text("Source code") }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!sourceTab) Button(onClick = { sourceTab = false }, modifier = Modifier.weight(1f)) { Text("Preview") }
+                    else OutlinedButton(onClick = { sourceTab = false }, modifier = Modifier.weight(1f)) { Text("Preview") }
+                    if (sourceTab) Button(onClick = { sourceTab = true }, modifier = Modifier.weight(1f)) { Text("Source code") }
+                    else OutlinedButton(onClick = { sourceTab = true }, modifier = Modifier.weight(1f)) { Text("Source code") }
                 }
-                Text("Static allowlisted markup only. External resources and scripts are blocked.", style = MaterialTheme.typography.bodySmall)
                 if (sourceTab) {
-                    // Bounded chunks avoid huge single Compose text layouts.
-                    LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-                        items(sourceChunks) { ArtifactSourceChunk(it, artifact.kind, Modifier.fillMaxWidth()) }
+                    Text("${artifact.source.count { it == '\n' } + 1} lines · ${artifact.source.length} characters", style = MaterialTheme.typography.labelSmall)
+                    Surface(Modifier.weight(1f).fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        LazyColumn(Modifier.fillMaxSize()) {
+                            items(sourceLines) { line ->
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(line.number?.toString().orEmpty(), modifier = Modifier.width(48.dp).padding(end = 6.dp), textAlign = TextAlign.End, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
+                                    if (line.text.isEmpty()) Spacer(Modifier.height(24.dp))
+                                    else ArtifactSourceChunk(line.text, if (artifact.kind == "svg") "xml" else artifact.kind, Modifier.weight(1f))
+                                }
+                            }
+                        }
                     }
                 } else {
                     val html = sanitized
                     if (diagram != null) Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) { ChatDiagramView(diagram) }
                     else if (artifact.kind == "mermaid") Box(Modifier.weight(1f).fillMaxWidth()) { Text("Unsupported Mermaid syntax. Source code remains available.") }
-                    else if (html == null) Box(Modifier.weight(1f).fillMaxWidth()) {
+                    else if (html == null) Column(Modifier.weight(1f).fillMaxWidth()) {
+                        if (validation == null) LinearProgressIndicator(Modifier.fillMaxWidth())
                         Text(validation?.reason?.let { "$it Source code remains available." } ?: "Checking markup…")
-                    } else StaticArtifactWebView(html, Modifier.weight(1f).fillMaxWidth())
+                    } else {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Pinch to zoom · drag to pan", modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall)
+                            TextButton(onClick = { resetZoom++ }) { Text("Reset zoom") }
+                        }
+                        key(resetZoom) { StaticArtifactWebView(html, Modifier.weight(1f).fillMaxWidth(), zoomEnabled = true) }
+                    }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("artifact source", artifact.source))) } }) { Text("Copy code") }
-                    if (artifact.kind != "mermaid") TextButton(enabled = sanitized != null, onClick = { exporter.launch("Geverna-artifact.html") }) { Text("Export HTML") }
+                HorizontalDivider()
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("artifact source", artifact.source))); exportStatus = "Source copied" } }, modifier = Modifier.weight(1f)) { Text("Copy code") }
+                    if (artifact.kind != "mermaid") Button(enabled = sanitized != null, onClick = { exporter.launch("Geverna-artifact.html") }, modifier = Modifier.weight(1f)) { Text("Export HTML") }
                 }
+                if (artifact.kind == "svg") OutlinedButton(enabled = svgExport != null, onClick = { svgExporter.launch("Geverna-artifact.svg") }, modifier = Modifier.fillMaxWidth()) { Text("Export SVG") }
                 if (exportStatus.isNotBlank()) Text(exportStatus, style = MaterialTheme.typography.bodySmall)
+                Text("Static preview · scripts and external resources blocked", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
 }
 
 @Composable
-private fun StaticArtifactWebView(html: String, modifier: Modifier, onHeight: ((Float) -> Unit)? = null) {
+private fun StaticArtifactWebView(html: String, modifier: Modifier, zoomEnabled: Boolean = false, onHeight: ((Float) -> Unit)? = null) {
     val heightCallback by rememberUpdatedState(onHeight)
     val encoded = remember(html) { Base64.encodeToString(html.toByteArray(Charsets.UTF_8), Base64.NO_WRAP) }
     var loadError by remember(html) { mutableStateOf(false) }
+    var loading by remember(html) { mutableStateOf(true) }
     Column(modifier) {
+    if (loading && zoomEnabled) LinearProgressIndicator(Modifier.fillMaxWidth())
     AndroidView(
         modifier = Modifier.fillMaxWidth().weight(1f),
         factory = { context ->
@@ -155,6 +185,9 @@ private fun StaticArtifactWebView(html: String, modifier: Modifier, onHeight: ((
                 settings.javaScriptEnabled = false
                 settings.useWideViewPort = true
                 settings.loadWithOverviewMode = false
+                settings.setSupportZoom(zoomEnabled)
+                settings.builtInZoomControls = zoomEnabled
+                settings.displayZoomControls = false
                 settings.javaScriptCanOpenWindowsAutomatically = false
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
@@ -169,6 +202,7 @@ private fun StaticArtifactWebView(html: String, modifier: Modifier, onHeight: ((
                     override fun onPageFinished(view: WebView, url: String?) {
                         view.postVisualStateCallback(0L, object : WebView.VisualStateCallback() {
                             override fun onComplete(requestId: Long) {
+                                loading = false
                                 if (view.isAttachedToWindow && view.contentHeight > 0) {
                                     @Suppress("DEPRECATION")
                                     heightCallback?.invoke(view.contentHeight * view.scale)
@@ -178,7 +212,7 @@ private fun StaticArtifactWebView(html: String, modifier: Modifier, onHeight: ((
                     }
                     override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = true
                     override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
-                        if (request?.isForMainFrame == true) loadError = true
+                        if (request?.isForMainFrame == true) { loadError = true; loading = false }
                     }
                     override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
                         // Allow the inline document and validator-approved raster data; no external or local resource reads.
@@ -194,6 +228,7 @@ private fun StaticArtifactWebView(html: String, modifier: Modifier, onHeight: ((
         update = { view ->
             if (view.tag != html) {
                 loadError = false
+                loading = true
                 view.loadData(encoded, "text/html; charset=UTF-8", "base64")
                 view.tag = html
             }

@@ -253,7 +253,7 @@
   "app/src/main/kotlin/com/geverna/presentation/ui/chat/BoundedDraftEditor.kt": "350ec8135c4bf4b003792b760659a94c24830f1f42c5b8b93edc7fbebf4b79e2",
   "app/src/main/kotlin/com/geverna/presentation/ui/chat/BoundedTextLayout.kt": "b574d2e6924dec5ef318344b5c5c757bb5b86bf9ef091402159d11a3037ce21e",
   "app/src/main/kotlin/com/geverna/presentation/ui/chat/ChatArtifact.kt": "f3fc16aa4107f6aac33e8816713d2113d6471c8075ffb04bd6af159a33cfcc33",
-  "app/src/main/kotlin/com/geverna/presentation/ui/chat/ChatArtifactView.kt": "966d5bcf71737682271605fb1b4b8b9cafbdd18caadb1bfadec5106dba3c6150",
+  "app/src/main/kotlin/com/geverna/presentation/ui/chat/ChatArtifactView.kt": "2982d39c136fe347339e032c914251c7abb73df9d0d41a9318b2857dae1da8c8",
   "app/src/main/kotlin/com/geverna/presentation/ui/chat/ChatAttachmentDraft.kt": "45926bd8e3f6939527723d58f01b9107d6c5bd23ba3dea5f3e640eb48eef1437",
   "app/src/main/kotlin/com/geverna/presentation/ui/chat/ChatBubble.kt": "1d4b14f94a1cdd9bfd3b3c6a44705ac3da079e76da1ae6cdcf1da200cea5a606",
   "app/src/main/kotlin/com/geverna/presentation/ui/chat/ChatContextDialog.kt": "b91c85b21eb7aacdc207ed7f292b1e107712accf197074ee8ca306e7fd37dd48",
