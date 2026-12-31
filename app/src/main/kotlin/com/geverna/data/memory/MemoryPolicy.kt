@@ -2,8 +2,8 @@ package com.geverna.data.memory
 
 /** User-reviewed notes only; never automatically import conversations, tools or credentials. */
 object MemoryPolicy {
-    const val MAX_CHARS = 8_000
-    const val MAX_BYTES = 24_000
+    const val MAX_CHARS = 64_000
+    const val MAX_BYTES = 65_536
     const val NOTES_REF = "shared_memory_notes_v1"
     const val CONSENT_REF = "shared_memory_consent_v1"
 

@@ -12,9 +12,9 @@ fun main() {
     check(MemoryPolicy.augment(null, notes, Scope.ALL, true)!!.contains("| END QUOTED MEMORY DATA"))
     check(MemoryPolicy.augment(null, " ", Scope.ALL, true) == null)
     check(MemoryPolicy.normalize("\uFEFF A\r\nB ") == "A\nB")
-    check(runCatching { MemoryPolicy.normalize("a".repeat(8001)) }.isFailure)
+    check(runCatching { MemoryPolicy.normalize("a".repeat(64001)) }.isFailure)
     check(runCatching { MemoryPolicy.normalize("a\u0000b") }.isFailure)
-    check(MemoryPolicy.normalize("a".repeat(8000)).length == 8000)
+    check(MemoryPolicy.normalize("a".repeat(64000)).length == 64000)
     check(MemoryPolicy.augment(base, "", Scope.ALL, false) == base)
     println("12 memory policy checks PASS")
 }

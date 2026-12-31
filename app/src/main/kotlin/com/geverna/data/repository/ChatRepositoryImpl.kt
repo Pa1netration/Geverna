@@ -215,9 +215,10 @@ class ChatRepositoryImpl @Inject constructor(
     ): Flow<ApiState> = flow {
         emit(ApiState.Loading)
         try {
-            val platform = platform.withSharedMemory().withChatVisualInstructions()
+            val visualPlatform = platform.withChatVisualInstructions()
             val query = userMessages.lastOrNull()?.content.orEmpty()
-            val resolvedTools = agentToolResolver.resolve(platform.uid, pluginSelection, query)
+            val resolvedTools = agentToolResolver.resolve(visualPlatform.uid, pluginSelection, query)
+            val platform = visualPlatform.withSharedMemory(query, estimateAssignedToolDefinitionTokens(resolvedTools), resolvedTools.isNotEmpty())
             val allowedToolKeys = resolvedTools.map { it.connectionUid to it.modelToolName }.toSet()
             val standaloneGreeting = pluginSelection.isNullOrEmpty() && PluginRoutingPolicy.isGreeting(query)
             val oldRunIds = if (standaloneGreeting) emptyList() else assistantMessages.flatten()
@@ -840,13 +841,18 @@ class ChatRepositoryImpl @Inject constructor(
         }
         val toolDefinitionTokens = resolvedTools?.let(::estimateAssignedToolDefinitionTokens) ?: 0
         val hasTools = resolvedTools?.isNotEmpty() ?: true
-        val presentationPlatform = platform.withSharedMemory().withChatVisualInstructions()
+        val presentationPlatform = platform.withChatVisualInstructions().withSharedMemory(message.content, toolDefinitionTokens, hasTools, draft = true)
         return compactionCoordinator.validateDraft(presentationPlatform, message, toolDefinitionTokens, outputReserveTokens(presentationPlatform, hasTools))?.toResult()
     }
 
-    private suspend fun PlatformV2.withSharedMemory(): PlatformV2 {
+    private suspend fun PlatformV2.withSharedMemory(query: String, toolTokens: Int, hasTools: Boolean, draft: Boolean = false): PlatformV2 {
         val store = sharedMemory ?: return this
-        val prompt = store.prompt(systemPrompt, compatibleType == ClientType.LITERT_LM)
+        val onDevice = compatibleType == ClientType.LITERT_LM
+        val capacity = if (draft) capacityResolver.resolveForDraft(this) else capacityResolver.resolve(this)
+        val window = (capacity as? com.geverna.data.context.ModelCapacityResolution.Known)?.capacity?.effectiveContextWindowTokens
+        val retrieval = com.geverna.data.memory.MemoryRetrieval
+        val budget = retrieval.budget(window, retrieval.estimate(systemPrompt.orEmpty()), retrieval.estimate(query), outputReserveTokens(this, hasTools), toolTokens, onDevice)
+        val prompt = store.prompt(systemPrompt, onDevice, query, budget, recordStats = !draft)
         return if (prompt == systemPrompt) this else copy(systemPrompt = prompt, resumableReplies = false)
     }
 

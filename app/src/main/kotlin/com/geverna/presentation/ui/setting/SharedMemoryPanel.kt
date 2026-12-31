@@ -48,6 +48,7 @@ import kotlinx.coroutines.launch
 class SharedMemoryViewModel @Inject constructor(private val store: SharedMemoryStore) : ViewModel() {
     private val _snapshot = MutableStateFlow<SharedMemoryStore.Snapshot?>(null)
     val snapshot = _snapshot.asStateFlow()
+    val retrievalStats = store.retrievalStats
     private val _message = MutableStateFlow("")
     val message = _message.asStateFlow()
     private val _busy = MutableStateFlow(false)
@@ -74,6 +75,7 @@ class SharedMemoryViewModel @Inject constructor(private val store: SharedMemoryS
 @Composable
 fun SharedMemoryPanel(vm: SharedMemoryViewModel = hiltViewModel()) {
     val snapshot by vm.snapshot.collectAsStateWithLifecycle()
+    val stats by vm.retrievalStats.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf(false) }
@@ -109,7 +111,11 @@ fun SharedMemoryPanel(vm: SharedMemoryViewModel = hiltViewModel()) {
         }
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Shared memory for AI chats. Stored encrypted on this device. Cloud access sends notes to your chosen AI provider.")
+        Text("Shared memory for AI chats. Stored encrypted on this device. Cloud access sends selected notes to your chosen AI provider.")
+        stats?.let { result ->
+            Text("Last request selection: ${result.status} · ${result.selected}/${result.total} notes · estimated ${result.estimatedTokens}/${result.budget} tokens")
+            Text("Selection only; provider delivery or recall is not verified.")
+        }
         Text("Status: ${snapshot?.scope?.name ?: "Unavailable"} · ${snapshot?.notes?.length ?: 0} characters")
         Button(enabled = !busy && snapshot != null, onClick = {
             snapshot?.let { draft = it.notes; scope = it.scope; importError = ""; editing = true }
@@ -126,8 +132,9 @@ fun SharedMemoryPanel(vm: SharedMemoryViewModel = hiltViewModel()) {
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Paste your reviewed memory summary from ChatGPT or another app. Remove passwords, API keys, private identifiers and anything you do not want shared.")
-                    OutlinedTextField(value = draft, onValueChange = { if (it.length <= MemoryPolicy.MAX_CHARS) { draft = it; importError = "" } else importError = "Text exceeds the 8,000 character limit; no text was added." }, label = { Text("Memory notes") }, modifier = Modifier.fillMaxWidth(), minLines = 4, maxLines = 7)
-                    Text("${draft.length}/${MemoryPolicy.MAX_CHARS} characters")
+                    OutlinedTextField(value = draft, onValueChange = { if (it.length <= MemoryPolicy.MAX_CHARS) { draft = it; importError = "" } else importError = "Text exceeds the memory character limit; no text was added." }, label = { Text("Memory notes") }, modifier = Modifier.fillMaxWidth(), minLines = 4, maxLines = 7)
+                    Text("${draft.length}/${MemoryPolicy.MAX_CHARS} characters · ${draft.encodeToByteArray().size}/${MemoryPolicy.MAX_BYTES} UTF-8 bytes")
+                    Text("Relevant notes are selected locally within the model context budget. Token counts are estimates.")
                     OutlinedTextField(value = search, onValueChange = { search = it.take(100) }, label = { Text("Search memory notes") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     if (search.isNotBlank()) {
                         val results = MemorySuggestions.search(draft, search)
@@ -143,7 +150,7 @@ fun SharedMemoryPanel(vm: SharedMemoryViewModel = hiltViewModel()) {
                             Text(label, Modifier.padding(top = 12.dp))
                         }
                     }
-                    if (scope == MemoryPolicy.Scope.ALL) Text("All saved notes may be sent to external providers for each reply. Their retention policies apply. Do not include secrets.")
+                    if (scope == MemoryPolicy.Scope.ALL) Text("Relevant saved notes may be sent to external providers for each reply. Their retention policies apply. Do not include secrets.")
                     if (!valid) Text("Notes exceed the supported size or contain invalid control characters.")
                     TextButton(onClick = { draft = ""; scope = MemoryPolicy.Scope.OFF }) { Text("Clear notes (save to apply)") }
                 }

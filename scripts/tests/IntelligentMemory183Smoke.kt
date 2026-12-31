@@ -23,7 +23,7 @@ fun main() {
     check(S.search(saved, "KOTLIN") == listOf("[Preference] I prefer Kotlin"))
     check(S.search(saved, "xyz").isEmpty())
     check(runCatching { S.append("", "My password is dummy", S.Category.OTHER) }.isFailure)
-    check(runCatching { S.append("x".repeat(8000), "I prefer Kotlin", S.Category.PREFERENCE) }.isFailure)
+    check(runCatching { S.append("x".repeat(64000), "I prefer Kotlin", S.Category.PREFERENCE) }.isFailure)
     check(P.augment(null, saved, P.Scope.OFF, true) == null)
     check(P.augment(null, saved, P.Scope.LOCAL, false) == null)
     check(P.augment(null, saved, P.Scope.ALL, false)!!.contains("| [Preference] I prefer Kotlin"))
