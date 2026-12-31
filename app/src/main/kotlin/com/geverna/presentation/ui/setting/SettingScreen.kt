@@ -166,6 +166,9 @@ fun SettingScreen(
                     leadingIcon = { Icon(Icons.Outlined.Build, null, tint = MaterialTheme.colorScheme.primary) }
                 )
             }
+            SettingsSection(title = "Memory") {
+                SharedMemoryPanel()
+            }
             SettingsSection(title = "Backup & Restore") {
                 PortableBackupPanel(onRestored = settingViewModel::fetchPlatforms)
             }

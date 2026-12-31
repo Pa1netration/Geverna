@@ -166,7 +166,14 @@ class PortableBackupStore @Inject constructor(
                             }
                         }
                         for (ref in FIXED_REFS) {
-                            if (fixed.has(ref)) restoreCredential(ref, fixed.getString(ref), written)
+                            if (fixed.has(ref)) {
+                                if (ref == com.geverna.data.memory.MemoryPolicy.NOTES_REF) {
+                                    val bytes = Base64.decode(fixed.getString(ref), Base64.NO_WRAP)
+                                    try { com.geverna.data.memory.MemoryPolicy.normalize(bytes.decodeToString(throwOnInvalidSequence = true)) }
+                                    finally { bytes.fill(0) }
+                                }
+                                restoreCredential(ref, fixed.getString(ref), written)
+                            }
                         }
                     }
                     committed = true
@@ -210,7 +217,8 @@ class PortableBackupStore @Inject constructor(
     private companion object {
         const val SCHEMA = 1
         val FIXED_REFS = (StudioModel.entries.map { it.secretRef } +
-            "image_studio_cloudflare_account" + HuggingFaceTokenStore.SECRET_REF).toSet()
+            "image_studio_cloudflare_account" + HuggingFaceTokenStore.SECRET_REF +
+            com.geverna.data.memory.MemoryPolicy.NOTES_REF).toSet()
         // Parent tables first; caches, local files, global permissions and pending OAuth are excluded.
         val TABLES = listOf("platform_v2", "tool_connections", "chats_v2", "messages_v2",
             "chat_platform_model_v2", "agent_tool_bindings", "agent_runs", "tool_events", "model_capacities")

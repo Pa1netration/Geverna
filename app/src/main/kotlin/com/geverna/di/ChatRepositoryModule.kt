@@ -66,7 +66,8 @@ object ChatRepositoryModule {
         compactionDao: CompactionDao,
         networkClient: NetworkClient,
         localModelReplacementCoordinator: LocalModelReplacementCoordinator,
-        modelCapacityCache: ModelCapacityCache
+        modelCapacityCache: ModelCapacityCache,
+        sharedMemory: com.geverna.data.memory.SharedMemoryStore
     ): ChatRepository = ChatRepositoryImpl(
         context,
         chatRoomDao,
@@ -92,6 +93,7 @@ object ChatRepositoryModule {
         RoomCompactionStore(compactionDao),
         HttpRemoteContextWindowLookup(networkClient),
         localModelReplacementCoordinator,
-        modelCapacityCache
+        modelCapacityCache,
+        sharedMemory
     )
 }

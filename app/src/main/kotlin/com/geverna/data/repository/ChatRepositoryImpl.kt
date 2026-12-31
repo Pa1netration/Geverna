@@ -124,7 +124,8 @@ class ChatRepositoryImpl @Inject constructor(
     private val compactionStore: CompactionStore,
     private val remoteContextWindowLookup: RemoteContextWindowLookup,
     private val localModelReplacementCoordinator: LocalModelReplacementCoordinator = LocalModelReplacementCoordinator(),
-    modelCapacityCache: ModelCapacityCache = ModelCapacityCache()
+    modelCapacityCache: ModelCapacityCache = ModelCapacityCache(),
+    private val sharedMemory: com.geverna.data.memory.SharedMemoryStore? = null
 ) : ChatRepository {
     private val providerAttachmentEncoder = ProviderAttachmentEncoder(context)
     private val openAIResponsesAdapter = OpenAIResponsesAdapter(openAIAPI, providerAttachmentEncoder)
@@ -214,7 +215,7 @@ class ChatRepositoryImpl @Inject constructor(
     ): Flow<ApiState> = flow {
         emit(ApiState.Loading)
         try {
-            val platform = platform.withChatVisualInstructions()
+            val platform = platform.withSharedMemory().withChatVisualInstructions()
             val query = userMessages.lastOrNull()?.content.orEmpty()
             val resolvedTools = agentToolResolver.resolve(platform.uid, pluginSelection, query)
             val allowedToolKeys = resolvedTools.map { it.connectionUid to it.modelToolName }.toSet()
@@ -839,8 +840,14 @@ class ChatRepositoryImpl @Inject constructor(
         }
         val toolDefinitionTokens = resolvedTools?.let(::estimateAssignedToolDefinitionTokens) ?: 0
         val hasTools = resolvedTools?.isNotEmpty() ?: true
-        val presentationPlatform = platform.withChatVisualInstructions()
+        val presentationPlatform = platform.withSharedMemory().withChatVisualInstructions()
         return compactionCoordinator.validateDraft(presentationPlatform, message, toolDefinitionTokens, outputReserveTokens(presentationPlatform, hasTools))?.toResult()
+    }
+
+    private suspend fun PlatformV2.withSharedMemory(): PlatformV2 {
+        val store = sharedMemory ?: return this
+        val prompt = store.prompt(systemPrompt, compatibleType == ClientType.LITERT_LM)
+        return if (prompt == systemPrompt) this else copy(systemPrompt = prompt, resumableReplies = false)
     }
 
     private suspend fun generateSamePlatformText(platform: PlatformV2, systemPrompt: String, turns: List<ConversationTurn>): String {
