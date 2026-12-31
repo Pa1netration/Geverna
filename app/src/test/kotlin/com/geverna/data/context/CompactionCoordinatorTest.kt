@@ -569,6 +569,43 @@ class CompactionCoordinatorTest {
         return "SUMMARY " + kept.ifBlank { "checkpoint" }
     }
 
+    @Test
+    fun `automatic relevance selection keeps older relevant turn and recent context without checkpoint`() = runBlocking {
+        val store = InMemoryCompactionStore()
+        val coordinator = coordinator(store, 800)
+        val users = (0..7).map { index ->
+            MessageV2(chatId = 81, content = when (index) {
+                0 -> "Aurora project uses Kotlin"
+                7 -> "What language does Aurora use?"
+                5, 6 -> "Recent topic $index"
+                else -> "Unrelated astronomy discussion ".repeat(75)
+            }, platformType = null)
+        }
+        val replies = users.indices.map { index ->
+            if (index == users.lastIndex) emptyList() else listOf(
+                MessageV2(chatId = 81, content = "Reply $index", platformType = "openai")
+            )
+        }
+        val prepared = (coordinator.prepare(81, users, replies, openaiPlatform(),
+            outputReserve = 128) as CompactionOutcome.Ready).prepared
+        assertEquals(listOf(users[0], users[5], users[6], users[7]), prepared.turns.map { it.userMessage })
+        assertEquals(4, prepared.omittedHistoryTurns)
+        assertTrue(prepared.tokenBudget.remaining > 0)
+        assertEquals(null, store.getCheckpoint(81, "openai"))
+        assertEquals(8, users.size)
+    }
+
+    @Test
+    fun `automatic selection leaves short history intact`() = runBlocking {
+        val store = InMemoryCompactionStore()
+        val coordinator = coordinator(store, 800)
+        val users = listOf(MessageV2(content = "Aurora", platformType = null))
+        val prepared = (coordinator.prepare(82, users, listOf(emptyList()), openaiPlatform(),
+            outputReserve = 128) as CompactionOutcome.Ready).prepared
+        assertEquals(0, prepared.omittedHistoryTurns)
+        assertEquals(users, prepared.turns.map { it.userMessage })
+    }
+
     private fun coordinator(store: InMemoryCompactionStore, contextLimit: Int) = CompactionCoordinator(
         store = store,
         contextBuilder = ContextBuilder(),

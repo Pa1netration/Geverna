@@ -283,6 +283,13 @@ class ChatRepositoryImpl @Inject constructor(
 
                 is CompactionOutcome.Ready -> outcome.prepared
             }
+            if (prepared.omittedHistoryTurns > 0) {
+                emit(ApiState.Notice(
+                    "Context: ${prepared.turns.size} turns selected, ${prepared.omittedHistoryTurns} omitted; " +
+                        "estimated input ${prepared.tokenBudget.estimatedInputTokens} tokens. Full chat history kept.",
+                    false
+                ))
+            }
             val onUnconfirmedCancellation: suspend (String) -> Unit = {
                 agentRunDao.recordCancellationWarning(
                     runId,

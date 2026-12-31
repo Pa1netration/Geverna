@@ -34,6 +34,11 @@ class CompactionCoordinator(
         totalTokens: Int
     ) {
         if (chatId == 0 || totalTokens <= 0) return
+        // Usage from a selected subset cannot calibrate the full transcript.
+        if (prepared.omittedHistoryTurns > 0) {
+            usageBaselines.remove(chatId to platform.uid)
+            return
+        }
         usageBaselines[chatId to platform.uid] = UsageBaseline(
             turns.size,
             CompactionKeys.sourceFingerprint(turns, platform, evidence, toolNames),
@@ -124,6 +129,42 @@ class CompactionCoordinator(
             return CompactionOutcome.Ready(
                 preparedContext(platform, eligible, restored, budget, valid?.coveredTurnCount ?: 0, valid?.representation ?: CompactionRepresentation.RAW, toolEvidence, toolDefinitionNames)
             )
+        }
+        // Only select a raw, text-only, initial request. Never reorder tool exchanges,
+        // change an existing checkpoint, or replace explicit/mid-run compaction.
+        if (!force && protectCurrent && overBudget && existing == null &&
+            toolEvidence.isEmpty() && toolDefinitionNames.isEmpty() && toolDefinitionTokens == 0 &&
+            eligible.lastOrNull()?.isCurrentTurn == true && eligible.last().assistantMessage == null &&
+            eligible.all { it.userMessage.attachments.isEmpty() && it.assistantMessage?.attachments.orEmpty().isEmpty() } &&
+            eligible.dropLast(1).all { it.assistantMessage != null }
+        ) {
+            // Retain positive provider calibration and additional estimator headroom.
+            val calibration = (estimated.toLong() - rawEstimate).coerceAtLeast(0L)
+            val available = (limit.toLong() - outputReserve - instructionTokens - calibration -
+                maxOf(32, limit / 20)).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+            val candidates = eligible.map { turn ->
+                RelevantTurnSelector.Candidate(
+                    turn.userMessage.content + "\n" + turn.assistantMessage?.content.orEmpty(),
+                    TokenEstimator.estimateTurn(turn)
+                )
+            }
+            val indices = RelevantTurnSelector.select(candidates, eligible.last().userMessage.content, available)
+            if (indices != null) {
+                val selected = indices.map { eligible[it] }
+                val selectedEstimate = workingTokens(selected, null, instructionTokens, toolDefinitionTokens)
+                val calibratedEstimate = selectedEstimate.toLong() + calibration
+                if (calibratedEstimate + outputReserve < limit) {
+                    val selectedBudget = budget.copy(
+                        estimatedInputTokens = calibratedEstimate.toInt(),
+                        remaining = (limit - calibratedEstimate - outputReserve).toInt()
+                    )
+                    return CompactionOutcome.Ready(
+                        preparedContext(platform, eligible, RestoredWorking(selected, null, null),
+                            selectedBudget, 0, CompactionRepresentation.RAW, toolEvidence, toolDefinitionNames)
+                            .copy(omittedHistoryTurns = eligible.size - selected.size)
+                    )
+                }
+            }
         }
         val uncompacted = if (valid == null) eligible else tailFromCheckpoint
         var (prefix, tail) = if (protectCurrent) {

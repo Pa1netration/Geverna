@@ -45,7 +45,8 @@ data class PreparedContext(
     val representation: CompactionRepresentation = CompactionRepresentation.RAW,
     val tokenBudget: TokenBudget,
     val coveredTurnCount: Int,
-    val sourcePrefixFingerprint: String
+    val sourcePrefixFingerprint: String,
+    val omittedHistoryTurns: Int = 0
 )
 
 data class ContextCheckpoint(
