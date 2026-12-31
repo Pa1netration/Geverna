@@ -36,6 +36,11 @@ import java.io.ByteArrayInputStream
 
 @Composable
 internal fun ChatArtifactCard(artifact: ChatArtifact, modifier: Modifier = Modifier) {
+    key(artifact) { ArtifactCardContent(artifact, modifier) }
+}
+
+@Composable
+private fun ArtifactCardContent(artifact: ChatArtifact, modifier: Modifier) {
     var open by remember(artifact) { mutableStateOf(false) }
     var showCode by remember(artifact) { mutableStateOf(false) }
     var previewHeight by remember(artifact) { mutableStateOf(320.dp) }
@@ -68,25 +73,20 @@ internal fun ChatArtifactCard(artifact: ChatArtifact, modifier: Modifier = Modif
             TextButton(onClick = { showCode = true; open = true }) { Text("View code") }
         }
     }
-    if (open) ArtifactDialog(artifact, showCode) { open = false }
+    if (open) ArtifactDialog(artifact, showCode, diagram, validation) { open = false }
 }
 
 @Composable
-private fun ArtifactDialog(artifact: ChatArtifact, initialSource: Boolean, close: () -> Unit) {
+private fun ArtifactDialog(artifact: ChatArtifact, initialSource: Boolean, diagram: ChatDiagram?, validation: ArtifactValidation?, close: () -> Unit) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     var sourceTab by remember { mutableStateOf(initialSource) }
-    val diagram = remember(artifact) { if (artifact.kind == "mermaid") parseChatDiagram(artifact.source) else null }
-    val validation by produceState<ArtifactValidation?>(null, artifact) {
-        if (artifact.kind != "mermaid") value = withContext(Dispatchers.Default) { validateArtifact(artifact) }
-    }
     val sanitized = validation?.html
     var exportStatus by remember { mutableStateOf("") }
-    val sourceLines = remember(artifact) { artifactCodeLines(artifact.source) }
     var resetZoom by remember(artifact) { mutableIntStateOf(0) }
-    val svgExport by produceState<String?>(null, artifact) {
-        if (artifact.kind == "svg") value = withContext(Dispatchers.Default) { standaloneSanitizedSvg(artifact) }
+    val svgExport = remember(artifact, validation) {
+        if (artifact.kind == "svg") validation?.let { svgFromValidatedDocument(it) } else null
     }
     val svgExporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/svg+xml")) { uri ->
         val svg = svgExport
@@ -129,6 +129,7 @@ private fun ArtifactDialog(artifact: ChatArtifact, initialSource: Boolean, close
                     else OutlinedButton(onClick = { sourceTab = true }, modifier = Modifier.weight(1f)) { Text("Source code") }
                 }
                 if (sourceTab) {
+                    val sourceLines = remember(artifact) { artifactCodeLines(artifact.source) }
                     Text("${artifact.source.count { it == '\n' } + 1} lines · ${artifact.source.length} characters", style = MaterialTheme.typography.labelSmall)
                     Surface(Modifier.weight(1f).fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                         LazyColumn(Modifier.fillMaxSize()) {
@@ -175,6 +176,7 @@ private fun StaticArtifactWebView(html: String, modifier: Modifier, zoomEnabled:
     val encoded = remember(html) { Base64.encodeToString(html.toByteArray(Charsets.UTF_8), Base64.NO_WRAP) }
     var loadError by remember(html) { mutableStateOf(false) }
     var loading by remember(html) { mutableStateOf(true) }
+    key(html, zoomEnabled) {
     Column(modifier) {
     if (loading && zoomEnabled) LinearProgressIndicator(Modifier.fillMaxWidth())
     AndroidView(
@@ -237,5 +239,6 @@ private fun StaticArtifactWebView(html: String, modifier: Modifier, zoomEnabled:
         onRelease = { view -> view.stopLoading(); view.destroy() }
     )
     if (loadError) Text("Preview could not load. Source code remains available.", style = MaterialTheme.typography.bodySmall)
+    }
     }
 }

@@ -20,7 +20,12 @@ internal fun artifactCodeLines(source: String): List<ArtifactCodeLine> = buildLi
 /** Accept only the validator's generated document, never raw model markup. */
 internal fun standaloneSanitizedSvg(artifact: ChatArtifact): String? {
     if (artifact.kind != "svg") return null
-    val html = validateArtifact(artifact).html ?: return null
+    return svgFromValidatedDocument(validateArtifact(artifact))
+}
+
+/** Internal reuse of an existing validator result; never pass model markup here. */
+internal fun svgFromValidatedDocument(validation: ArtifactValidation): String? {
+    val html = validation.html ?: return null
     val svg = html.substringAfter("</style></head><body>", "").substringBeforeLast("</body></html>", "").trim()
     if (!svg.startsWith("<svg ") || !svg.endsWith("</svg>")) return null
     val css = html.substringAfter("<style>", "").substringBefore("</style>", "")

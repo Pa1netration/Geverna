@@ -50,7 +50,7 @@ class BuiltInStudioTests(unittest.TestCase):
     def test_ci_one_final_apk(self):
         wf=(ROOT/'.github/workflows/built-in-studio.yml').read_text()
         self.assertIn(':app:assembleRelease -PgevernaBuiltInStudio=true',wf)
-        self.assertIn('signed/Geverna-1.7.16-studio-arm64.apk',wf)
+        self.assertIn('signed/Geverna-1.8.0-studio-arm64.apk',wf)
         self.assertNotIn('assembleDebug',wf)
         self.assertFalse((ROOT/'.github/workflows/studio-companion-build.yml').exists())
     def test_no_resource_collision(self):
