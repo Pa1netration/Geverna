@@ -11,6 +11,8 @@ import android.webkit.WebViewClient
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -37,15 +39,18 @@ internal fun ChatArtifactCard(artifact: ChatArtifact, modifier: Modifier = Modif
     val density = LocalDensity.current.density
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
+    val diagram = remember(artifact) { if (artifact.kind == "mermaid") parseChatDiagram(artifact.source) else null }
     val validation by produceState<ArtifactValidation?>(null, artifact) {
-        value = withContext(Dispatchers.Default) { validateArtifact(artifact) }
+        if (artifact.kind != "mermaid") value = withContext(Dispatchers.Default) { validateArtifact(artifact) }
     }
     AuroraPanel(modifier = modifier.padding(vertical = 4.dp)) {
         Column(Modifier.padding(12.dp)) {
             Text("${artifact.kind.uppercase()} artifact", style = MaterialTheme.typography.titleMedium)
             Text("Static preview · no scripts or network", style = MaterialTheme.typography.bodySmall)
             val html = validation?.html
-            if (html != null) {
+            if (diagram != null) ChatDiagramView(diagram)
+            else if (artifact.kind == "mermaid") Text("Unsupported Mermaid syntax. Original source is available.", style = MaterialTheme.typography.bodySmall)
+            else if (html != null) {
                 StaticArtifactWebView(html, Modifier.fillMaxWidth().height(previewHeight)) { pixels ->
                     previewHeight = (pixels / density).coerceIn(160f, 900f).dp
                 }
@@ -69,8 +74,9 @@ private fun ArtifactDialog(artifact: ChatArtifact, initialSource: Boolean, close
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     var sourceTab by remember { mutableStateOf(initialSource) }
+    val diagram = remember(artifact) { if (artifact.kind == "mermaid") parseChatDiagram(artifact.source) else null }
     val validation by produceState<ArtifactValidation?>(null, artifact) {
-        value = withContext(Dispatchers.Default) { validateArtifact(artifact) }
+        if (artifact.kind != "mermaid") value = withContext(Dispatchers.Default) { validateArtifact(artifact) }
     }
     val sanitized = validation?.html
     var exportStatus by remember { mutableStateOf("") }
@@ -119,13 +125,15 @@ private fun ArtifactDialog(artifact: ChatArtifact, initialSource: Boolean, close
                     }
                 } else {
                     val html = sanitized
-                    if (html == null) Box(Modifier.weight(1f).fillMaxWidth()) {
+                    if (diagram != null) Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) { ChatDiagramView(diagram) }
+                    else if (artifact.kind == "mermaid") Box(Modifier.weight(1f).fillMaxWidth()) { Text("Unsupported Mermaid syntax. Source code remains available.") }
+                    else if (html == null) Box(Modifier.weight(1f).fillMaxWidth()) {
                         Text(validation?.reason?.let { "$it Source code remains available." } ?: "Checking markup…")
                     } else StaticArtifactWebView(html, Modifier.weight(1f).fillMaxWidth())
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("artifact source", artifact.source))) } }) { Text("Copy code") }
-                    TextButton(enabled = sanitized != null, onClick = { exporter.launch("Geverna-artifact.html") }) { Text("Export HTML") }
+                    if (artifact.kind != "mermaid") TextButton(enabled = sanitized != null, onClick = { exporter.launch("Geverna-artifact.html") }) { Text("Export HTML") }
                 }
                 if (exportStatus.isNotBlank()) Text(exportStatus, style = MaterialTheme.typography.bodySmall)
             }

@@ -13039,6 +13039,10 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
         get() = if (!working && !quickPreparing && runError == null && runLog.totalMs != null &&
             QuickImage.matches(canvas.workflow.graph)) canvas.previews[QuickImage.OUTPUT]?.first else null
 
+    internal val quickResultSeed: String?
+        get() = quickResultId?.let { seedOf(canvas.workflow.graph, QuickImage.SAMPLER, QuickImage.OUTPUT, it) }
+            ?.takeIf { QuickImage.validSeed(it) && it.toIntOrNull() != 0 }
+
     internal fun startQuickImage(request: QuickImageRequest) {
         if (working || quickPreparing || RunLock.heldBy != null) return
         quickNotice = null

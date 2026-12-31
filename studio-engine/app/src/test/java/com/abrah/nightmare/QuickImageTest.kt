@@ -32,6 +32,19 @@ class QuickImageTest {
         assertEquals("2x", out[MediaOutputNode.SCALE])
     }
 
+    @Test fun fixedAndRandomSeedUseSameSamplerParameter() {
+        for (seed in listOf("0", "42", "2147483647")) {
+            val w = QuickImage.workflow(QuickImageRequest("mountain lake", "", "None", "Off", seed), spec, spec.native)
+            assertEquals(seed, w.graph.byId.getValue(QuickImage.SAMPLER).params["seed"])
+        }
+        for (seed in listOf("", "-1", "2147483648", "abc", "4.2")) {
+            assertFalse(QuickImage.validSeed(seed))
+            assertThrows(IllegalArgumentException::class.java) {
+                QuickImage.workflow(QuickImageRequest("lake", "", "None", "Off", seed), spec, spec.native)
+            }
+        }
+    }
+
     @Test fun rejectsBlankPromptAndUnknownOption() {
         assertThrows(IllegalArgumentException::class.java) {
             QuickImage.workflow(QuickImageRequest(" ", "", "None", "Off"), spec, spec.native)

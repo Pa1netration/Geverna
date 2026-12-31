@@ -79,22 +79,11 @@ internal fun ImageStudioScreen(onBack: () -> Unit, viewModel: StudioViewModel = 
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item { FilterChip(selected = studioTab == "cloud", onClick = { studioTab = "cloud" }, label = { Text("Cloud") }, enabled = !state.busy) }
-                item { FilterChip(selected = studioTab == "preview", onClick = { studioTab = "preview"; openLocal() }, label = { Text("Local preview") }, enabled = !state.busy) }
+                item { FilterChip(selected = studioTab == "preview", onClick = { openLocal() }, label = { Text("Local Generation") }, enabled = !state.busy) }
                 item { FilterChip(selected = studioTab == "geverna", onClick = { studioTab = "geverna" }, label = { Text("Geverna Studio") }, enabled = !state.busy) }
             }
+            localNotice?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             when (studioTab) {
-                "preview" -> {
-                    AuroraPanel {
-                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Local preview", style = MaterialTheme.typography.headlineMedium)
-                            Text("Generate an image from text using the built-in Geverna Studio engine. Models and results are shared with Studio.")
-                            AuroraButton(onClick = openLocal, modifier = Modifier.fillMaxWidth(), enabled = BuildConfig.BUILT_IN_STUDIO) { Text("Open local image generator") }
-                            localNotice?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                            if (!BuildConfig.BUILT_IN_STUDIO) Text("Local generation requires the built-in Studio build.")
-                        }
-                    }
-                    return@Column
-                }
                 "geverna" -> { GevernaStudioPanel(); return@Column }
             }
             AuroraPanel {

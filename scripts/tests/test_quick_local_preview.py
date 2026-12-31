@@ -34,7 +34,21 @@ class QuickLocalPreviewTests(unittest.TestCase):
                       'MediaOutputNode.AUTO_COLOR', 'MediaOutputNode.ADJUST', 'MediaOutputNode.UPSCALE',
                       'MediaOutputNode.SCALE', 'MediaOutputNode.AUTOSAVE', '!spec.mature'):
             self.assertIn(token, builder)
-        self.assertIn('"seed" to "0"', builder)
+        self.assertIn('"seed" to request.seed.toInt().toString()', builder)
+        self.assertIn('val seed: String = "0"', builder)
+        self.assertNotIn("Open local image generator", (HOST / "ImageStudioScreen.kt").read_text())
+        self.assertIn('Text("Local Generation")', (HOST / "ImageStudioScreen.kt").read_text())
+
+    def test_seed_mode_reuses_existing_sampler_and_screened_result(self):
+        screen = (SRC / 'ui/QuickImageScreen.kt').read_text()
+        vm = (SRC / 'HarnessViewModel.kt').read_text()
+        builder = (SRC / 'QuickImage.kt').read_text()
+        self.assertIn('listOf("Random", "Fixed")', screen)
+        self.assertIn('if (seedMode == "Random") "0" else seedText', screen)
+        self.assertIn('seedValid', screen)
+        self.assertIn('Reuse seed', screen)
+        self.assertIn('quickResultId?.let { seedOf(', vm)
+        self.assertIn('validSeed(request.seed)', builder)
 
     def test_prompt_only_with_collapsed_advanced(self):
         screen = (SRC / 'ui/QuickImageScreen.kt').read_text()

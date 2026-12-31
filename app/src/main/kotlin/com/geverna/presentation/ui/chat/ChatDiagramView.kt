@@ -7,6 +7,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,43 +29,71 @@ internal fun ChatDiagramView(diagram: ChatDiagram) {
         when (diagram) {
             is ChatDiagram.Flow -> {
                 Text("Flowchart", style = MaterialTheme.typography.titleMedium)
-                val columns = diagram.layers.maxOf { it.size }
-                val graphWidth = nodeWidth * columns + spacing * (columns - 1)
+                if (diagram.themedStyles) Text("Custom styling is displayed using the app theme.", style = MaterialTheme.typography.labelSmall)
+                val horizontal = diagram.direction in setOf("LR", "RL")
+                val reverse = diagram.direction in setOf("BT", "RL")
+                val breadth = diagram.layers.maxOf { it.size }
+                val depth = diagram.layers.size
+                val level = diagram.layers.flatMapIndexed { i, layer -> layer.map { it to i } }.toMap()
+                val crossEdges = diagram.edges.filter { (a,b) -> level.getValue(b) - level.getValue(a) > 1 }
+                val gutter = if (crossEdges.isEmpty()) 0.dp else 16.dp + 8.dp * crossEdges.size
+                val bodyWidth = if (horizontal) nodeWidth * depth + 64.dp * (depth - 1) else nodeWidth * breadth + spacing * (breadth - 1)
+                val bodyHeight = if (horizontal) nodeHeight * breadth + spacing * (breadth - 1) else rowHeight * (depth - 1) + nodeHeight
+                val graphWidth = bodyWidth + if (horizontal) 0.dp else gutter
+                val graphHeight = bodyHeight + if (horizontal) gutter else 0.dp
                 val positions = diagram.layers.flatMapIndexed { row, layer ->
+                    val rank = if (reverse) depth - 1 - row else row
                     layer.mapIndexed { col, key ->
-                        key to Pair((graphWidth - (nodeWidth * layer.size + spacing * (layer.size - 1))) / 2 + (nodeWidth + spacing) * col, rowHeight * row)
+                        val x = if (horizontal) (nodeWidth + 64.dp) * rank else (bodyWidth - (nodeWidth * layer.size + spacing * (layer.size - 1))) / 2 + (nodeWidth + spacing) * col
+                        val y = if (horizontal) (bodyHeight - (nodeHeight * layer.size + spacing * (layer.size - 1))) / 2 + (nodeHeight + spacing) * col else rowHeight * rank
+                        key to Pair(x, y)
                     }
                 }.toMap()
                 Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                    Box(Modifier.width(graphWidth).height(rowHeight * (diagram.layers.size - 1) + nodeHeight)) {
+                    Box(Modifier.width(graphWidth).height(graphHeight)) {
                         Canvas(Modifier.matchParentSize()) {
-                            diagram.edges.forEach { (a, b) ->
+                            val sign = if (reverse) -1 else 1
+                            val lineWidth = 1.5.dp.toPx()
+                            diagram.edges.forEach { edge ->
+                                val (a,b) = edge
                                 val (ax, ay) = positions.getValue(a)
                                 val (bx, by) = positions.getValue(b)
-                                val start = Offset((ax + nodeWidth / 2).toPx(), (ay + nodeHeight).toPx())
-                                val end = Offset((bx + nodeWidth / 2).toPx(), by.toPx())
-                                val middle = (start.y + end.y) / 2
-                                drawLine(scheme.onSurfaceVariant, start, Offset(start.x, middle), 1.5.dp.toPx())
-                                drawLine(scheme.onSurfaceVariant, Offset(start.x, middle), Offset(end.x, middle), 1.5.dp.toPx())
-                                drawLine(scheme.onSurfaceVariant, Offset(end.x, middle), end, 1.5.dp.toPx())
-                                drawLine(scheme.onSurfaceVariant, end, end + Offset(-5.dp.toPx(), -7.dp.toPx()), 1.5.dp.toPx())
-                                drawLine(scheme.onSurfaceVariant, end, end + Offset(5.dp.toPx(), -7.dp.toPx()), 1.5.dp.toPx())
+                                val start = if (horizontal) Offset((ax + if (reverse) 0.dp else nodeWidth).toPx(), (ay + nodeHeight / 2).toPx()) else Offset((ax + nodeWidth / 2).toPx(), (ay + if (reverse) 0.dp else nodeHeight).toPx())
+                                val end = if (horizontal) Offset((bx + if (reverse) nodeWidth else 0.dp).toPx(), (by + nodeHeight / 2).toPx()) else Offset((bx + nodeWidth / 2).toPx(), (by + if (reverse) nodeHeight else 0.dp).toPx())
+                                val lane = crossEdges.indexOf(edge)
+                                val points = if (horizontal) {
+                                    val mid = (start.x + end.x) / 2
+                                    if (lane < 0) listOf(start, Offset(mid,start.y), Offset(mid,end.y), end)
+                                    else { val x1 = start.x + sign * 12.dp.toPx(); val x2 = end.x - sign * 12.dp.toPx(); val y = (bodyHeight + 8.dp + 8.dp * lane).toPx(); listOf(start,Offset(x1,start.y),Offset(x1,y),Offset(x2,y),Offset(x2,end.y),end) }
+                                } else {
+                                    val mid = (start.y + end.y) / 2
+                                    if (lane < 0) listOf(start, Offset(start.x,mid), Offset(end.x,mid), end)
+                                    else { val y1 = start.y + sign * 8.dp.toPx(); val y2 = end.y - sign * 8.dp.toPx(); val x = (bodyWidth + 8.dp + 8.dp * lane).toPx(); listOf(start,Offset(start.x,y1),Offset(x,y1),Offset(x,y2),Offset(end.x,y2),end) }
+                                }
+                                points.zipWithNext().forEach { (from,to) -> drawLine(scheme.onSurfaceVariant, from, to, lineWidth) }
+                                val arrow1 = if (horizontal) Offset(-sign * 7.dp.toPx(), -5.dp.toPx()) else Offset(-5.dp.toPx(), -sign * 7.dp.toPx())
+                                val arrow2 = if (horizontal) Offset(-sign * 7.dp.toPx(), 5.dp.toPx()) else Offset(5.dp.toPx(), -sign * 7.dp.toPx())
+                                drawLine(scheme.onSurfaceVariant, end, end + arrow1, lineWidth)
+                                drawLine(scheme.onSurfaceVariant, end, end + arrow2, lineWidth)
                             }
                         }
                         positions.forEach { (id, pos) ->
+                            val shape = if (diagram.shapes[id] == "decision") GenericShape { size, _ ->
+                                moveTo(size.width / 2, 0f); lineTo(size.width, size.height / 2); lineTo(size.width / 2, size.height); lineTo(0f, size.height / 2); close()
+                            } else RoundedCornerShape(if (diagram.shapes[id] in setOf("round", "circle")) 36.dp else 12.dp)
                             Box(Modifier.offset(pos.first, pos.second).size(nodeWidth, nodeHeight)
-                                .background(scheme.primaryContainer, RoundedCornerShape(12.dp))
-                                .border(1.dp, scheme.outlineVariant, RoundedCornerShape(12.dp)).padding(6.dp),
-                                contentAlignment = Alignment.Center) {
+                                .background(scheme.primaryContainer, shape)
+                                .border(1.dp, scheme.outlineVariant, shape).padding(6.dp), contentAlignment = Alignment.Center) {
                                 Text(diagram.labels.getValue(id), style = MaterialTheme.typography.bodySmall,
                                     color = scheme.onPrimaryContainer, textAlign = TextAlign.Center)
                             }
                         }
                     }
                 }
-                // Exact textual edge list remains available even if labels wrap at large font scales.
-                diagram.edges.forEach { (from, to) ->
-                    Text("${diagram.labels.getValue(from)} → ${diagram.labels.getValue(to)}", style = MaterialTheme.typography.labelSmall)
+                diagram.edges.forEach { edge ->
+                    val (from,to) = edge
+                    val label = diagram.edgeLabels[edge]?.let { " ($it)" }.orEmpty()
+                    Text("${diagram.labels.getValue(from)} → ${diagram.labels.getValue(to)}$label", style = MaterialTheme.typography.labelSmall)
                 }
             }
             is ChatDiagram.Sequence -> {

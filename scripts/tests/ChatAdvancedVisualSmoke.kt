@@ -35,10 +35,10 @@ fun main() {
     expect(parseChatDiagram("flowchart TD\nA --> A") == null)
     expect(parseChatDiagram("flowchart TD\nA --> B\nA --> B") == null)
     expect(parseChatDiagram("flowchart TD\nA[One] --> B\nA[Two] --> C") == null)
-    expect(parseChatDiagram("flowchart TD\nA --> B\nB --> C\nA --> C") == null)
+    expect(parseChatDiagram("flowchart TD\nA --> B\nB --> C\nA --> C") is ChatDiagram.Flow)
     expect(parseChatDiagram("flowchart TD\nA --> B\nclick A \"https://example.org\"") == null)
     expect(parseChatDiagram("flowchart TD\nA[<script>] --> B") == null)
-    expect(parseChatDiagram("flowchart LR\nA --> B") == null)
+    expect(parseChatDiagram("flowchart LR\nA --> B") is ChatDiagram.Flow)
     val seq = parseChatDiagram("sequenceDiagram\nparticipant A as User\nparticipant B as Server\nA->>B: Request\nB-->>A: Reply") as? ChatDiagram.Sequence
     expect(seq?.participants?.get("A") == "User")
     expect(seq?.messages?.size == 2)
@@ -51,6 +51,6 @@ fun main() {
     val fence = "```mermaid\nflowchart TD\nA --> B\n```\n"
     val long = "Paragraph\n\n".repeat(450) + fence
     expect(answerSlices(long).joinToString("") { it.text } == long)
-    expect(answerSlices(long).any { it.markdown && it.text == fence })
+    expect(answerSlices(long).any { it.artifact?.kind == "mermaid" && it.text == fence })
     println("$n advanced visual checks passed")
 }

@@ -1,3 +1,11 @@
+## 1.7.9 — Visual Rendering & Local Generation
+
+- Expand static SVG compatibility: local markers, styles, patterns, masks, bounded shadows and blur; keep WebView scripts, network, external resources and active markup blocked.
+- Preserve complete Mermaid fences as artifacts and render supported flowcharts natively, with directional layout, branching, chains, labels, basic shapes and non-adjacent edges. Simple static Mermaid styling is normalized to the app theme; complex syntax still offers source.
+- Rename Local preview to Local Generation; selecting it opens the Create an image screen directly, without an intermediate button. Returning restores the previous host tab.
+- Add Random/Fixed seed, random seed picker and reuse of screened output seed metadata. Keep shared Studio engine and existing content checks.
+- Add regression fixtures resembling a component diagram. Actual screenshot source and Android device rendering remain unverified.
+
 ## 1.7.8 — Simplified Local Preview
 
 - Replace the old Local preview diagnostic UI with a simplified text-to-image screen using the built-in Studio engine.

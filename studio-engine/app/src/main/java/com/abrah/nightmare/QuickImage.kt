@@ -9,6 +9,7 @@ internal data class QuickImageRequest(
     val negative: String,
     val photoFilter: String,
     val upscale: String,
+    val seed: String = "0",
 )
 
 internal object QuickImage {
@@ -17,6 +18,8 @@ internal object QuickImage {
     const val OUTPUT = "quick_output"
     val filters = listOf("None", "Auto colour", "Warm", "Cool", "Vivid")
     val scales = listOf("Off", "2x", "3x", "4x")
+
+    fun validSeed(seed: String): Boolean = seed.matches(Regex("[0-9]{1,10}")) && seed.toIntOrNull()?.let { it >= 0 } == true
 
     fun supports(spec: ModelSpec): Boolean = !spec.mature && !spec.matte && !spec.fill &&
         !spec.isInpaint && !spec.family.edit && spec.family != Family.WAN &&
@@ -30,7 +33,7 @@ internal object QuickImage {
 
     fun workflow(request: QuickImageRequest, spec: ModelSpec, res: Res): Workflow {
         require(request.prompt.isNotBlank() && supports(spec))
-        require(request.photoFilter in filters && request.upscale in scales)
+        require(request.photoFilter in filters && request.upscale in scales && validSeed(request.seed))
         val base = defaultWorkflow()
         val names = mapOf("prompt" to PROMPT, "generate" to SAMPLER, "output" to OUTPUT)
         val output = mutableMapOf(MediaOutputNode.AUTOSAVE to "true")
@@ -50,7 +53,7 @@ internal object QuickImage {
         return base.copy(graph = Graph(listOf(
             Node(PROMPT, "core.prompt", params = mapOf("prompt" to request.prompt.trim(), "negative" to request.negative.trim())),
             Node(SAMPLER, SdSampler.typeFor(spec.family, false), params = mapOf(
-                "model" to spec.id, "width" to res.width.toString(), "height" to res.height.toString(), "seed" to "0"),
+                "model" to spec.id, "width" to res.width.toString(), "height" to res.height.toString(), "seed" to request.seed.toInt().toString()),
                 inputs = sources("prompt" to PROMPT)),
             Node(OUTPUT, MediaOutputNode.name, params = output, inputs = sources("media" to SAMPLER)),
         )), positions = base.positions.mapKeys { names.getValue(it.key) })

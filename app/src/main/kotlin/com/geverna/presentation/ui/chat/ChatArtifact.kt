@@ -9,7 +9,7 @@ import org.xml.sax.helpers.DefaultHandler
 
 internal data class ChatArtifact(val kind: String, val source: String)
 private const val MAX_ARTIFACT = 32_768
-private val artifactFence = Regex("^ {0,3}(`{3,}|~{3,})(html|svg|geverna-html|geverna-svg|geverna-document)[ \\t]*\\r?$", RegexOption.IGNORE_CASE)
+private val artifactFence = Regex("^ {0,3}(`{3,}|~{3,})(html|svg|mermaid|geverna-html|geverna-svg|geverna-document)[ \\t]*\\r?$", RegexOption.IGNORE_CASE)
 internal fun hasArtifactFence(text: String): Boolean = text.lineSequence().any { artifactFence.matches(it) } || standaloneArtifact(text) != null
 
 internal fun standaloneArtifact(text: String): ChatArtifact? {
@@ -39,22 +39,23 @@ internal fun parseArtifactFence(text: String): ChatArtifact? {
 }
 
 private val htmlTags = setOf("html", "head", "title", "body", "main", "section", "article", "header", "footer", "div", "span", "p", "h1", "h2", "h3", "h4", "h5", "h6", "strong", "b", "em", "i", "small", "ul", "ol", "li", "table", "thead", "tbody", "tfoot", "tr", "th", "td", "caption", "br", "hr", "pre", "code", "figure", "figcaption", "blockquote", "nav", "aside", "address", "dl", "dt", "dd", "style", "meta")
-private val svgTags = setOf("svg", "g", "rect", "circle", "ellipse", "line", "polyline", "polygon", "path", "text", "tspan", "title", "desc", "defs", "linearGradient", "radialGradient", "stop", "clipPath")
-private val svgAttrs = setOf("viewBox", "width", "height", "x", "y", "x1", "x2", "y1", "y2", "cx", "cy", "r", "rx", "ry", "d", "points", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-dasharray", "stroke-dashoffset", "opacity", "fill-opacity", "stroke-opacity", "font-size", "font-weight", "text-anchor", "dominant-baseline", "transform", "preserveAspectRatio", "offset", "stop-color", "stop-opacity", "gradientUnits", "gradientTransform", "fx", "fy", "fill-rule", "clip-rule", "clip-path", "clipPathUnits", "font-family", "font-style", "stroke-miterlimit", "vector-effect", "letter-spacing")
-private val cssProps = setOf("color", "background", "background-color", "border", "border-color", "border-width", "border-style", "border-radius", "margin", "margin-top", "margin-bottom", "margin-left", "margin-right", "padding", "padding-top", "padding-bottom", "padding-left", "padding-right", "font-size", "font-weight", "font-family", "font-style", "line-height", "text-align", "text-decoration", "display", "flex", "flex-direction", "flex-wrap", "justify-content", "align-items", "gap", "grid-template-columns", "width", "height", "max-width", "min-width", "max-height", "min-height", "box-sizing", "overflow", "opacity", "white-space", "letter-spacing", "text-transform", "align-self", "align-content", "flex-grow", "flex-shrink", "flex-basis", "grid-template-rows", "grid-column", "grid-row", "row-gap", "column-gap", "border-bottom", "border-top", "border-left", "border-right", "vertical-align", "list-style-type", "fill", "stroke", "stroke-width", "fill-opacity", "stroke-opacity", "text-anchor", "dominant-baseline", "background-image", "box-shadow", "text-shadow", "position", "top", "bottom", "left", "right", "font-variant", "object-fit", "aspect-ratio", "box-shadow", "font-variant-numeric", "overflow-x", "overflow-y", "grid-auto-flow", "grid-auto-rows", "justify-self", "z-index", "align-items", "justify-items", "place-items", "border-collapse", "list-style", "text-overflow", "word-break", "overflow-wrap")
+private val svgTags = setOf("svg", "g", "rect", "circle", "ellipse", "line", "polyline", "polygon", "path", "text", "tspan", "title", "desc", "defs", "linearGradient", "radialGradient", "stop", "clipPath", "marker", "pattern", "mask", "style", "filter", "feDropShadow", "feGaussianBlur", "feOffset", "feMerge", "feMergeNode", "feFlood")
+private val svgAttrs = setOf("viewBox", "width", "height", "x", "y", "x1", "x2", "y1", "y2", "cx", "cy", "r", "rx", "ry", "d", "points", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-dasharray", "stroke-dashoffset", "opacity", "fill-opacity", "stroke-opacity", "font-size", "font-weight", "text-anchor", "dominant-baseline", "transform", "preserveAspectRatio", "offset", "stop-color", "stop-opacity", "gradientUnits", "gradientTransform", "fx", "fy", "fill-rule", "clip-rule", "clip-path", "clipPathUnits", "font-family", "font-style", "stroke-miterlimit", "vector-effect", "letter-spacing", "marker-start", "marker-mid", "marker-end", "markerWidth", "markerHeight", "markerUnits", "refX", "refY", "orient", "patternUnits", "patternContentUnits", "patternTransform", "mask", "maskUnits", "maskContentUnits", "textLength", "lengthAdjust", "dx", "dy", "rotate", "alignment-baseline", "paint-order", "visibility", "display", "shape-rendering", "text-rendering", "stroke-dashoffset", "overflow", "spreadMethod", "fr", "filter", "filterUnits", "primitiveUnits", "stdDeviation", "flood-color", "flood-opacity", "in", "result")
+private val cssProps = setOf("color", "background", "background-color", "border", "border-color", "border-width", "border-style", "border-radius", "margin", "margin-top", "margin-bottom", "margin-left", "margin-right", "padding", "padding-top", "padding-bottom", "padding-left", "padding-right", "font-size", "font-weight", "font-family", "font-style", "line-height", "text-align", "text-decoration", "display", "flex", "flex-direction", "flex-wrap", "justify-content", "align-items", "gap", "grid-template-columns", "width", "height", "max-width", "min-width", "max-height", "min-height", "box-sizing", "overflow", "opacity", "white-space", "letter-spacing", "text-transform", "align-self", "align-content", "flex-grow", "flex-shrink", "flex-basis", "grid-template-rows", "grid-column", "grid-row", "row-gap", "column-gap", "border-bottom", "border-top", "border-left", "border-right", "vertical-align", "list-style-type", "fill", "stroke", "stroke-width", "fill-opacity", "stroke-opacity", "text-anchor", "dominant-baseline", "background-image", "box-shadow", "text-shadow", "position", "top", "bottom", "left", "right", "font-variant", "object-fit", "aspect-ratio", "box-shadow", "font-variant-numeric", "overflow-x", "overflow-y", "grid-auto-flow", "grid-auto-rows", "justify-self", "z-index", "align-items", "justify-items", "place-items", "border-collapse", "list-style", "text-overflow", "word-break", "overflow-wrap", "marker-start", "marker-mid", "marker-end", "clip-path", "mask", "stroke-dasharray", "stroke-dashoffset", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "fill-rule", "clip-rule", "stop-color", "stop-opacity", "paint-order", "alignment-baseline", "visibility", "vector-effect", "font-variant", "font-stretch", "filter", "flood-color", "flood-opacity", "font")
 private val cssValue = Regex("[a-zA-Z0-9 #.,%+\\-/]{1,100}")
 private val safeCssFunction = Regex("[a-zA-Z][a-zA-Z0-9-]*\\(")
 private val localPaint = Regex("url\\(#[A-Za-z_][A-Za-z0-9_-]{0,79}\\)")
+private val localReferenceAttrs = setOf("fill", "stroke", "clip-path", "mask", "marker-start", "marker-mid", "marker-end", "filter")
 private fun safeCssValue(prop: String, value: String): Boolean {
     if (cssValue.matches(value)) return true
-    if (prop in setOf("fill", "stroke") && localPaint.matches(value)) return true
+    if (prop in localReferenceAttrs && localPaint.matches(value)) return true
     if (prop == "font-family" && value.matches(Regex("""[A-Za-z0-9 ,'"_-]{1,150}"""))) return true
     if (value.length > 400 || !value.matches(Regex("[a-zA-Z0-9 #.,%+\\-/()]{1,400}"))) return false
     val functions = safeCssFunction.findAll(value).map { it.value.dropLast(1).lowercase() }.toList()
     return functions.isNotEmpty() && functions.all { it in setOf("linear-gradient", "radial-gradient", "rgb", "rgba", "hsl", "hsla", "repeat", "minmax", "min", "max", "clamp", "calc") } &&
         value.count { it == '(' } == value.count { it == ')' } && !value.contains("url", true)
 }
-private val svgValue = Regex("[a-zA-Z0-9 #.,%+\\-()]{1,2048}")
+private val svgValue = Regex("[a-zA-Z0-9 #.,%+\\-()]{1,8192}")
 private fun escapeXml(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 private fun safeStyle(value: String): String? {
     if (value.length > 1500) return null
@@ -107,6 +108,8 @@ internal fun validateArtifact(artifact: ChatArtifact): ArtifactValidation {
         val out = StringBuilder()
         val stack = mutableListOf<Pair<String, Boolean>>()
         var count = 0
+        var filters = 0
+        var primitives = 0
         var stylesheet: StringBuilder? = null
         val styles = StringBuilder()
         var bodyAttributes = ""
@@ -114,15 +117,19 @@ internal fun validateArtifact(artifact: ChatArtifact): ArtifactValidation {
         val handler = object : DefaultHandler() {
             override fun resolveEntity(publicId: String?, systemId: String?): InputSource = throw SAXException("External entity")
             override fun startElement(uri: String?, localName: String?, qName: String, attrs: Attributes) {
-                if (++count > 400 || stack.size >= 24 || attrs.length > 32) throw SAXException("Limit")
+                if (++count > (if (artifact.kind == "svg") 1000 else 400) || stack.size >= 24 || attrs.length > 32) throw SAXException("Limit")
                 if (stack.isEmpty() && artifact.kind == "svg" && qName != "svg") throw SAXException("SVG root")
                 val svg = qName == "svg" || stack.lastOrNull()?.second == true
                 if (stylesheet != null) throw SAXException("Style")
-                if (qName !in (if (svg) svgTags else htmlTags)) throw SAXException("Tag")
-                if (!svg && qName == "style") {
-                    if (attrs.length != 0) throw SAXException("Style")
+                if (qName !in (if (svg) svgTags else htmlTags)) throw SAXException(if (qName.matches(Regex("[A-Za-z][A-Za-z0-9_-]{0,39}")) && svg && qName !in setOf("script", "foreignObject", "animate", "set", "a", "image", "use")) "Tag:$qName" else "Tag")
+                if (svg && qName == "filter" && ++filters > 8) throw SAXException("Limit")
+                if (svg && qName.startsWith("fe")) {
+                    if (stack.none { it.first == "filter" } || ++primitives > 24) throw SAXException("Limit")
+                }
+                if (qName == "style") {
+                    if (attrs.length != 0 && !(attrs.length == 1 && attrs.getQName(0) == "type" && attrs.getValue(0) == "text/css")) throw SAXException("Style")
                     stylesheet = StringBuilder()
-                    stack += "style" to false
+                    stack += "style" to svg
                     return
                 }
                 if (!svg && qName == "meta") {
@@ -142,16 +149,23 @@ internal fun validateArtifact(artifact: ChatArtifact): ArtifactValidation {
                 if (qName == "svg") out.append(" xmlns=\"http://www.w3.org/2000/svg\"")
                 for (i in 0 until attrs.length) {
                     val name = attrs.getQName(i)
-                    val raw = attrs.getValue(i)
+                    val raw = attrs.getValue(i).let { if (svg && name in svgAttrs) it.replace(Regex("\\s+"), " ").trim() else it }
                     val value = when {
                         name == "xmlns" && qName == "svg" && raw == "http://www.w3.org/2000/svg" -> continue
+                        name == "xmlns:xlink" && qName == "svg" && raw == "http://www.w3.org/1999/xlink" -> continue
                         name == "xmlns" && qName == "html" && raw == "http://www.w3.org/1999/xhtml" -> continue
                         name in setOf("class", "id") && raw.matches(Regex("[A-Za-z0-9_ -]{1,120}")) -> raw
                         name == "role" && raw.matches(Regex("[A-Za-z -]{1,40}")) -> raw
                         name in setOf("aria-label", "aria-description", "title") && raw.length <= 512 && raw.none(Char::isISOControl) -> raw
                         name == "aria-hidden" && raw in setOf("true", "false") -> raw
                         name == "style" -> safeStyle(raw) ?: throw SAXException("Style")
-                        svg && name in svgAttrs && ((svgValue.matches(raw) && !raw.contains("url", true)) || (name in setOf("fill", "stroke", "clip-path") && localPaint.matches(raw))) -> raw
+                        svg && name == "stdDeviation" -> raw.split(' ').takeIf { it.size in 1..2 && it.all { n -> n.toDoubleOrNull()?.let { v -> v.isFinite() && v in 0.0..24.0 } == true } }?.let { raw } ?: throw SAXException("Limit")
+                        svg && qName == "filter" && name in setOf("x", "y", "width", "height") -> raw.takeIf { it.endsWith("%") && it.dropLast(1).toDoubleOrNull()?.let { v -> v.isFinite() && v in -100.0..200.0 && (name !in setOf("width", "height") || v > 0.0) } == true } ?: throw SAXException("Limit")
+                        svg && qName == "filter" && name == "primitiveUnits" -> raw.takeIf { it == "userSpaceOnUse" } ?: throw SAXException("Attribute")
+                        svg && qName.startsWith("fe") && name in setOf("dx", "dy") -> raw.takeIf { it.toDoubleOrNull()?.let { n -> n.isFinite() && n in -256.0..256.0 } == true } ?: throw SAXException("Limit")
+                        svg && qName == "filter" && name == "filterUnits" -> raw.takeIf { it == "objectBoundingBox" } ?: throw SAXException("Attribute")
+                        svg && name in setOf("fill", "stroke", "stop-color", "flood-color", "font-family") && safeCssValue(name, raw) -> raw
+                        svg && name in svgAttrs && ((svgValue.matches(raw) && !raw.contains("url", true)) || (name in localReferenceAttrs && localPaint.matches(raw))) -> raw
                         !svg && name in setOf("colspan", "rowspan") && (raw.toIntOrNull() ?: 0) in 1..12 -> raw
                         !svg && name == "lang" && raw.matches(Regex("[A-Za-z-]{1,20}")) -> raw
                         else -> throw SAXException("Attribute")
@@ -174,7 +188,7 @@ internal fun validateArtifact(artifact: ChatArtifact): ArtifactValidation {
             }
             override fun endElement(uri: String?, localName: String?, qName: String?) {
                 val (tag, svg) = stack.removeAt(stack.lastIndex)
-                if (!svg && tag == "style") {
+                if (tag == "style") {
                     styles.append(safeStylesheet(stylesheet.toString()) ?: throw SAXException("Style"))
                     stylesheet = null
                     return
@@ -195,7 +209,7 @@ internal fun validateArtifact(artifact: ChatArtifact): ArtifactValidation {
             "Limit" -> "Markup complexity limit exceeded."
             "SVG root" -> "SVG requires an svg root element."
             "External entity" -> "External entities are blocked."
-            else -> "Markup is not well-formed XML-compatible HTML or SVG."
+            else -> if (e.message?.startsWith("Tag:") == true) "Unsupported SVG element: ${e.message?.substringAfter(':')}." else "Markup is not well-formed XML-compatible HTML or SVG."
         }
         ArtifactValidation(null, reason)
     } catch (_: Exception) { ArtifactValidation(null, "Markup could not be validated.") }
