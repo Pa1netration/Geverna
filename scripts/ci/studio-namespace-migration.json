@@ -4421,6 +4421,11 @@
       "old": "studio-engine/buildSrc/src/main/java/nightmare/StagedLibs.java",
       "new": "studio-engine/buildSrc/src/main/java/com/geverna/studio/build/StagedLibs.java",
       "old_sha256": "244cf9353caffeb39b59d1b0faec6787f7298ba317c45a7e3cebd4971852b56e"
+    },
+    {
+      "old": "studio-engine/app/src/main/java/com/abrah/nightmare/StudioReleaseReadiness.kt",
+      "new": "studio-engine/app/src/main/java/com/geverna/studio/engine/StudioReleaseReadiness.kt",
+      "old_sha256": "d6033688ade78c5e16d20a4a163d06927f53ebb79e32426e079934b73d15cfff"
     }
   ]
 }

@@ -1,4 +1,4 @@
-package com.abrah.nightmare
+package com.geverna.studio.engine
 
 /** Integrated UI preview: media execution requires independently verified safeguards. */
 internal object StudioReleaseReadiness {
