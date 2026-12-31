@@ -23,7 +23,6 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -42,10 +41,7 @@ internal fun ChatArtifactCard(artifact: ChatArtifact, modifier: Modifier = Modif
     val scope = rememberCoroutineScope()
     val diagram = remember(artifact) { if (artifact.kind == "mermaid") parseChatDiagram(artifact.source) else null }
     val validation by produceState<ArtifactValidation?>(null, artifact) {
-        if (artifact.kind != "mermaid") {
-            value = null
-            value = withContext(Dispatchers.Default) { validateArtifact(artifact) }
-        }
+        if (artifact.kind != "mermaid") value = withContext(Dispatchers.Default) { validateArtifact(artifact) }
     }
     AuroraPanel(modifier = modifier.padding(vertical = 4.dp)) {
         Column(Modifier.padding(12.dp)) {
@@ -58,7 +54,6 @@ internal fun ChatArtifactCard(artifact: ChatArtifact, modifier: Modifier = Modif
                 StaticArtifactWebView(html, Modifier.fillMaxWidth().height(previewHeight)) { pixels ->
                     previewHeight = (pixels / density).coerceIn(160f, 900f).dp
                 }
-                validation?.warnings.orEmpty().forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
                 Text("Open full screen for larger pages", style = MaterialTheme.typography.labelSmall)
             } else {
                 Text(validation?.reason ?: "Checking markup…", style = MaterialTheme.typography.bodySmall)
@@ -78,13 +73,10 @@ private fun ArtifactDialog(artifact: ChatArtifact, initialSource: Boolean, close
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    var sourceTab by remember(artifact, initialSource) { mutableStateOf(initialSource) }
+    var sourceTab by remember { mutableStateOf(initialSource) }
     val diagram = remember(artifact) { if (artifact.kind == "mermaid") parseChatDiagram(artifact.source) else null }
     val validation by produceState<ArtifactValidation?>(null, artifact) {
-        if (artifact.kind != "mermaid") {
-            value = null
-            value = withContext(Dispatchers.Default) { validateArtifact(artifact) }
-        }
+        if (artifact.kind != "mermaid") value = withContext(Dispatchers.Default) { validateArtifact(artifact) }
     }
     val sanitized = validation?.html
     var exportStatus by remember { mutableStateOf("") }
@@ -121,17 +113,15 @@ private fun ArtifactDialog(artifact: ChatArtifact, initialSource: Boolean, close
                     Text("Artifact · ${artifact.kind.uppercase()}", style = MaterialTheme.typography.titleLarge)
                     TextButton(onClick = close) { Text("Close") }
                 }
-                TabRow(selectedTabIndex = if (sourceTab) 1 else 0) {
-                    Tab(selected = !sourceTab, onClick = { sourceTab = false }, text = { Text("Preview") })
-                    Tab(selected = sourceTab, onClick = { sourceTab = true }, text = { Text("Source code") })
+                Row {
+                    TextButton(onClick = { sourceTab = false }, enabled = sourceTab) { Text("Preview") }
+                    TextButton(onClick = { sourceTab = true }, enabled = !sourceTab) { Text("Source code") }
                 }
                 Text("Static allowlisted markup only. External resources and scripts are blocked.", style = MaterialTheme.typography.bodySmall)
                 if (sourceTab) {
                     // Bounded chunks avoid huge single Compose text layouts.
                     LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-                        items(sourceChunks) { chunk ->
-                            Text(chunk, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), softWrap = true)
-                        }
+                        items(sourceChunks) { ArtifactSourceChunk(it, artifact.kind, Modifier.fillMaxWidth()) }
                     }
                 } else {
                     val html = sanitized
@@ -139,10 +129,7 @@ private fun ArtifactDialog(artifact: ChatArtifact, initialSource: Boolean, close
                     else if (artifact.kind == "mermaid") Box(Modifier.weight(1f).fillMaxWidth()) { Text("Unsupported Mermaid syntax. Source code remains available.") }
                     else if (html == null) Box(Modifier.weight(1f).fillMaxWidth()) {
                         Text(validation?.reason?.let { "$it Source code remains available." } ?: "Checking markup…")
-                    } else {
-                        validation?.warnings.orEmpty().forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
-                        StaticArtifactWebView(html, Modifier.weight(1f).fillMaxWidth())
-                    }
+                    } else StaticArtifactWebView(html, Modifier.weight(1f).fillMaxWidth())
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("artifact source", artifact.source))) } }) { Text("Copy code") }
@@ -155,7 +142,7 @@ private fun ArtifactDialog(artifact: ChatArtifact, initialSource: Boolean, close
 }
 
 @Composable
-internal fun StaticArtifactWebView(html: String, modifier: Modifier, onHeight: ((Float) -> Unit)? = null) {
+private fun StaticArtifactWebView(html: String, modifier: Modifier, onHeight: ((Float) -> Unit)? = null) {
     val heightCallback by rememberUpdatedState(onHeight)
     val encoded = remember(html) { Base64.encodeToString(html.toByteArray(Charsets.UTF_8), Base64.NO_WRAP) }
     var loadError by remember(html) { mutableStateOf(false) }
@@ -166,8 +153,6 @@ internal fun StaticArtifactWebView(html: String, modifier: Modifier, onHeight: (
             WebView(context).apply {
                 setBackgroundColor(android.graphics.Color.WHITE)
                 settings.javaScriptEnabled = false
-                settings.defaultTextEncodingName = "UTF-8"
-                settings.loadsImagesAutomatically = true
                 settings.useWideViewPort = true
                 settings.loadWithOverviewMode = false
                 settings.javaScriptCanOpenWindowsAutomatically = false
@@ -196,10 +181,8 @@ internal fun StaticArtifactWebView(html: String, modifier: Modifier, onHeight: (
                         if (request?.isForMainFrame == true) loadError = true
                     }
                     override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
-                        // Only the inline document and validated inline raster images. Never read files/network.
-                        if (request?.url?.scheme == "data") {
-                            if (request.isForMainFrame || request.url.toString().startsWith("data:image/png;base64,") || request.url.toString().startsWith("data:image/jpeg;base64,")) return null
-                        }
+                        // Allow only the inline document itself; no external or local resource reads.
+                        if (request?.isForMainFrame == true && request.url.scheme == "data") return null
                         return WebResourceResponse("text/plain", "UTF-8", ByteArrayInputStream(byteArrayOf()))
                     }
                 }

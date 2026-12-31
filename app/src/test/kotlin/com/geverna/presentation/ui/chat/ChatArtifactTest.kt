@@ -37,22 +37,4 @@ class ChatArtifactTest {
         assertNull(parseArtifactFence("```svg\n<svg/>"))
         assertNull(parseArtifactFence("```html\n" + "x".repeat(33000) + "\n```"))
     }
-    @Test fun missingImageIsInertAndSafeCssWorks() {
-        val source = """<img src="gambar.jpg" alt="Gambar JPEG" width="400" height="200">"""
-        val result = validateArtifact(ChatArtifact("html", source))
-        assertNotNull(result.html)
-        assertEquals(1, result.warnings.size)
-        assertTrue(result.html!!.contains("Gambar JPEG (gambar.jpg)"))
-        assertFalse(result.html.contains("src=\"gambar.jpg\""))
-        assertEquals(source, answerSlices(source).single().artifact?.source)
-        val svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 420"><style>
-            .label,
-            .line { stroke: #595959; stroke-dasharray: 3, 3; font-family: sans-serif; }
-            </style><text class="label" x="75" y="75" text-anchor="end">Kaca Mentol</text></svg>"""
-        assertNotNull(validateArtifact(ChatArtifact("svg", svg)).html)
-        assertNull(sanitizeArtifact(ChatArtifact("html", "<img src='a.jpg' onerror='alert(1)'>")))
-        assertNull(sanitizeArtifact(ChatArtifact("html", "<img src='data:image/svg+xml;base64,PHN2Zz4='>")))
-        assertNull(sanitizeArtifact(ChatArtifact("html", "<img src='file:///private.jpg'>")))
-    }
-
 }

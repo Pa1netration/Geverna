@@ -1,5 +1,0 @@
-# 1.6.1 — Native Bridge Prototype
-
-Baseline 1.6.0 preview, version code 59. CMake 3.22.1 and the existing pinned NDK build a small first-party C JNI library. The self-test loads it and checks a fixed arithmetic result and compiled ABI. It reports elapsed time, process native heap delta and before/after device snapshots. These are not diffusion benchmarks or peak memory measurements. No model, GPU/NPU backend, content safety pipeline or image inference is integrated; generation stays disabled.
-
-Acceptance: build signed ARM64 and universal, check libgeverna_probe.so in the ABI directories and existing APK size report, update without uninstall, run self-test on device in airplane mode, verify ABI and PASS, repeat and return to cloud Studio. Verify memory/thermal snapshots and skip behavior if naturally encountered; do not induce overheating or memory pressure. Recheck cloud generation, history, chat, local models, plugins, unit tests and lint. Draft release remains prerelease. Native crash isolation is not provided by this prototype.

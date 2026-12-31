@@ -7,7 +7,6 @@
 /local-debug-ndk-version.txt
 
 # Android Studio
-/.idea/
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml

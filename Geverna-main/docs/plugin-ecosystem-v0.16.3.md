@@ -1,4 +1,0 @@
-# Plugin Ecosystem v0.16.3
-Open Plugin Hub > Store. Daash is the only bundled MCP preset; custom MCP uses the existing setup wizard. Install requires explicit confirmation, and OAuth is connected separately. Import/export uses Android document picker and version 1 JSON. Only HTTPS MCP endpoints without URL query, fragment or userinfo and OAuth/none authentication are supported. Export does not include credentials. Endpoint paths must not contain secrets; review before sharing. Duplicate alias or endpoint is rejected. Diagnostics explicitly discovers tools, without executing them. Global AI Chat permissions remain controlled in Plugin Hub. Existing provider routing and database are unchanged.
-
-Acceptance: build/update; store empty and populated; search/categories; install/cancel; duplicate; OAuth; export/import; malformed/oversized/unsupported manifest; diagnostics; permission default off; cloud/local regression.
