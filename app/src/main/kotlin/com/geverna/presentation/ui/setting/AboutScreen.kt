@@ -94,6 +94,7 @@ fun AboutScreen(
                     }
                 )
             }
+            AppUpdateSection()
             SettingsSection(title = stringResource(R.string.geverna_creators)) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),

@@ -42,10 +42,14 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.geverna.ai"
         minSdk = 31
         targetSdk = 37
-        versionCode = 128
-        versionName = "1.8.4"
+        versionCode = 129
+        versionName = "1.8.5"
 
         buildConfigField("boolean", "BUILT_IN_STUDIO", builtInStudio.toString())
+        val updateRepo = providers.gradleProperty("gevernaUpdateRepository").orNull
+            ?: providers.environmentVariable("GITHUB_REPOSITORY").orNull.orEmpty()
+        require(updateRepo.isEmpty() || updateRepo.matches(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")))
+        buildConfigField("String", "UPDATE_REPOSITORY", "\"$updateRepo\"")
         packageAbi?.let { abi -> ndk { abiFilters.add(abi) } }
         externalNativeBuild {
             cmake { arguments.add("-DANDROID_STL=c++_shared") }

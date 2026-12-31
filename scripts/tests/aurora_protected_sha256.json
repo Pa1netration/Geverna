@@ -295,7 +295,7 @@
   "app/src/main/kotlin/com/geverna/presentation/ui/main/MainViewModel.kt": "e61b1f32b28024a5727b0eab268daa85e5ae232f4eb200a7747ec1d6787e9d8b",
   "app/src/main/kotlin/com/geverna/presentation/ui/migrate/MigrateScreen.kt": "a89828600c4507915eb2dbe14cd06b11e36be223e18c01de6f6292f6b0344bf6",
   "app/src/main/kotlin/com/geverna/presentation/ui/migrate/MigrateViewModel.kt": "ad30e27fde3ddc9cda9496393ed9b0ec153add8b26513c874dc9413abf41ac34",
-  "app/src/main/kotlin/com/geverna/presentation/ui/setting/AboutScreen.kt": "75e553d495e1bec451b5d2af5f8a558df6b281b4bdfd0767f18d817a60b591d0",
+  "app/src/main/kotlin/com/geverna/presentation/ui/setting/AboutScreen.kt": "50fbbe7dd0820a75f7a83f2999d0adf9d1e4093789fc196bd5ee850c8662e517",
   "app/src/main/kotlin/com/geverna/presentation/ui/setting/AddPlatformScreen.kt": "b6a24d75c0c6eafbda60c490409cb3cd1bd9820c5add84e6cf4caed0ecfefdb3",
   "app/src/main/kotlin/com/geverna/presentation/ui/setting/AddPlatformViewModel.kt": "1cb05f590a627be43c09d3b2aa7ed9918d7eaf172b2626ea5434b352ad78aba8",
   "app/src/main/kotlin/com/geverna/presentation/ui/setting/ApiIntelligenceDialog.kt": "551b63ab363290480de5ec194f3eeb92a03161580eb88e5fe32584b35e090f05",
