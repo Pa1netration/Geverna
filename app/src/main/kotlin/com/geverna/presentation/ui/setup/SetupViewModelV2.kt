@@ -141,6 +141,8 @@ class SetupViewModelV2 @Inject constructor(
         }
     }
 
+    fun refreshAfterRestore() = loadPlatforms()
+
     private fun loadPlatforms() {
         viewModelScope.launch {
             val existingPlatforms = settingRepository.fetchPlatformV2s()

@@ -166,6 +166,9 @@ fun SettingScreen(
                     leadingIcon = { Icon(Icons.Outlined.Build, null, tint = MaterialTheme.colorScheme.primary) }
                 )
             }
+            SettingsSection(title = "Backup & Restore") {
+                PortableBackupPanel(onRestored = settingViewModel::fetchPlatforms)
+            }
             SettingsSection(title = stringResource(R.string.settings_app)) {
                 SettingItem(
                     title = stringResource(R.string.api_usage_title),

@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.geverna.R
 import com.geverna.data.database.entity.PlatformV2
 import com.geverna.presentation.common.PrimaryLongButton
+import com.geverna.presentation.ui.setting.PortableBackupPanel
 
 @Composable
 fun SetupPlatformListScreen(
@@ -85,6 +86,9 @@ fun SetupPlatformListScreen(
                     .fillMaxSize()
             ) {
                 PlatformListHeader()
+                if (platforms.isEmpty()) {
+                    PortableBackupPanel(restoreOnly = true, onRestored = setupViewModel::refreshAfterRestore)
+                }
                 if (platforms.isEmpty()) {
                     EmptyPlatformState(
                         modifier = Modifier.weight(1f),
