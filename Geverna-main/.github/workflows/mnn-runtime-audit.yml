@@ -1,0 +1,66 @@
+name: MNN Android compile audit
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      MNN_COMMIT: d407447ed56c4121a11ccbd266dc184ca1ead0c2
+      NDK_VERSION: '28.2.13676358'
+      CMAKE_VERSION: '3.22.1'
+    steps:
+      - name: Use runner JDK 17
+        run: |
+          set -euo pipefail
+          : "${JAVA_HOME_17_X64:?JDK 17 unavailable}"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+      - name: Install pinned Android toolchain
+        run: |
+          set -euo pipefail
+          sdkmanager "ndk;$NDK_VERSION" "cmake;$CMAKE_VERSION"
+      - name: Fetch exact upstream source
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/mnn-source"
+          git -C "$RUNNER_TEMP/mnn-source" remote add origin https://github.com/alibaba/MNN.git
+          git -C "$RUNNER_TEMP/mnn-source" fetch --depth=1 origin "$MNN_COMMIT"
+          git -C "$RUNNER_TEMP/mnn-source" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/mnn-source" rev-parse HEAD)" = "$MNN_COMMIT"
+          git -C "$RUNNER_TEMP/mnn-source" submodule update --init --recursive --depth 1
+      - name: Configure Android ARM64 CPU diffusion build
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK unavailable}}"
+          cmake="$sdk/cmake/$CMAKE_VERSION/bin/cmake"
+          "$cmake" -S "$RUNNER_TEMP/mnn-source" -B "$RUNNER_TEMP/mnn-build" -G Ninja \
+            -DCMAKE_MAKE_PROGRAM="$sdk/cmake/$CMAKE_VERSION/bin/ninja" \
+            -DCMAKE_TOOLCHAIN_FILE="$sdk/ndk/$NDK_VERSION/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-31 \
+            -DCMAKE_BUILD_TYPE=Release -DMNN_LOW_MEMORY=ON \
+            -DMNN_BUILD_DIFFUSION=ON -DMNN_BUILD_OPENCV=ON -DMNN_IMGCODECS=ON \
+            -DMNN_OPENCL=OFF -DMNN_SEP_BUILD=OFF -DMNN_SUPPORT_TRANSFORMER_FUSE=ON
+      - name: Compile diffusion target only (no execution)
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK unavailable}}"
+          "$sdk/cmake/$CMAKE_VERSION/bin/cmake" --build "$RUNNER_TEMP/mnn-build" --target diffusion_demo --parallel 2
+      - name: Verify Android ELF and report size
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK unavailable}}"
+          readelf="$sdk/ndk/$NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          binary="$(find "$RUNNER_TEMP/mnn-build" -type f -name diffusion_demo -print -quit)"
+          test -n "$binary"
+          "$readelf" -h "$binary" | grep -E 'Machine:.*AArch64'
+          {
+            echo '## MNN compile audit (not an inference test)'
+            echo "Upstream commit: $MNN_COMMIT"
+            echo "NDK: $NDK_VERSION; CMake: $CMAKE_VERSION"
+            echo "Diffusion target bytes: $(stat -c%s "$binary")"
+            echo 'Android ELF: AArch64'
+            echo 'No model, inference, APK integration or signing performed.'
+          } | tee -a "$GITHUB_STEP_SUMMARY"

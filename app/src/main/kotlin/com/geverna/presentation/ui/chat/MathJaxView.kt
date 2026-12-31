@@ -382,7 +382,17 @@ private class MathJaxWebView(context: Context) : WebView(context) {
         setOnLongClickListener { true }
 
         settings.allowContentAccess = false
-        settings.allowFileAccess = true
+        // Android packaged assets remain available with general file access disabled.
+        settings.allowFileAccess = false
+        @Suppress("DEPRECATION")
+        settings.allowFileAccessFromFileURLs = false
+        @Suppress("DEPRECATION")
+        settings.allowUniversalAccessFromFileURLs = false
+        settings.javaScriptCanOpenWindowsAutomatically = false
+        settings.setSupportMultipleWindows(false)
+        settings.setGeolocationEnabled(false)
+        settings.domStorageEnabled = false
+        settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         settings.blockNetworkLoads = true
         settings.cacheMode = WebSettings.LOAD_DEFAULT
         settings.javaScriptEnabled = true

@@ -1,0 +1,135 @@
+name: Geverna Automatic APK Release
+
+on:
+  workflow_run:
+    workflows:
+      - Debug build APK
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: geverna-preview-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository
+      )
+
+    runs-on: ubuntu-24.04
+
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      EVENT_RUN_ID: ${{ github.event.workflow_run.id }}
+
+    steps:
+      - name: Find successful build
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          RUN_ID="$EVENT_RUN_ID"
+
+          if [ -z "$RUN_ID" ]; then
+            RUN_ID=$(gh run list \
+              --workflow debug-build.yml \
+              --branch main \
+              --status success \
+              --limit 1 \
+              --json databaseId \
+              --jq '.[0].databaseId // empty')
+          fi
+
+          test -n "$RUN_ID"
+
+          COMMIT=$(gh run view "$RUN_ID" \
+            --json headSha --jq .headSha)
+
+          MAIN_SHA=$(gh api \
+            "repos/$GH_REPO/commits/main" \
+            --jq .sha)
+
+          if [ "$COMMIT" != "$MAIN_SHA" ]; then
+            echo "Build is not from current main."
+            exit 1
+          fi
+
+          echo "BUILD_ID=$RUN_ID" >> "$GITHUB_ENV"
+          echo "BUILD_SHA=$COMMIT" >> "$GITHUB_ENV"
+
+      - name: Download signed APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p release
+
+          gh run download "$BUILD_ID" \
+            -n geverna-signed-arm64-apk \
+            -D release
+
+          gh run download "$BUILD_ID" \
+            -n geverna-signed-apk \
+            -D release
+
+          test -s release/Geverna-arm64-v8a.apk
+          test -s release/Geverna.apk
+
+      - name: Generate checksums
+        run: |
+          cd release
+          sha256sum *.apk > SHA256SUMS.txt
+
+      - name: Publish preview release
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          TAG="preview-${BUILD_ID}"
+
+          cat > release-notes.md <<NOTES
+          # Geverna Automatic Preview
+
+          Creators: Pa1netration & GDenven
+
+          Experimental development build.
+
+          Commit: $BUILD_SHA
+          Build ID: $BUILD_ID
+
+          - Signed ARM64 APK
+          - Signed Universal APK
+          - SHA-256 checksums
+
+          Build:
+          https://github.com/$GH_REPO/actions/runs/$BUILD_ID
+
+          Acceptance testing is not yet confirmed.
+          NOTES
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists."
+          else
+            gh release create "$TAG" \
+              release/Geverna-arm64-v8a.apk \
+              release/Geverna.apk \
+              release/SHA256SUMS.txt \
+              --target "$BUILD_SHA" \
+              --title "Geverna Preview - $BUILD_ID" \
+              --notes-file release-notes.md \
+              --prerelease \
+              --latest=false
+          fi

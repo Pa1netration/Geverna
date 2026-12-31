@@ -1,0 +1,83 @@
+name: LI.6.3 SD15 candidate preparation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run existing candidate tests
+        run: python -B -m unittest discover -s scripts/tests -p test_prepare_sd15_candidate.py -v
+      - name: Install preparation dependencies
+        run: python -m pip install huggingface-hub==0.34.4 transformers==4.55.4 sentencepiece==0.2.1 tiktoken==0.11.0 protobuf==5.29.5
+      - name: Prepare pinned source and candidate directories
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sd15-review"/{model,clip,reports}
+          git init "$RUNNER_TEMP/sd15-review/MNN"
+          git -C "$RUNNER_TEMP/sd15-review/MNN" fetch --depth=1 https://github.com/alibaba/MNN.git d407447ed56c4121a11ccbd266dc184ca1ead0c2
+          git -C "$RUNNER_TEMP/sd15-review/MNN" checkout --detach FETCH_HEAD
+      - name: Obtain pinned candidate components for review
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os, sys, shutil
+          from pathlib import Path
+          from huggingface_hub import hf_hub_download
+          sys.path.insert(0, 'scripts/tests')
+          from prepare_sd15_candidate import ROLES, MODEL_REVISION
+          root = Path(os.environ['RUNNER_TEMP']) / 'sd15-review'
+          for name in ROLES:
+              if name == 'tokenizer.mtok':
+                  continue
+              src = hf_hub_download('taobao-mnn/stable-diffusion-v1-5-mnn-general', name, revision=MODEL_REVISION, token=False)
+              shutil.copyfile(src, root / 'model' / name)
+          for name in ('vocab.json','merges.txt','tokenizer_config.json','special_tokens_map.json'):
+              src = hf_hub_download('stable-diffusion-v1-5/stable-diffusion-v1-5', 'tokenizer/' + name, revision='451f4fe16113bff5a5d2269ed5ad43b0592e9a14', token=False)
+              shutil.copyfile(src, root / 'clip' / name)
+          PY
+      - name: Export tokenizer and prepare quarantined candidate
+        shell: bash
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/sd15-review"
+          python scripts/tests/export_sd15_mtok_candidate.py "$root/MNN" "$root/clip" "$root/model/tokenizer.mtok" > "$root/reports/tokenizer-report.json"
+          python scripts/tests/prepare_sd15_candidate.py "$root/model" "$root/candidate.zip" > "$root/reports/package-report.json"
+          python - <<'PY'
+          import os, zipfile, json
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP']) / 'sd15-review'
+          with zipfile.ZipFile(root / 'candidate.zip') as z:
+              if z.testzip() is not None:
+                  raise RuntimeError('Candidate archive CRC mismatch')
+              data = json.loads(z.read('candidate-metadata.json'))
+              for key in ('generationEnabled','nativeInitializationReviewed','contentSafetyValidated'):
+                  if data.get(key) is not False:
+                      raise RuntimeError('Unexpected approval state')
+              (root / 'reports' / 'candidate-metadata.json').write_text(json.dumps(data, indent=2)+'\n')
+          PY
+      - name: Upload review reports only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geverna-li63-sd15-review
+          path: ${{ runner.temp }}/sd15-review/reports/*.json
+          if-no-files-found: warn
+          retention-days: 3

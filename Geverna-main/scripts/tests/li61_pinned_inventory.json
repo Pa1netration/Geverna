@@ -1,0 +1,52 @@
+{
+  "text": {
+    "repo": "onnx-community/content-safety-guard-small-ONNX",
+    "revision": "74e953e4b14199e152899135cb176a0998135baf",
+    "model": "onnx/model_quantized.onnx",
+    "artifacts": [
+      {
+        "file": "onnx/model_quantized.onnx",
+        "bytes": 141509564,
+        "sha256": "156b2b60eb1606d4f3c25913bb4dfc234b0be9b7bb85f29365cf29729f3ce2aa",
+        "repository_lfs_digest_matched": true
+      },
+      {
+        "file": "tokenizer.json",
+        "bytes": 34363287,
+        "sha256": "aebee76d0312011b0d73b08a255d4d11d25c83e9639324870c7b916ea102e13e",
+        "repository_lfs_digest_matched": true
+      },
+      {
+        "file": "tokenizer_config.json",
+        "bytes": 46578,
+        "sha256": "134a11838e9e0701714a98f1c20ed00f345808906abbc4fc3f378aaf30c7a95f",
+        "repository_lfs_digest_matched": false
+      },
+      {
+        "file": "special_tokens_map.json",
+        "bytes": 1051,
+        "sha256": "6e3204c5a4004719c185007a745d1940471a6fb02521cfa0a00306dbb6bc5903",
+        "repository_lfs_digest_matched": false
+      },
+      {
+        "file": "config.json",
+        "bytes": 2783,
+        "sha256": "8a106ae47f17aad162a8748f42f97971bfb9aaaf8c5d41f2809832e6c58f7d26",
+        "repository_lfs_digest_matched": false
+      }
+    ]
+  },
+  "image": {
+    "repo": "OwenElliott/image-safety-classifier-xs",
+    "revision": "2b33625727f94d117e9896bec2521d8fa030caa2",
+    "model": "onnx/image-safety-classifier-xs.onnx",
+    "artifacts": [
+      {
+        "file": "onnx/image-safety-classifier-xs.onnx",
+        "bytes": 13137569,
+        "sha256": "8c28c49d9075f3ad15ebdc2961f02d5b3f99be944815b848b49c9f0e6f3fb689",
+        "repository_lfs_digest_matched": true
+      }
+    ]
+  }
+}

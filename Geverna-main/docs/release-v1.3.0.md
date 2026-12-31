@@ -1,0 +1,7 @@
+# Geverna v1.3.0 — Expanded Plugin Ecosystem
+
+Version code 52. Follow [stable release procedure](release-v1.0.0.md) with tag v1.3.0 and same-commit validation and build. Test the exact signed APK before publication.
+
+Plugin Hub → Store: Daash, Microsoft Learn (HTTPS Streamable HTTP, no authentication), Context7 (OAuth endpoint), and custom MCP. Presets are documented candidates, not certified integrations. Sources: https://learn.microsoft.com/en-us/training/support/mcp and https://context7.com/docs/resources/all-clients . OAuth registration and remote server compatibility must be verified on device. Installation is explicit, AI Chat remains opt-in, and diagnostics only discover tools. Discovery duration is elapsed request time, not network RTT. Direct execution history is in-memory, up to 20 entries, with no arguments/results in the history entries. Cancellation cannot undo remote actions. No new cloud routing or permission policies; no new local models or runtime. Manifest v1 unchanged.
+
+Acceptance: test installation, duplicate rejection, search and Installed filter, Microsoft Learn discovery and read-only documentation lookup, Context7 OAuth (if eligible), Daash regression, discovery timing, direct execution success/error/cancellation history, confirmation, AI Chat opt-in/off, existing 16 local choices and dashboard, update, signing, lint and tests. Do not publish if an integration fails without resolving or documenting the limitation.

@@ -1,0 +1,5 @@
+# Geverna 1.6.3 stable candidate (89)
+
+Apply over Phase F (88). No dependency, database, application ID, signing or native runtime changes. The automatic preview workflow remains unchanged. The manual draft workflow uses tag `v1.6.3` and checks version 89 and same-commit successful build and validation runs. Do not publish until both APKs have been device-tested and their signing certificate matches a trusted previous release. If the tag already exists, stop and inspect it rather than deleting it.
+
+Regression: upgrade without uninstall; chat providers, local chat, documents, charts, MCP, analytics, themes, cloud image studio; all four local diagnostics modules (10 runtime, 10 benchmark, 16 policy, 25 pipeline); model audit and staging; preview, save, share and reopen PNG twice; compare saved PNG SHA-256 to report; airplane mode; report exports; cancel picker; restart; check APK size, license and signature. No actual diffusion or content classifier is validated. Generation remains disabled. No broad cache purge is performed because recipients may still be reading shared files.

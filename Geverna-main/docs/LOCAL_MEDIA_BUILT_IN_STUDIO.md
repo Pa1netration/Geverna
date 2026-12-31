@@ -1,0 +1,17 @@
+# Built-in Studio 1.7.3 (integration candidate, not device-validated)
+
+The only installable application in the combined Gradle target is `:app` (`com.geverna.ai`, 110 / 1.7.3). `:studio-engine` is an Android library mapped to `studio-engine/app`, containing the previous Nightmare-derived image, video and music workflow UI and engines. The main Geverna Studio panel opens its non-exported Activity in `:studio` under the same package/UID. It is an internal screen, not a second APK. `:studio_vlm` is another internal process, not a separate application. Native JNI names are retained. Cloud and Local preview source are preserved.
+
+## Build
+Run the manual GitHub workflow **Build Geverna — Built-in Studio (one APK)**. It stages the original native backend, QNN headers, QuickJS, Foxlet and pinned assets, builds `:app:assembleRelease -PgevernaBuiltInStudio=true`, checks the manifest and native libraries, and signs the single APK in a separate runner using the existing Geverna secrets. The final artifact contains `Geverna-1.7.3-studio-arm64.apk`. No companion is installed. Other workflows build the core-only variant, intentionally, so existing diagnostics are not blocked by external Studio inputs. Do not install core-only over the Studio build unless intended. For local builds use the same staging scripts and Android prerequisites specified in the workflow.
+
+## Changes and limitations
+- Native engine algorithms and scheduler code are not rewritten. Model weights and downloadable engines are not bundled and must be obtained through the existing model manager. Existing Nightmare app-private models are not migrated automatically.
+- File/cache/model paths and preference names are namespaced for Studio; backup exclusions are extended. Both processes share an Android UID, not a security sandbox. Storage permissions remain explicit.
+- The original workflow editor stays available. A matching dark palette is applied to the Studio screen, not a full Aurora UI rewrite. Image/video output filtering stays mandatory and mature mode disabled; LAN API remains disabled and developer harness entry points are not registered. Audio/lyrics safety and combined-app rendering still need validation.
+- Host startup maintenance is skipped in Studio/VLM processes, and ONNX telemetry disablement is retained. New dependency resolution (including ORT and Compose), JNI execution, model download and generation have not been compiled/run on Android here.
+- Source licenses remain unchanged. Geverna includes GPLv3 code; Nightmare and inherited Local Dream code include CC BY-NC 4.0. The combination is an engineering candidate for private evaluation; separate module/process does not resolve distribution incompatibility. Obtain permissions for all relevant upstream material before publishing combined binaries. No claim of relicensing.
+- The old core-only automatic publication and release workflows are archived under `docs/archived-core-workflows/`; the debug workflow remains a manual/PR core diagnostic. The dedicated workflow only creates an Actions artifact, no GitHub Release.
+
+## Phone acceptance
+Verify upgrade with original signing key; launch Geverna; test Cloud and Local preview; open Geverna Studio Image, Video, Music; confirm return to main app; download compatible model and required image/video content filter; generate safe test media and verify results. No standalone Nightmare/companion install should be required. No special RAM benchmark is requested.

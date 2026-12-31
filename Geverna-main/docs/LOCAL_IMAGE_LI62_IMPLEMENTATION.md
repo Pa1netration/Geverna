@@ -1,0 +1,15 @@
+# LI.6.2 implementation work in progress — 107
+
+Baseline: LI.6.1 Android preview (106) and its earlier CI patches. This update adds a persistent private safety-model store and local DJL tokenizer integration for the two already tested ONNX models. It does not enable diffusion or production generation. No model binaries are distributed in this patch.
+
+`PinnedSafetyModelStore` installs exactly six files at the revisions and hashes already recorded in `scripts/tests/li61_pinned_inventory.json`. It bounds decompression, checks exact sizes and digests, uses app-private no-backup storage, atomically promotes the complete staged directory, rejects existing installs until removal, and rechecks hashes before inference. Its process lock covers install, inference and removal. Install state is not safety approval. Interrupted staging is cleaned on a later store operation. Files are not copied to chat/history or backed up. A local filesystem capable of atomic directory moves is required.
+
+`TrainedClassifierProbe.runInstalled` uses the DJL 0.33.0 local-path tokenizer API with padding/truncation disabled, then executes the same two benign text inputs and neutral image using the existing ONNX path. DJL opt-out/offline system properties are set before tokenizer construction. It checks output shape and finite values, not detection effectiveness. It does not emit classifier scores or allow a generation request. The existing CI-fixture diagnostic remains available. The installed model is not yet wired to arbitrary prompt/image safety decisions.
+
+From the directory used previously for model download (outside the Git repository):
+
+    python /path/to/Geverna/scripts/tests/li62_prepare_safety_package.py
+
+This downloads the pinned tokenizer and configuration files and reuses previously obtained weights after verification. Do not commit weights or redistribute them without checking original publisher and third-party licensing terms. Import `geverna-li62-safety-models.zip` in Image Studio > Local preview > Models > Local safety models. Models stay installed between app sessions. Remove through that same section. No network is intentionally used by the model-store or classifier runner; the model-preparation script requires internet initially. No application-wide network sandbox is provided.
+
+New dependencies: `ai.djl.huggingface:tokenizers:0.33.0` and `ai.djl.android:tokenizer-native:0.33.0`. The upstream v0.33.0 Android JNI loader uses the exact `libdjl_tokenizer.so` name; the existing native audit allowlist is extended only for that name on previously recognized ABIs. Existing checks remain. R8 keeps the tokenizer JNI classes. Android dependency resolution, JNI loading, third-party license/NOTICE bundling, full APK compilation and tokenizer parity are not verified locally. Do not publish a release as production-ready before these are confirmed. `Generate Locally` remains disabled. No safety bypass, diffusion model/backend, generated-image history, or end-to-end diffusion implementation is included.

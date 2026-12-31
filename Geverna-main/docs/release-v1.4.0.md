@@ -1,0 +1,3 @@
+# v1.4.0 Multimodal Foundation
+
+Use the signed build, SHA-256 and validation workflow described in [v1.3.1](release-v1.3.1.md), with tag v1.4.0 and version code 54. Test multiple image selection, image-only sending, image previews, unreadable images, text-only local model rejection, local vision, cloud vision and existing text/MCP paths. Cloud capability is not inferred from a model name; consult the provider's documentation. Images may be sent to every selected cloud profile. Local inference is not the same as offline plugins. Existing provider encoders and LiteRT-LM are unchanged. No image generation engine is included.
