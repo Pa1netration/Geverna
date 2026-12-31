@@ -776,6 +776,14 @@ class ChatRepositoryImpl @Inject constructor(
         return duplicate
     }
 
+    override suspend fun branchChatV2(chatRoom: ChatRoomV2, throughUserMessageId: Int): ChatRoomV2 =
+        agentPersistenceDao.duplicateChatWithHistory(
+            sourceChatId = chatRoom.id,
+            title = chatRoom.title.take(41) + " (branch)",
+            timestamp = System.currentTimeMillis() / 1000,
+            throughUserMessageId = throughUserMessageId
+        )
+
     override suspend fun deleteChats(chatRooms: List<ChatRoom>) {
         chatRoomDao.deleteChatRooms(*chatRooms.toTypedArray())
     }

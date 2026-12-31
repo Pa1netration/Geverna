@@ -1,5 +1,6 @@
 package com.geverna.data.database.dao
 
+import com.geverna.data.context.messagesThroughBranchTurn
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
@@ -62,6 +63,9 @@ interface AgentPersistenceDao {
 
     @Query("SELECT * FROM agent_runs WHERE chat_id = :chatId AND status = 'COMPLETED' ORDER BY created_at, run_id")
     suspend fun getCompletedRuns(chatId: Int): List<AgentRun>
+
+    @Query("SELECT COUNT(*) FROM agent_runs WHERE chat_id = :chatId AND status IN ('QUEUED', 'RUNNING')")
+    suspend fun countActiveBranchRuns(chatId: Int): Int
 
     @Query("SELECT * FROM tool_events WHERE run_id IN (:runIds) ORDER BY run_id, sequence")
     suspend fun getToolEvents(runIds: List<String>): List<ToolEvent>
@@ -265,11 +269,19 @@ interface AgentPersistenceDao {
     suspend fun duplicateChatWithHistory(
         sourceChatId: Int,
         title: String,
-        timestamp: Long
+        timestamp: Long,
+        throughUserMessageId: Int? = null
     ): ChatRoomV2 {
         val sourceChat = requireNotNull(getChatRoom(sourceChatId))
-        val sourceMessages = getMessages(sourceChatId)
-        val completedRuns = getCompletedRuns(sourceChatId)
+        val allMessages = getMessages(sourceChatId)
+        val sourceMessages = if (throughUserMessageId == null) allMessages else {
+            check(countActiveBranchRuns(sourceChatId) == 0) { "Wait for active replies to finish" }
+            messagesThroughBranchTurn(allMessages, throughUserMessageId)
+        }
+        val selectedIds = sourceMessages.map { it.id }.toSet()
+        val completedRuns = getCompletedRuns(sourceChatId).filter {
+            it.userMessageId in selectedIds && it.assistantMessageId in selectedIds
+        }
         val sourceEvents = if (completedRuns.isEmpty()) {
             emptyList()
         } else {

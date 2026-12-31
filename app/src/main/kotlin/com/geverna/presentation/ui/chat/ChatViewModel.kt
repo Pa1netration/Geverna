@@ -351,6 +351,29 @@ class ChatViewModel @Inject constructor(
         super.onCleared()
     }
 
+    fun branchConversation(userMessageId: Int, onCreated: (ChatRoomV2) -> Unit) {
+        val room = _chatRoom.value
+        if (room.id <= 0 || userMessageId <= 0 || _isContextBusy.value ||
+            activeSend != null || pendingQuestionText != null ||
+            _loadingStates.value.any { it != LoadingState.Idle }) return
+        _isContextBusy.value = true
+        viewModelScope.launch {
+            try {
+                val branch = agentRunCoordinator.withChatGate(room.id) {
+                    check(!agentRunCoordinator.hasActiveRuns(room.id)) { "Wait for active replies to finish" }
+                    chatRepository.branchChatV2(room, userMessageId)
+                }
+                onCreated(branch)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _attachmentNotice.value = "Could not create conversation branch. Try again when replies finish."
+            } finally {
+                _isContextBusy.value = false
+            }
+        }
+    }
+
     fun closeChatTitleDialog() = _isChatTitleDialogOpen.update { false }
 
     fun discardMessageEditDialog() {

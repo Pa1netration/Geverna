@@ -326,6 +326,37 @@ class AgentPersistenceDaoInstrumentedTest {
     }
 
     @Test
+    fun branchCopiesOnlySelectedTurnsAndRejectsActiveRuns() = runBlocking {
+        val dao = database.agentPersistenceDao()
+        val first = dao.persistAgentTurn(PersistAgentTurnRequest(
+            ChatRoomV2(title = "Original", enabledPlatform = listOf("profile-1")),
+            MessageV2(content = "First question", platformType = null),
+            listOf(AgentRunDraft("branch-run-1", "profile-1", "OPENAI", "model")),
+            mapOf("profile-1" to "model")
+        ))
+        database.messageDao().editMessages(first.assistantMessages.single().copy(content = "First answer"))
+        database.agentRunDao().updateStatus("branch-run-1", AgentRunStatus.COMPLETED, 101L, 102L, null)
+        val second = dao.persistAgentTurn(PersistAgentTurnRequest(
+            first.chatRoom, MessageV2(content = "Later question", platformType = null),
+            listOf(AgentRunDraft("branch-run-2", "profile-1", "OPENAI", "model")),
+            mapOf("profile-1" to "model")
+        ))
+        assertTrue(runCatching { dao.duplicateChatWithHistory(first.chatRoom.id, "Blocked", 500L, first.userMessage.id) }.isFailure)
+        database.messageDao().editMessages(second.assistantMessages.single().copy(content = "Later answer"))
+        database.agentRunDao().updateStatus("branch-run-2", AgentRunStatus.COMPLETED, 103L, 104L, null)
+        val original = dao.getMessages(first.chatRoom.id)
+        val branch = dao.duplicateChatWithHistory(first.chatRoom.id, "Branch", 500L, first.userMessage.id)
+        val copied = dao.getMessages(branch.id)
+        assertEquals(listOf("First question", "First answer"), copied.map { it.content })
+        assertEquals(copied.first().id, copied.last().linkedMessageId)
+        assertTrue(copied.none { row -> original.any { it.id == row.id } })
+        assertEquals(original, dao.getMessages(first.chatRoom.id))
+        assertEquals(1, dao.getCompletedRuns(branch.id).size)
+        assertEquals("model", dao.getModels(branch.id).single().model)
+        assertTrue(runCatching { dao.duplicateChatWithHistory(first.chatRoom.id, "Invalid", 500L, -1) }.isFailure)
+    }
+
+    @Test
     fun deletePlatform_removesItsToolBindings() = runBlocking {
         val platform = PlatformV2(
             uid = "profile-1",

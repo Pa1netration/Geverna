@@ -112,6 +112,7 @@ import com.geverna.R
 import com.geverna.data.database.entity.ACTIVE_REVISION_LATEST
 import com.geverna.data.database.entity.AgentRun
 import com.geverna.data.database.entity.AgentRunStatus
+import com.geverna.data.database.entity.ChatRoomV2
 import com.geverna.data.database.entity.MessageV2
 import com.geverna.data.database.entity.PlatformV2
 import com.geverna.data.database.entity.ToolEvent
@@ -134,7 +135,8 @@ fun ChatScreen(
     chatViewModel: ChatViewModel = hiltViewModel(),
     onBackAction: () -> Unit,
     onNavigateToLocalModels: () -> Unit = {},
-    onNavigateToImageStudio: () -> Unit = {}
+    onNavigateToImageStudio: () -> Unit = {},
+    onNavigateToBranch: (ChatRoomV2) -> Unit = {}
 ) {
     val containerSize = LocalWindowInfo.current.containerSize
     val screenWidthDp = with(LocalDensity.current) { containerSize.width.toDp() }
@@ -176,6 +178,21 @@ fun ChatScreen(
     val isIdle = loadingStates.all { it == ChatViewModel.LoadingState.Idle } && !isContextBusy
     val context = LocalContext.current
     val lastMessageIndex = groupedMessages.userMessages.lastIndex
+    var branchPoint by remember { mutableStateOf<Int?>(null) }
+    branchPoint?.let { messageId ->
+        AlertDialog(
+            onDismissRequest = { branchPoint = null },
+            title = { Text("Branch conversation") },
+            text = { Text("Create a separate chat containing this turn and all earlier turns? Your original chat stays unchanged.") },
+            confirmButton = {
+                TextButton(enabled = isIdle, onClick = {
+                    branchPoint = null
+                    chatViewModel.branchConversation(messageId, onNavigateToBranch)
+                }) { Text("Create branch") }
+            },
+            dismissButton = { TextButton(onClick = { branchPoint = null }) { Text("Cancel") } }
+        )
+    }
     var memoryCandidate by remember { mutableStateOf<com.geverna.data.memory.MemorySuggestions.Candidate?>(null) }
     memoryCandidate?.let { candidate ->
         MemorySuggestionDialog(candidate = candidate, onDismiss = { memoryCandidate = null })
@@ -329,6 +346,7 @@ fun ChatScreen(
                                 onShowPreviousRevision = chatViewModel::showPreviousAssistantRevision,
                                 onShowNextRevision = chatViewModel::showNextAssistantRevision,
                                 onMemorySuggestion = { memoryCandidate = it },
+                                onBranch = { branchPoint = it },
                                 section = section
                             )
                         }
@@ -591,6 +609,7 @@ private fun ChatMessagePair(
     onShowPreviousRevision: (Int, Int) -> Unit,
     onShowNextRevision: (Int, Int) -> Unit,
     onMemorySuggestion: (com.geverna.data.memory.MemorySuggestions.Candidate) -> Unit,
+    onBranch: (Int) -> Unit,
     section: Int = 0
 ) {
     val selectedAssistantMessage = assistantMessages.getOrNull(platformIndexState)
@@ -631,6 +650,9 @@ private fun ChatMessagePair(
                 onCopyClick = { onCopyText(message.content) },
                 onEditClick = { onEditQuestion(message) }
             )
+            if (isIdle && message.id > 0) {
+                TextButton(onClick = { onBranch(message.id) }) { Text("Branch from this turn") }
+            }
             if (isActiveMessage && isIdle) {
                 val suggestion = remember(message.content) { com.geverna.data.memory.MemorySuggestions.suggest(message.content) }
                 if (suggestion != null) {

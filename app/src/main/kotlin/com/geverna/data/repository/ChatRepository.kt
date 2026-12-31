@@ -48,6 +48,8 @@ interface ChatRepository {
     suspend fun updateChatThinkingEffort(chatId: Int, thinkingEffort: String?)
     suspend fun saveChat(chatRoom: ChatRoomV2, messages: List<MessageV2>, chatPlatformModels: Map<String, String>): ChatRoomV2
     suspend fun duplicateChatV2(chatRoom: ChatRoomV2): ChatRoomV2
+    suspend fun branchChatV2(chatRoom: ChatRoomV2, throughUserMessageId: Int): ChatRoomV2 =
+        error("Conversation branching is not available")
     suspend fun deleteChats(chatRooms: List<ChatRoom>)
     suspend fun deleteChatsV2(chatRooms: List<ChatRoomV2>)
     suspend fun getModelContextSettings(platform: PlatformV2): ModelContextSettings

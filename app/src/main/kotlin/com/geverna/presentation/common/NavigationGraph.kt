@@ -195,7 +195,14 @@ fun NavGraphBuilder.chatScreenNavigation(navController: NavHostController) {
         ChatScreen(
             onBackAction = { navController.navigateUp() },
             onNavigateToLocalModels = { navController.navigate(Route.LOCAL_MODELS) },
-            onNavigateToImageStudio = { navController.navigate(Route.IMAGE_STUDIO) }
+            onNavigateToImageStudio = { navController.navigate(Route.IMAGE_STUDIO) },
+            onNavigateToBranch = { branch ->
+                navController.navigate(
+                    Route.CHAT_ROOM
+                        .replace("{chatRoomId}", branch.id.toString())
+                        .replace("{enabledPlatforms}", branch.enabledPlatform.joinToString(","))
+                )
+            }
         )
     }
 }

@@ -19,3 +19,12 @@ fun groupPersistedConversation(messages: List<MessageV2>): Pair<List<MessageV2>,
     }
     return users to assistants
 }
+
+/** Select whole turns, including late-inserted assistant rows linked to earlier turns. */
+internal fun messagesThroughBranchTurn(messages: List<MessageV2>, userMessageId: Int): List<MessageV2> {
+    require(userMessageId > 0)
+    val (users, assistants) = groupPersistedConversation(messages)
+    val index = users.indexOfFirst { it.id == userMessageId }
+    require(index >= 0) { "Branch point not found" }
+    return (users.take(index + 1) + assistants.take(index + 1).flatten()).sortedBy { it.id }
+}
