@@ -208,7 +208,7 @@ class PortableBackupStore @Inject constructor(
                 is Double -> value.also { require(it.isFinite()) }
                 else -> error("Unsupported backup field")
             }
-        }.toTypedArray()
+        }.toTypedArray<Any?>()
         val names = columns.joinToString(",") { "`$it`" }
         val placeholders = columns.joinToString(",") { "?" }
         db.execSQL("INSERT INTO `$table` ($names) VALUES ($placeholders)", values)
