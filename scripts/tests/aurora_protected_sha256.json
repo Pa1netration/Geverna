@@ -268,7 +268,7 @@
   "app/src/main/kotlin/com/geverna/presentation/ui/chat/ChatMarkdownParser.kt": "089324c6615a3c0573998bbd453e7a0ff00511144a187dcf966010e0c8875f4a",
   "app/src/main/kotlin/com/geverna/presentation/ui/chat/ChatOfficeReader.kt": "f6fb35e47b64d1dd5ddb61e362d6783f8b724c236ea28ac254c322b4fce44383",
   "app/src/main/kotlin/com/geverna/presentation/ui/chat/ChatPdfReader.kt": "aca89fc3b4a58b2ba92ea55f9f89e44511644cc31fd310466f107514d8d65c24",
-  "app/src/main/kotlin/com/geverna/presentation/ui/chat/ChatScreen.kt": "67558c7c2e1f29bba589a53c69c809a420a62afb03130b478a73c59d9a386ac0",
+  "app/src/main/kotlin/com/geverna/presentation/ui/chat/ChatScreen.kt": "9e164a349b620a0109c47ee11419508127a0a53d55b7e0597a9212536ea5cdf6",
   "app/src/main/kotlin/com/geverna/presentation/ui/chat/ChatViewModel.kt": "a1a0bce35a9c27e47801ef96df46a5ab1d4eaa3324879e056f0851fcac07b050",
   "app/src/main/kotlin/com/geverna/presentation/ui/chat/ChatVisualData.kt": "8a2ec143ca6dcd084ef96fc04e3d22ac22d393b9c881baf608365200eeeff990",
   "app/src/main/kotlin/com/geverna/presentation/ui/chat/ChatVisualView.kt": "8a7fc344fb328e56c3fed5c66d1855419ff71c5ce6356b0b6496b125176fae64",

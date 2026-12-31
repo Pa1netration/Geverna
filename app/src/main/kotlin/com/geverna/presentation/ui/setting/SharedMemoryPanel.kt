@@ -31,6 +31,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.geverna.data.memory.MemorySuggestions
 import com.geverna.data.memory.MemoryPolicy
 import com.geverna.data.memory.SharedMemoryStore
 import com.geverna.util.readBoundedBytes
@@ -80,6 +81,7 @@ fun SharedMemoryPanel(vm: SharedMemoryViewModel = hiltViewModel()) {
     var scope by remember { mutableStateOf(MemoryPolicy.Scope.OFF) }
     var importError by remember { mutableStateOf("") }
     var importing by remember { mutableStateOf(false) }
+    var search by remember { mutableStateOf("") }
     val context = LocalContext.current
     val uiScope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -126,6 +128,12 @@ fun SharedMemoryPanel(vm: SharedMemoryViewModel = hiltViewModel()) {
                     Text("Paste your reviewed memory summary from ChatGPT or another app. Remove passwords, API keys, private identifiers and anything you do not want shared.")
                     OutlinedTextField(value = draft, onValueChange = { if (it.length <= MemoryPolicy.MAX_CHARS) { draft = it; importError = "" } else importError = "Text exceeds the 8,000 character limit; no text was added." }, label = { Text("Memory notes") }, modifier = Modifier.fillMaxWidth(), minLines = 4, maxLines = 7)
                     Text("${draft.length}/${MemoryPolicy.MAX_CHARS} characters")
+                    OutlinedTextField(value = search, onValueChange = { search = it.take(100) }, label = { Text("Search memory notes") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    if (search.isNotBlank()) {
+                        val results = MemorySuggestions.search(draft, search)
+                        Text("${results.size} matching lines")
+                        results.take(10).forEach { Text(it.take(500)) }
+                    }
                     TextButton(enabled = !importing, onClick = { picker.launch(arrayOf("text/plain")) }) { Text("Import UTF-8 text file (append)") }
                     if (importing) Text("Reading file…")
                     if (importError.isNotEmpty()) Text(importError)

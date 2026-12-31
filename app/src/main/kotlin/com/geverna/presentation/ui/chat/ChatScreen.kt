@@ -176,6 +176,10 @@ fun ChatScreen(
     val isIdle = loadingStates.all { it == ChatViewModel.LoadingState.Idle } && !isContextBusy
     val context = LocalContext.current
     val lastMessageIndex = groupedMessages.userMessages.lastIndex
+    var memoryCandidate by remember { mutableStateOf<com.geverna.data.memory.MemorySuggestions.Candidate?>(null) }
+    memoryCandidate?.let { candidate ->
+        MemorySuggestionDialog(candidate = candidate, onDismiss = { memoryCandidate = null })
+    }
     var requestedNotificationPermission by rememberSaveable { mutableStateOf(false) }
     var sendAfterNotificationPermission by rememberSaveable { mutableStateOf(false) }
     var sendAfterLocalNetworkPermission by rememberSaveable { mutableStateOf(false) }
@@ -324,6 +328,7 @@ fun ChatScreen(
                                 onRetry = chatViewModel::retryChat,
                                 onShowPreviousRevision = chatViewModel::showPreviousAssistantRevision,
                                 onShowNextRevision = chatViewModel::showNextAssistantRevision,
+                                onMemorySuggestion = { memoryCandidate = it },
                                 section = section
                             )
                         }
@@ -585,6 +590,7 @@ private fun ChatMessagePair(
     onRetry: (Int, Int) -> Unit,
     onShowPreviousRevision: (Int, Int) -> Unit,
     onShowNextRevision: (Int, Int) -> Unit,
+    onMemorySuggestion: (com.geverna.data.memory.MemorySuggestions.Candidate) -> Unit,
     section: Int = 0
 ) {
     val selectedAssistantMessage = assistantMessages.getOrNull(platformIndexState)
@@ -625,6 +631,12 @@ private fun ChatMessagePair(
                 onCopyClick = { onCopyText(message.content) },
                 onEditClick = { onEditQuestion(message) }
             )
+            if (isActiveMessage && isIdle) {
+                val suggestion = remember(message.content) { com.geverna.data.memory.MemorySuggestions.suggest(message.content) }
+                if (suggestion != null) {
+                    TextButton(onClick = { onMemorySuggestion(suggestion) }) { Text("Review memory suggestion") }
+                }
+            }
         }
 
         Column(

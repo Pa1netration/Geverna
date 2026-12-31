@@ -39,6 +39,15 @@ class SharedMemoryStore @Inject constructor(private val vault: SecretVault) {
         if (clean.isNotEmpty() && scope != MemoryPolicy.Scope.OFF) writeText(MemoryPolicy.CONSENT_REF, scope.name)
     }
 
+    /** Append atomically without changing the user's existing sharing consent. */
+    suspend fun approve(text: String, category: MemorySuggestions.Category): Boolean = mutex.withLock {
+        val notes = MemoryPolicy.normalize(readText(MemoryPolicy.NOTES_REF).orEmpty())
+        val updated = MemorySuggestions.append(notes, text, category)
+        if (updated == notes) return@withLock false
+        writeText(MemoryPolicy.NOTES_REF, updated)
+        true
+    }
+
     suspend fun prompt(base: String?, onDevice: Boolean): String? {
         val snapshot = load()
         return MemoryPolicy.augment(base, snapshot.notes, snapshot.scope, onDevice)
