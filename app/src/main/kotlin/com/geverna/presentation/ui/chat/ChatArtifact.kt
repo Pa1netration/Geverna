@@ -57,12 +57,12 @@ private fun safeCssValue(prop: String, value: String): Boolean {
 }
 private val svgValue = Regex("[a-zA-Z0-9 #.,%+\\-()]{1,8192}")
 private fun escapeXml(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
-private fun safeStyle(value: String): String? {
+private fun safeStyle(value: String, svg: Boolean = false): String? {
     if (value.length > 1500) return null
     val result = mutableListOf<String>()
     for (entry in value.split(';').filter { it.isNotBlank() }) {
         val prop = entry.substringBefore(':').trim().lowercase()
-        val v = entry.substringAfter(':', "").trim()
+        val v = entry.substringAfter(':', "").trim().let { if (svg) it.replace(Regex("[\\t\\r\\n ]+"), " ") else it }
         if (prop !in cssProps || !safeCssValue(prop, v)) return null
         result += "$prop:$v"
     }
@@ -70,7 +70,7 @@ private fun safeStyle(value: String): String? {
 }
 
 // Only simple selectors and declarations; no at-rules, imports, URLs or escaped syntax.
-private fun safeStylesheet(raw: String): String? {
+private fun safeStylesheet(raw: String, svg: Boolean = false): String? {
     if (raw.length > 8192) return null
     val input = raw.replace(Regex("""/\*[\s\S]*?\*/"""), " ").trim()
     val rule = Regex("([^{}]+)\\{([^{}]*)}")
@@ -80,7 +80,7 @@ private fun safeStylesheet(raw: String): String? {
         if (input.substring(end, match.range.first).isNotBlank()) return null
         val selector = match.groupValues[1].trim()
         if (!selector.matches(Regex("[A-Za-z0-9_.*# ,>+~:-]{1,180}"))) return null
-        val declarations = safeStyle(match.groupValues[2]) ?: return null
+        val declarations = safeStyle(match.groupValues[2], svg) ?: return null
         out.append(selector).append('{').append(declarations).append('}')
         end = match.range.last + 1
     }
@@ -113,7 +113,13 @@ internal fun validateArtifact(artifact: ChatArtifact): ArtifactValidation {
         var stylesheet: StringBuilder? = null
         val styles = StringBuilder()
         var bodyAttributes = ""
-        val parser = SAXParserFactory.newInstance().apply { isNamespaceAware = false }.newSAXParser()
+        val parser = SAXParserFactory.newInstance().apply {
+            isNamespaceAware = false
+            isValidating = false
+            // Android and desktop SAX must expose the same qualified attribute names.
+            setFeature("http://xml.org/sax/features/namespaces", false)
+            setFeature("http://xml.org/sax/features/namespace-prefixes", true)
+        }.newSAXParser()
         val handler = object : DefaultHandler() {
             override fun resolveEntity(publicId: String?, systemId: String?): InputSource = throw SAXException("External entity")
             override fun startElement(uri: String?, localName: String?, qName: String, attrs: Attributes) {
@@ -146,7 +152,18 @@ internal fun validateArtifact(artifact: ChatArtifact): ArtifactValidation {
                 val wrapper = !svg && qName in setOf("html", "head", "title", "body")
                 val start = out.length
                 if (!wrapper) out.append('<').append(tag)
-                if (qName == "svg") out.append(" xmlns=\"http://www.w3.org/2000/svg\"")
+                if (qName == "svg") {
+                    out.append(" xmlns=\"http://www.w3.org/2000/svg\"")
+                    // Preserve the coordinate system when responsive CSS scales a fixed-size SVG.
+                    if (attrs.getValue("viewBox") == null) {
+                        val dimension = Regex("[0-9]{1,5}(?:\\.[0-9]{1,4})?(?:px)?")
+                        val width = attrs.getValue("width")?.trim()?.takeIf(dimension::matches)?.removeSuffix("px")
+                        val height = attrs.getValue("height")?.trim()?.takeIf(dimension::matches)?.removeSuffix("px")
+                        if (width != null && height != null && width.toDouble() > 0 && height.toDouble() > 0) {
+                            out.append(" viewBox=\"0 0 $width $height\"")
+                        }
+                    }
+                }
                 for (i in 0 until attrs.length) {
                     val name = attrs.getQName(i)
                     val raw = attrs.getValue(i).let { if (svg && name in svgAttrs) it.replace(Regex("\\s+"), " ").trim() else it }
@@ -158,7 +175,7 @@ internal fun validateArtifact(artifact: ChatArtifact): ArtifactValidation {
                         name == "role" && raw.matches(Regex("[A-Za-z -]{1,40}")) -> raw
                         name in setOf("aria-label", "aria-description", "title") && raw.length <= 512 && raw.none(Char::isISOControl) -> raw
                         name == "aria-hidden" && raw in setOf("true", "false") -> raw
-                        name == "style" -> safeStyle(raw) ?: throw SAXException("Style")
+                        name == "style" -> safeStyle(raw, svg) ?: throw SAXException("Style")
                         svg && name == "stdDeviation" -> raw.split(' ').takeIf { it.size in 1..2 && it.all { n -> n.toDoubleOrNull()?.let { v -> v.isFinite() && v in 0.0..24.0 } == true } }?.let { raw } ?: throw SAXException("Limit")
                         svg && qName == "filter" && name in setOf("x", "y", "width", "height") -> raw.takeIf { it.endsWith("%") && it.dropLast(1).toDoubleOrNull()?.let { v -> v.isFinite() && v in -100.0..200.0 && (name !in setOf("width", "height") || v > 0.0) } == true } ?: throw SAXException("Limit")
                         svg && qName == "filter" && name == "primitiveUnits" -> raw.takeIf { it == "userSpaceOnUse" } ?: throw SAXException("Attribute")
@@ -168,7 +185,7 @@ internal fun validateArtifact(artifact: ChatArtifact): ArtifactValidation {
                         svg && name in svgAttrs && ((svgValue.matches(raw) && !raw.contains("url", true)) || (name in localReferenceAttrs && localPaint.matches(raw))) -> raw
                         !svg && name in setOf("colspan", "rowspan") && (raw.toIntOrNull() ?: 0) in 1..12 -> raw
                         !svg && name == "lang" && raw.matches(Regex("[A-Za-z-]{1,20}")) -> raw
-                        else -> throw SAXException("Attribute")
+                        else -> throw SAXException(if (svg && name.matches(Regex("[A-Za-z][A-Za-z0-9:_-]{0,39}"))) "SvgAttribute:$name" else "Attribute")
                     }
                     out.append(' ').append(name).append("=\"").append(escapeXml(value)).append('"')
                 }
@@ -189,7 +206,7 @@ internal fun validateArtifact(artifact: ChatArtifact): ArtifactValidation {
             override fun endElement(uri: String?, localName: String?, qName: String?) {
                 val (tag, svg) = stack.removeAt(stack.lastIndex)
                 if (tag == "style") {
-                    styles.append(safeStylesheet(stylesheet.toString()) ?: throw SAXException("Style"))
+                    styles.append(safeStylesheet(stylesheet.toString(), svg) ?: throw SAXException("Style"))
                     stylesheet = null
                     return
                 }
@@ -209,7 +226,7 @@ internal fun validateArtifact(artifact: ChatArtifact): ArtifactValidation {
             "Limit" -> "Markup complexity limit exceeded."
             "SVG root" -> "SVG requires an svg root element."
             "External entity" -> "External entities are blocked."
-            else -> if (e.message?.startsWith("Tag:") == true) "Unsupported SVG element: ${e.message?.substringAfter(':')}." else "Markup is not well-formed XML-compatible HTML or SVG."
+            else -> if (e.message?.startsWith("SvgAttribute:") == true) "Unsupported or unsafe SVG attribute: ${e.message?.substringAfter(':')}." else if (e.message?.startsWith("Tag:") == true) "Unsupported SVG element: ${e.message?.substringAfter(':')}." else "Markup is not well-formed XML-compatible HTML or SVG."
         }
         ArtifactValidation(null, reason)
     } catch (_: Exception) { ArtifactValidation(null, "Markup could not be validated.") }
