@@ -702,12 +702,12 @@ bool runLocked(Model* m, const std::vector<std::string>& names, const std::vecto
 extern "C" {
 
 JNIEXPORT jstring JNICALL
-Java_com_abrah_nightmare_npu_NativeQnn_lastError(JNIEnv* env, jclass) {
+Java_com_geverna_studio_engine_npu_NativeQnn_lastError(JNIEnv* env, jclass) {
   return env->NewStringUTF(lastErrorCopy().c_str());
 }
 
 JNIEXPORT jboolean JNICALL
-Java_com_abrah_nightmare_npu_NativeQnn_init(JNIEnv* env, jclass, jstring jBackend, jstring jSystem,
+Java_com_geverna_studio_engine_npu_NativeQnn_init(JNIEnv* env, jclass, jstring jBackend, jstring jSystem,
                                        jstring jSkelDir) {
   std::lock_guard<std::mutex> lk(g_mu);
   const char* b = env->GetStringUTFChars(jBackend, nullptr);
@@ -722,7 +722,7 @@ Java_com_abrah_nightmare_npu_NativeQnn_init(JNIEnv* env, jclass, jstring jBacken
 
 /** Load a context binary and keep it resident. Returns 0 on failure. */
 JNIEXPORT jlong JNICALL
-Java_com_abrah_nightmare_npu_NativeQnn_load(JNIEnv* env, jclass, jstring jPath) {
+Java_com_geverna_studio_engine_npu_NativeQnn_load(JNIEnv* env, jclass, jstring jPath) {
   std::lock_guard<std::mutex> lk(g_mu);
   if (!g_be.ready) { fail("backend not initialised"); return 0; }
 
@@ -734,7 +734,7 @@ Java_com_abrah_nightmare_npu_NativeQnn_load(JNIEnv* env, jclass, jstring jPath) 
 
 /** "name:d0,d1,...:dtype" per tensor, inputs then outputs, separated by ';'. */
 JNIEXPORT jstring JNICALL
-Java_com_abrah_nightmare_npu_NativeQnn_describe(JNIEnv* env, jclass, jlong h) {
+Java_com_geverna_studio_engine_npu_NativeQnn_describe(JNIEnv* env, jclass, jlong h) {
   // ⚠⚠ Takes the same lock `load`/`execute`/`free` take. It did not upstream,
   // where one pipeline on one thread was the only caller. Here a node builds a
   // runner per run and frees it in a `finally`, so "nothing else is in QNN right
@@ -764,7 +764,7 @@ Java_com_abrah_nightmare_npu_NativeQnn_describe(JNIEnv* env, jclass, jlong h) {
  * inputs, and a silent mismatch would produce plausible output.
  */
 JNIEXPORT jobjectArray JNICALL
-Java_com_abrah_nightmare_npu_NativeQnn_execute(JNIEnv* env, jclass, jlong h,
+Java_com_geverna_studio_engine_npu_NativeQnn_execute(JNIEnv* env, jclass, jlong h,
                                           jobjectArray jNames, jobjectArray jData) {
   std::lock_guard<std::mutex> lk(g_mu);
   auto* m = (Model*)(intptr_t)h;
@@ -835,7 +835,7 @@ Java_com_abrah_nightmare_npu_NativeQnn_execute(JNIEnv* env, jclass, jlong h,
 
 /** Output names in the order execute() returns them. */
 JNIEXPORT jobjectArray JNICALL
-Java_com_abrah_nightmare_npu_NativeQnn_outputNames(JNIEnv* env, jclass, jlong h) {
+Java_com_geverna_studio_engine_npu_NativeQnn_outputNames(JNIEnv* env, jclass, jlong h) {
   std::lock_guard<std::mutex> lk(g_mu);
   auto* m = (Model*)(intptr_t)h;
   jclass sc = env->FindClass("java/lang/String");
@@ -849,7 +849,7 @@ Java_com_abrah_nightmare_npu_NativeQnn_outputNames(JNIEnv* env, jclass, jlong h)
 }
 
 JNIEXPORT void JNICALL
-Java_com_abrah_nightmare_npu_NativeQnn_free(JNIEnv*, jclass, jlong h) {
+Java_com_geverna_studio_engine_npu_NativeQnn_free(JNIEnv*, jclass, jlong h) {
   std::lock_guard<std::mutex> lk(g_mu);
   auto* m = (Model*)(intptr_t)h;
   if (!m) return;

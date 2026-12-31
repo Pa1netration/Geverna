@@ -66,7 +66,7 @@ class GevernaApp :
         if (isStudioProcess()) {
             super.onCreate()
             if (Application.getProcessName().orEmpty().endsWith(":studio")) {
-                Class.forName("com.abrah.nightmare.StudioBootstrap")
+                Class.forName("com.geverna.studio.engine.StudioBootstrap")
                     .getMethod("initialize", Context::class.java).invoke(null, this)
             }
             return

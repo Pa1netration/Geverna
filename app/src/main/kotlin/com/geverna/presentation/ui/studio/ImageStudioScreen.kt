@@ -45,7 +45,7 @@ internal fun ImageStudioScreen(onBack: () -> Unit, viewModel: StudioViewModel = 
         localNotice = null
         if (BuildConfig.BUILT_IN_STUDIO) {
             try {
-                context.startActivity(Intent().setClassName(context.packageName, "com.abrah.nightmare.MainActivity")
+                context.startActivity(Intent().setClassName(context.packageName, "com.geverna.studio.engine.MainActivity")
                     .putExtra("com.geverna.studio.SECTION", "quick-image"))
             } catch (_: android.content.ActivityNotFoundException) { localNotice = "Built-in Studio is not available." }
             catch (_: SecurityException) { localNotice = "Android blocked Studio navigation." }

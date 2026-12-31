@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / 'app'
 STUDIO = ROOT / 'studio-engine/app'
-SRC = STUDIO / 'src/main/java/com/abrah/nightmare'
+SRC = STUDIO / 'src/main/java/com/geverna/studio/engine'
 A = '{http://schemas.android.com/apk/res/android}'
 
 class BuiltInStudioTests(unittest.TestCase):
@@ -26,7 +26,7 @@ class BuiltInStudioTests(unittest.TestCase):
     def test_in_package_navigation(self):
         p = APP/'src/main/kotlin/com/geverna/presentation/ui/studio/GevernaStudioPanel.kt'
         text=p.read_text()
-        self.assertIn('setClassName(context.packageName, "com.abrah.nightmare.MainActivity")',text)
+        self.assertIn('setClassName(context.packageName, "com.geverna.studio.engine.MainActivity")',text)
         self.assertNotIn('getLaunchIntentForPackage',text)
         for section in ('image','video','music'):self.assertIn('"'+section+'"',text)
     def test_storage_cleanup_boundary(self):
@@ -50,7 +50,7 @@ class BuiltInStudioTests(unittest.TestCase):
     def test_ci_one_final_apk(self):
         wf=(ROOT/'.github/workflows/built-in-studio.yml').read_text()
         self.assertIn(':app:assembleRelease -PgevernaBuiltInStudio=true',wf)
-        self.assertIn('signed/Geverna-1.7.9-studio-arm64.apk',wf)
+        self.assertIn('signed/Geverna-1.7.10-studio-arm64.apk',wf)
         self.assertNotIn('assembleDebug',wf)
         self.assertFalse((ROOT/'.github/workflows/studio-companion-build.yml').exists())
     def test_no_resource_collision(self):

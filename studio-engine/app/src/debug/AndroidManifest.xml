@@ -5,7 +5,7 @@
     <application>
         <activity
             android:name="androidx.activity.ComponentActivity"
-            android:theme="@style/Theme.Nightmare"
+            android:theme="@style/Theme.GevernaStudio"
             tools:replace="android:theme" />
     </application>
 </manifest>

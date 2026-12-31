@@ -1,3 +1,9 @@
+## 1.7.10 — Geverna Studio Namespace Migration
+
+- Migrate owned Studio packages, Android components, JNI bindings and build helper to Geverna namespaces.
+- Keep the host app ID, signing, shared engine, safety controls, data keys, upstream attribution and downloaded native compatibility ABI.
+- Add verified old-path cleanup and CI namespace checks. Android build and device upgrade remain unverified.
+
 ## 1.7.9 — Visual Rendering & Local Generation
 
 - Expand static SVG compatibility: local markers, styles, patterns, masks, bounded shadows and blur; keep WebView scripts, network, external resources and active markup blocked.

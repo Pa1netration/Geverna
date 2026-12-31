@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
 STUDIO = ROOT / 'studio-engine/app/src/main'
-UI = STUDIO / 'java/com/abrah/nightmare/ui'
+UI = STUDIO / 'java/com/geverna/studio/engine/ui'
 
 class StudioHeaderCleanupTests(unittest.TestCase):
     def test_brand_has_no_version_subtitle(self):

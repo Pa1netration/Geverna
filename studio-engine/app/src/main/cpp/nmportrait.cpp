@@ -382,7 +382,7 @@ extern "C" {
 
 /** Load the six files of [tier] from [dir] (NativeQnn.init first). False: lastError. */
 JNIEXPORT jboolean JNICALL
-Java_com_abrah_nightmare_portrait_NativePortrait_open(JNIEnv* env, jclass, jstring jDir, jstring jTier) {
+Java_com_geverna_studio_engine_portrait_NativePortrait_open(JNIEnv* env, jclass, jstring jDir, jstring jTier) {
   std::lock_guard<std::mutex> lk(g_mu);
   const std::string dir = str(env, jDir), tier = str(env, jTier);
   auto s = std::make_unique<Session>();
@@ -414,7 +414,7 @@ Java_com_abrah_nightmare_portrait_NativePortrait_open(JNIEnv* env, jclass, jstri
  * lastError says why ("no face found" is an error here, so the caller can say it).
  */
 JNIEXPORT jintArray JNICALL
-Java_com_abrah_nightmare_portrait_NativePortrait_edit(JNIEnv* env, jclass, jintArray px, jint w, jint h,
+Java_com_geverna_studio_engine_portrait_NativePortrait_edit(JNIEnv* env, jclass, jintArray px, jint w, jint h,
                                                       jfloatArray jSliders, jboolean largestOnly) {
   std::lock_guard<std::mutex> lk(g_mu);
   if (!g_s) { g_err = "LivePortrait is not open"; return nullptr; }
@@ -435,7 +435,7 @@ Java_com_abrah_nightmare_portrait_NativePortrait_edit(JNIEnv* env, jclass, jintA
 }
 
 JNIEXPORT jboolean JNICALL
-Java_com_abrah_nightmare_portrait_NativePortrait_setPortrait(JNIEnv* env, jclass, jintArray px, jint w, jint h) {
+Java_com_geverna_studio_engine_portrait_NativePortrait_setPortrait(JNIEnv* env, jclass, jintArray px, jint w, jint h) {
   std::lock_guard<std::mutex> lk(g_mu);
   if (!g_s) { g_err = "LivePortrait is not open"; return JNI_FALSE; }
   g_s->err.clear();
@@ -447,7 +447,7 @@ Java_com_abrah_nightmare_portrait_NativePortrait_setPortrait(JNIEnv* env, jclass
 
 /** One driver frame → the portrait moved like it, at the portrait's size. Null: lastError. */
 JNIEXPORT jintArray JNICALL
-Java_com_abrah_nightmare_portrait_NativePortrait_animate(JNIEnv* env, jclass, jintArray px, jint w, jint h) {
+Java_com_geverna_studio_engine_portrait_NativePortrait_animate(JNIEnv* env, jclass, jintArray px, jint w, jint h) {
   std::lock_guard<std::mutex> lk(g_mu);
   if (!g_s) { g_err = "LivePortrait is not open"; return nullptr; }
   g_s->err.clear();
@@ -461,20 +461,20 @@ Java_com_abrah_nightmare_portrait_NativePortrait_animate(JNIEnv* env, jclass, ji
 
 /** Milliseconds the last edit or frame took. */
 JNIEXPORT jdouble JNICALL
-Java_com_abrah_nightmare_portrait_NativePortrait_lastMs(JNIEnv*, jclass) {
+Java_com_geverna_studio_engine_portrait_NativePortrait_lastMs(JNIEnv*, jclass) {
   std::lock_guard<std::mutex> lk(g_mu);
   return g_s ? g_s->msLast : 0.0;
 }
 
 JNIEXPORT jstring JNICALL
-Java_com_abrah_nightmare_portrait_NativePortrait_lastError(JNIEnv* env, jclass) {
+Java_com_geverna_studio_engine_portrait_NativePortrait_lastError(JNIEnv* env, jclass) {
   std::lock_guard<std::mutex> lk(g_mu);
   return env->NewStringUTF(g_err.c_str());
 }
 
 /** Frees the five contexts (~300 MB resident). */
 JNIEXPORT void JNICALL
-Java_com_abrah_nightmare_portrait_NativePortrait_close(JNIEnv*, jclass) {
+Java_com_geverna_studio_engine_portrait_NativePortrait_close(JNIEnv*, jclass) {
   std::lock_guard<std::mutex> lk(g_mu);
   g_s.reset();
 }

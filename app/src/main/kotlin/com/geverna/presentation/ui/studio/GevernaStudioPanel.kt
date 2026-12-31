@@ -35,7 +35,7 @@ internal fun GevernaStudioPanel() {
             listOf("Image" to "image", "Video" to "video", "Music" to "music", "All workflows" to "all").forEach { (label, section) ->
                 AuroraButton(onClick = {
                     try {
-                        context.startActivity(Intent().setClassName(context.packageName, "com.abrah.nightmare.MainActivity").putExtra("com.geverna.studio.SECTION", section))
+                        context.startActivity(Intent().setClassName(context.packageName, "com.geverna.studio.engine.MainActivity").putExtra("com.geverna.studio.SECTION", section))
                         notice = null
                     } catch (_: ActivityNotFoundException) { notice = "Built-in Studio activity is unavailable in this build." }
                     catch (_: SecurityException) { notice = "Android blocked the Studio activity." }

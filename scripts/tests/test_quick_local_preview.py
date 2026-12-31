@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 HOST = ROOT / 'app/src/main/kotlin/com/geverna/presentation/ui/studio'
-SRC = ROOT / 'studio-engine/app/src/main/java/com/abrah/nightmare'
+SRC = ROOT / 'studio-engine/app/src/main/java/com/geverna/studio/engine'
 
 class QuickLocalPreviewTests(unittest.TestCase):
     def test_navigation_replaces_old_preview(self):

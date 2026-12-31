@@ -20,9 +20,9 @@ def verify(apk, aapt2):
     launchers = re.findall(r"launchable-activity: name='([^']+)'", badging)
     if launchers != ['com.geverna.presentation.ui.main.MainActivity']: raise RuntimeError(f'Unexpected launchers: {launchers}')
     manifest = subprocess.check_output([aapt2, 'dump', 'xmltree', str(apk), '--file', 'AndroidManifest.xml'], text=True)
-    for needed in ['com.abrah.nightmare.MainActivity', ':studio', 'com.abrah.nightmare.StudioFileProvider', 'com.abrah.nightmare.DownloadJob']:
+    for needed in ['com.geverna.studio.engine.MainActivity', ':studio', 'com.geverna.studio.engine.StudioFileProvider', 'com.geverna.studio.engine.DownloadJob']:
         if needed not in manifest: raise RuntimeError(f'Missing embedded component: {needed}')
-    for forbidden in ['com.geverna.studio.companion', 'ai.onnxruntime.TelemetryInitializer']:
+    for forbidden in ['com.geverna.studio.companion', 'ai.onnxruntime.TelemetryInitializer', 'com.abrah.nightmare.']:
         if forbidden in manifest: raise RuntimeError(f'Unexpected component: {forbidden}')
     print('PASS: Geverna package, sole launcher, embedded native engine and notices')
 

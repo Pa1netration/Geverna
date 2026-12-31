@@ -25,7 +25,7 @@ def main() -> int:
     r = subprocess.run([aapt2(), "dump", "xmltree", "--file", "AndroidManifest.xml", sys.argv[1]], capture_output=True, text=True, encoding="utf-8", errors="replace")
     names = re.findall(r'(?:name|authorities)\([^)]*\)="([^"]*)"', r.stdout)
     # A manifest that was not read must not pass as a clean one.
-    if r.returncode != 0 or not any(n.startswith("com.abrah.nightmare") or n.startswith(".") for n in names):
+    if r.returncode != 0 or not any(n.startswith("com.geverna.studio.engine") or n.startswith(".") for n in names):
         print("the manifest could not be read:", r.stderr.strip()[:300])
         return 2
     bad = sorted({n for n in names if re.search(r"onnxruntime|telemetry", n, re.I)})

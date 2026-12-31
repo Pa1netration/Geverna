@@ -3,7 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 android {
-    namespace = "com.abrah.nightmare"
+    namespace = "com.geverna.studio.engine"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
     ndkVersion = "27.0.12077973"
     defaultConfig {
@@ -11,8 +11,8 @@ android {
         ndk { abiFilters += "arm64-v8a" }
         buildConfigField("boolean", "PLAY", "false")
         buildConfigField("boolean", "TRANSFER_JOB", "true")
-        buildConfigField("String", "VERSION_NAME", "\"1.7.9\"")
-        buildConfigField("int", "VERSION_CODE", "116")
+        buildConfigField("String", "VERSION_NAME", "\"1.7.10\"")
+        buildConfigField("int", "VERSION_CODE", "117")
         consumerProguardFiles("proguard-rules.pro")
         externalNativeBuild { cmake {
             arguments += listOf("-DANDROID_STL=c++_static", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON")
@@ -76,18 +76,18 @@ dependencies {
 
 val verifyStudioInputs = tasks.register("verifyStudioInputs") {
     doLast {
-        val kt = file("src/main/java/com/abrah/nightmare")
+        val kt = file("src/main/java/com/geverna/studio/engine")
         val jni = file("src/main/jniLibs/arm64-v8a")
         require(file("libs/foxlet-release.aar").isFile) { "Run scripts/ci/stage-studio-engine.sh first" }
         require(jni.resolve("libstable_diffusion_core.so").length() > 0) { "Studio native backend missing" }
         val root = projectDir.parentFile
         val fused = listOf("series", "series-gpu").flatMap { name ->
-            val patches = nightmare.StagedLibs.listedPatches(root, File(root, "backend-patches/dit/$name"))
-            nightmare.StagedLibs.fusedProblems(patches, File(kt, "BackendProcess.kt").readText()) +
-                nightmare.StagedLibs.snapRefProblems(patches, nightmare.StagedLibs.kotlin(kt))
+            val patches = com.geverna.studio.build.StagedLibs.listedPatches(root, File(root, "backend-patches/dit/$name"))
+            com.geverna.studio.build.StagedLibs.fusedProblems(patches, File(kt, "BackendProcess.kt").readText()) +
+                com.geverna.studio.build.StagedLibs.snapRefProblems(patches, com.geverna.studio.build.StagedLibs.kotlin(kt))
         }
-        val problems = fused + nightmare.StagedLibs.ditProblems(File(kt, "DitEngine.kt").readText(), file("src/main/assets/ditlibs"), true) +
-            nightmare.StagedLibs.musicProblems(File(kt, "music/MusicEngine.kt").readText(), jni)
+        val problems = fused + com.geverna.studio.build.StagedLibs.ditProblems(File(kt, "DitEngine.kt").readText(), file("src/main/assets/ditlibs"), true) +
+            com.geverna.studio.build.StagedLibs.musicProblems(File(kt, "music/MusicEngine.kt").readText(), jni)
         require(problems.isEmpty()) { problems.joinToString("\n") }
     }
 }

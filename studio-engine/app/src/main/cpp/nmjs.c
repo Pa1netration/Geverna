@@ -212,7 +212,7 @@ static char *take_exception(JSContext *ctx) {
 
 static void throw_js_error(JNIEnv *env, JSContext *ctx) {
     char *msg = take_exception(ctx);
-    jclass cls = (*env)->FindClass(env, "com/abrah/nightmare/JsException");
+    jclass cls = (*env)->FindClass(env, "com/geverna/studio/engine/JsException");
     if (cls) (*env)->ThrowNew(env, cls, msg ? msg : "javascript error");
     free(msg);
 }
@@ -223,7 +223,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
 }
 
 JNIEXPORT jlong JNICALL
-Java_com_abrah_nightmare_JsRuntime_nativeNew(JNIEnv *env, jobject self) {
+Java_com_geverna_studio_engine_JsRuntime_nativeNew(JNIEnv *env, jobject self) {
     if (!g_host_call) {
         jclass cls = (*env)->GetObjectClass(env, self);
         g_host_call = (*env)->GetMethodID(env, cls, "hostCall",
@@ -266,7 +266,7 @@ Java_com_abrah_nightmare_JsRuntime_nativeNew(JNIEnv *env, jobject self) {
 }
 
 JNIEXPORT void JNICALL
-Java_com_abrah_nightmare_JsRuntime_nativeClose(JNIEnv *env, jobject self, jlong ptr) {
+Java_com_geverna_studio_engine_JsRuntime_nativeClose(JNIEnv *env, jobject self, jlong ptr) {
     NmJs *js = (NmJs *)(intptr_t)ptr;
     if (!js) return;
     if (js->owner) (*env)->DeleteGlobalRef(env, js->owner);
@@ -283,7 +283,7 @@ Java_com_abrah_nightmare_JsRuntime_nativeClose(JNIEnv *env, jobject self, jlong 
 // find them; ES module semantics would put every declaration in a private scope
 // and require an import machinery this runtime does not have.
 JNIEXPORT jstring JNICALL
-Java_com_abrah_nightmare_JsRuntime_nativeEval(JNIEnv *env, jobject self, jlong ptr,
+Java_com_geverna_studio_engine_JsRuntime_nativeEval(JNIEnv *env, jobject self, jlong ptr,
                                               jstring jcode, jstring jname, jint budgetMs) {
     NmJs *js = (NmJs *)(intptr_t)ptr;
     if (!js) return NULL;

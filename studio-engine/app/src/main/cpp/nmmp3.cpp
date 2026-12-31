@@ -61,7 +61,7 @@ std::vector<uint8_t> encodeMp3(const int16_t * pcm, int total, int channels, int
 #ifdef __ANDROID__
 #include <jni.h>
 
-extern "C" JNIEXPORT jbyteArray JNICALL Java_com_abrah_nightmare_music_Mp3Encoder_nativeEncode(
+extern "C" JNIEXPORT jbyteArray JNICALL Java_com_geverna_studio_engine_music_Mp3Encoder_nativeEncode(
     JNIEnv * env, jobject, jshortArray pcm, jint channels, jint rate, jint kbps, jint threads) {
     if (pcm == nullptr || channels < 1) return nullptr;
     const jsize n = env->GetArrayLength(pcm);

@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 STUDIO = ROOT/'studio-engine/app/src/main'
-SRC = STUDIO/'java/com/abrah/nightmare'
+SRC = STUDIO/'java/com/geverna/studio/engine'
 RES = STUDIO/'res'
 HOST = ROOT/'app/src/main'
 

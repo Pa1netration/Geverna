@@ -16,7 +16,7 @@ import urllib.error
 import urllib.request
 
 HF = "https://huggingface.co/AbrahamPJ/nightmare-dit-engine/resolve/main/"
-KT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "app/src/main/java/com/abrah/nightmare/DitEngine.kt")
+KT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "app/src/main/java/com/geverna/studio/engine/DitEngine.kt")
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):

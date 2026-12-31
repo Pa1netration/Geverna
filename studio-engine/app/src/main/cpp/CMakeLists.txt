@@ -17,7 +17,7 @@ cmake_minimum_required(VERSION 3.22.1)
 # plugin runtime (C) and `nmqnn` is the in-process NPU runner (C++). They share
 # nothing but this file -- deliberately, so that a phone with no NPU work to do
 # still loads only the one it needs, and so a failure in either names itself.
-project(nightmare C CXX)
+project(geverna_studio C CXX)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)

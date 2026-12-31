@@ -143,7 +143,7 @@ if (Test-Path $staleEngine) {
 # The skels must be the ones DitEngine.SKELS pins, whatever folder $dit names: another engine's abort every DiT model.
 # Checked BEFORE the copy, so a wrong folder never replaces the right files.
 $pins = @{}
-Select-String -Path (Join-Path $root "app\src\main\java\com\abrah\nightmare\DitEngine.kt") -Pattern '^\s*"(libggml-htp-v\d+\.so)" to "([0-9a-f]{64})"' |
+Select-String -Path (Join-Path $root "app\src\main\java\com\geverna\studio\engine\DitEngine.kt") -Pattern '^\s*"(libggml-htp-v\d+\.so)" to "([0-9a-f]{64})"' |
     ForEach-Object { $pins[$_.Matches[0].Groups[1].Value] = $_.Matches[0].Groups[2].Value }
 if ($pins.Count -eq 0) { throw "no skel checksums read from DitEngine.SKELS" }
 function Test-Skels([string]$dir) {

@@ -3,7 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 STUDIO = ROOT / 'studio-engine/app/src/main'
-SRC = STUDIO / 'java/com/abrah/nightmare'
+SRC = STUDIO / 'java/com/geverna/studio/engine'
 
 class StudioBrandCompletionTests(unittest.TestCase):
     def test_cutout_export_brand(self):
@@ -27,8 +27,8 @@ class StudioBrandCompletionTests(unittest.TestCase):
 
     def test_release_and_wakelock(self):
         gradle = (ROOT/'app/build.gradle.kts').read_text()
-        self.assertIn('versionCode = 116', gradle)
-        self.assertIn('versionName = "1.7.9"', gradle)
+        self.assertIn('versionCode = 117', gradle)
+        self.assertIn('versionName = "1.7.10"', gradle)
         self.assertIn('"geverna-studio:run"', (SRC/'RunWakeLock.kt').read_text())
 
 if __name__ == '__main__':
