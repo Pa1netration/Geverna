@@ -55,21 +55,26 @@ internal fun parseChatVisual(source: String): ChatVisual? {
     return ChatVisual(type, title, unit, points, secondary, names)
 }
 
-internal data class AnswerSlice(val text: String, val markdown: Boolean, val artifact: ChatArtifact? = null, val sourceCode: Boolean = false, val displayCode: String? = null, val codeLanguage: String? = null, val outputImage: ChatOutputImage? = null)
+internal data class AnswerSlice(val text: String, val markdown: Boolean, val artifact: ChatArtifact? = null, val sourceCode: Boolean = false, val displayCode: String? = null, val codeLanguage: String? = null, val outputImage: ChatOutputImage? = null, val inferredChart: ChatVisual? = null, val pendingArtifact: Boolean = false)
 
 /** Keep complete paragraphs and fenced code together when bounded; preserve every character. */
 internal fun answerSlices(text: String): List<AnswerSlice> {
+    if (text.trimStart().startsWith("type: ")) parseChatVisual(text)?.let { return listOf(AnswerSlice(text, false, inferredChart = it)) }
     standaloneArtifact(text)?.let { return listOf(AnswerSlice(text, false, it)) }
     if (fitsDirectTextField(text) && !hasArtifactFence(text) && !hasChatOutputImage(text)) return listOf(AnswerSlice(text, true))
     val result = mutableListOf<AnswerSlice>()
     val pending = StringBuilder()
-    fun flush() {
+    fun flush(incomplete: Boolean = false) {
         if (pending.isEmpty()) return
         val value = pending.toString()
-        val artifact = parseArtifactFence(value)
-        if (artifact != null) {
+        val artifact = if (incomplete) null else parseArtifactFence(value)
+        val chart = if (incomplete || artifact != null) null else inferredChartFence(value)
+        val pendingMarkup = incomplete && isArtifactFenceOpening(value.substringBefore('\n'))
+        if (chart != null) {
+            result += AnswerSlice(value, false, inferredChart = chart)
+        } else if (artifact != null) {
             result += AnswerSlice(value, false, artifact)
-        } else if (fitsDirectTextField(value)) result += AnswerSlice(value, true)
+        } else if (!pendingMarkup && fitsDirectTextField(value)) result += AnswerSlice(value, true)
         else {
             var start = 0
             while (start < value.length) {
@@ -77,7 +82,7 @@ internal fun answerSlices(text: String): List<AnswerSlice> {
                 var breaks = 0
                 for (i in start until end) if (value[i] == '\n' && ++breaks >= TEXT_CHUNK_MAX_NEWLINES) { end = i + 1; break }
                 if (end < value.length && Character.isHighSurrogate(value[end - 1]) && Character.isLowSurrogate(value[end])) end--
-                result += AnswerSlice(value.substring(start, end), false)
+                result += AnswerSlice(value.substring(start, end), false, sourceCode = pendingMarkup, pendingArtifact = pendingMarkup && start == 0)
                 start = end
             }
         }
@@ -111,6 +116,6 @@ internal fun answerSlices(text: String): List<AnswerSlice> {
         } else if (fence == null && line.isBlank()) flush()
         start = end
     }
-    flush()
+    flush(incomplete = fence != null)
     return result
 }

@@ -335,6 +335,14 @@ fun ChatScreen(
                                 val bodyModifier = Modifier.fillMaxWidth().padding(horizontal = 40.dp)
                                 if (slice.artifact?.kind == "document") ChatDocumentExportCard(slice.artifact.source, modifier = bodyModifier)
                                 else if (slice.artifact != null) ChatArtifactCard(slice.artifact, modifier = bodyModifier)
+                                else if (slice.inferredChart != null) Box(bodyModifier) { ChatVisualView(slice.inferredChart) }
+                                else if (slice.pendingArtifact) {
+                                    val streaming = index == lastMessageIndex && loadingStates.getOrElse(indexStates.getOrElse(index) { 0 }) { ChatViewModel.LoadingState.Idle } == ChatViewModel.LoadingState.Loading
+                                    Column(bodyModifier) {
+                                        Text(if (streaming) "Generating artifact…" else "Incomplete artifact · source only", style = MaterialTheme.typography.labelMedium)
+                                        ArtifactSourceChunk(slice.displayCode ?: slice.text, slice.codeLanguage, Modifier.fillMaxWidth())
+                                    }
+                                }
                                 else if (slice.outputImage != null) ChatOutputImageCard(slice.outputImage, modifier = bodyModifier)
                                 else if (slice.markdown) ChatMarkdown(content = slice.text, contentIdentity = "$pairKey-answer-$part", modifier = bodyModifier)
                                 else if (slice.sourceCode) ArtifactSourceChunk(slice.displayCode ?: slice.text, slice.codeLanguage, bodyModifier)

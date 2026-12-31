@@ -10,16 +10,32 @@ import org.xml.sax.helpers.DefaultHandler
 
 internal data class ChatArtifact(val kind: String, val source: String)
 private const val MAX_ARTIFACT = 32_768
-private val artifactFence = Regex("^ {0,3}(`{3,}|~{3,})(html|svg|mermaid|geverna-html|geverna-svg|geverna-document)[ \\t]*\\r?$", RegexOption.IGNORE_CASE)
-internal fun hasArtifactFence(text: String): Boolean = text.lineSequence().any { artifactFence.matches(it) } || standaloneArtifact(text) != null
+private val artifactFence = Regex("""^ {0,3}(`{3,}|~{3,})(html|svg|mermaid|geverna-html|geverna-svg|geverna-document|xml|htm|chart|geverna-chart)?[ \t]*\r?$""", RegexOption.IGNORE_CASE)
+internal fun hasArtifactFence(text: String): Boolean {
+    if (standaloneArtifact(text) != null || (text.trimStart().startsWith("type: ") && parseChatVisual(text) != null)) return true
+    var active: String? = null
+    for (line in text.lineSequence()) {
+        val match = anyCodeFence.matchEntire(line.trimEnd('\r')) ?: continue
+        val delimiter = match.groupValues[1]
+        val current = active
+        if (current == null) {
+            if (artifactFence.matches(line)) return true
+            active = delimiter
+        } else if (delimiter.first() == current.first() && delimiter.length >= current.length && match.groupValues[2].isBlank()) active = null
+    }
+    return false
+}
+private val anyCodeFence = Regex("""^ {0,3}(`{3,}|~{3,})(.*)$""")
 
 internal fun standaloneArtifact(text: String): ChatArtifact? {
     if (text.length > MAX_ARTIFACT) return null
     val body = text.trim()
+    val probe = body.removePrefix("\uFEFF").trimStart()
     val kind = when {
-        Regex("""(?is)^<img(?:\s+(?:[^<>"']++|"[^"]*"|'[^']*')*+)?/?>$""").matches(body) -> "html"
-        Regex("""(?is)^(?:<\?xml[^?]*\?>\s*)?<svg(?:\s|>).*?</svg>$""").matches(body) -> "svg"
-        Regex("""(?is)^(?:<!doctype html>\s*)?<html(?:\s|>).*?</html>$""").matches(body) -> "html"
+        Regex("""(?is)^<img(?:\s+(?:[^<>"']++|"[^"]*"|'[^']*')*+)?/?>$""").matches(probe) -> "html"
+        Regex("""(?is)^(?:<\?xml[^?]*\?>\s*)?<svg(?:\s|>).*?</svg>$""").matches(probe) -> "svg"
+        Regex("""(?is)^(?:<!doctype html>\s*)?<html(?:\s|>).*?</html>$""").matches(probe) -> "html"
+        body.startsWith("flowchart ") || body.startsWith("graph ") || body.startsWith("sequenceDiagram") -> if (parseChatDiagram(body) != null) "mermaid" else return null
         else -> return null
     }
     return ChatArtifact(kind, body)
@@ -37,8 +53,30 @@ internal fun parseArtifactFence(text: String): ChatArtifact? {
     if (bodyStart <= 0 || bodyEnd < bodyStart) return null
     val source = closed.substring(bodyStart, bodyEnd).removeSuffix("\r")
     if (source.isBlank() || source.length > MAX_ARTIFACT) return null
-    return ChatArtifact(first.groupValues[2].lowercase().removePrefix("geverna-"), source)
+    val label = first.groupValues[2].lowercase().removePrefix("geverna-")
+    val kind = when (label) {
+        "html", "svg", "mermaid", "document" -> label
+        "htm" -> "html"
+        "xml" -> standaloneArtifact(source)?.kind?.takeIf { it == "svg" || it == "html" } ?: return null
+        "" -> standaloneArtifact(source)?.kind ?: return null
+        else -> return null
+    }
+    return ChatArtifact(kind, source)
 }
+
+/** Only closed generic or chart-labelled fences may be interpreted as strict numeric data. */
+internal fun inferredChartFence(text: String): ChatVisual? {
+    if (text.length > 3128) return null
+    val lines = text.trimEnd('\r', '\n').lines()
+    val first = artifactFence.matchEntire(lines.firstOrNull() ?: return null) ?: return null
+    if (first.groupValues[2].lowercase() !in setOf("", "chart")) return null
+    val fence = first.groupValues[1]
+    val close = lines.last().trim()
+    if (lines.size < 3 || close.length < fence.length || close.any { it != fence.first() }) return null
+    return parseChatVisual(lines.drop(1).dropLast(1).joinToString("\n"))
+}
+
+internal fun isArtifactFenceOpening(line: String): Boolean = artifactFence.matchEntire(line.trimEnd('\r', '\n'))?.groupValues?.get(2)?.isNotEmpty() == true
 
 private val htmlTags = setOf("html", "head", "title", "body", "main", "section", "article", "header", "footer", "div", "span", "p", "h1", "h2", "h3", "h4", "h5", "h6", "strong", "b", "em", "i", "small", "ul", "ol", "li", "table", "thead", "tbody", "tfoot", "tr", "th", "td", "caption", "br", "hr", "pre", "code", "figure", "figcaption", "blockquote", "nav", "aside", "address", "dl", "dt", "dd", "style", "meta", "img", "mark", "sub", "sup", "kbd", "samp", "abbr", "wbr", "colgroup", "col")
 private val svgTags = setOf("svg", "g", "rect", "circle", "ellipse", "line", "polyline", "polygon", "path", "text", "tspan", "title", "desc", "defs", "linearGradient", "radialGradient", "stop", "clipPath", "marker", "pattern", "mask", "style", "filter", "feDropShadow", "feGaussianBlur", "feOffset", "feMerge", "feMergeNode", "feFlood")
@@ -164,7 +202,7 @@ internal fun sanitizeArtifact(artifact: ChatArtifact): String? = validateArtifac
 
 internal fun validateArtifact(artifact: ChatArtifact): ArtifactValidation {
     if (artifact.kind !in setOf("html", "svg") || artifact.source.length > MAX_ARTIFACT) return ArtifactValidation(null, "Unsupported format or size limit exceeded.")
-    var source = artifact.source.trim().replaceFirst(Regex("^<!doctype html>\\s*", RegexOption.IGNORE_CASE), "")
+    var source = artifact.source.trim().removePrefix("\uFEFF").trimStart().replaceFirst(Regex("^<!doctype html>\\s*", RegexOption.IGNORE_CASE), "")
     // Only the ordinary XML declaration and inert comments may be removed. DTDs remain forbidden.
     if (artifact.kind == "svg") source = source.replaceFirst(Regex("""^<\?xml\s+version=["']1\.0["'](?:\s+encoding=["']UTF-8["'])?(?:\s+standalone=["'](?:yes|no)["'])?\s*\?>\s*""", RegexOption.IGNORE_CASE), "")
     source = source.replace(Regex("""<!--[\s\S]*?-->"""), "")
