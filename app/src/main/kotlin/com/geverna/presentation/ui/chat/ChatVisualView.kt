@@ -30,7 +30,7 @@ internal fun ChatVisualView(chart: ChatVisual) {
     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(chart.title, style = MaterialTheme.typography.titleMedium)
         if (chart.unit.isNotBlank()) Text(chart.unit, style = MaterialTheme.typography.labelMedium)
-        if (chart.type in setOf("pie", "donut", "line", "area", "scatter", "radar", "multi-line")) {
+        if (chart.type in setOf("pie", "donut", "line", "area", "scatter", "radar", "multi-line", "xy-line")) {
             Canvas(Modifier.fillMaxWidth().height(180.dp)) {
                 if (chart.type in setOf("pie", "donut")) {
                     val donut = chart.type == "donut"
@@ -64,11 +64,19 @@ internal fun ChatVisualView(chart: ChatVisual) {
                     val inset = 10.dp.toPx().coerceAtMost(size.width / 4)
                     val h = (size.height - inset * 2).coerceAtLeast(1f)
                     val w = (size.width - inset * 2).coerceAtLeast(1f)
-                    val xs = if (chart.type == "scatter") chart.points.map { it.first.toDouble() } else chart.points.indices.map { it.toDouble() }
+                    val xs = if (chart.type in setOf("scatter", "xy-line")) chart.points.map { it.first.toDouble() } else chart.points.indices.map { it.toDouble() }
                     val xmin = xs.min()
                     val xrange = (xs.max() - xmin).takeIf { it > 0 } ?: 1.0
                     fun point(i: Int, value: Double = chart.points[i].second): Offset = Offset(inset + w * ((xs[i] - xmin) / xrange).toFloat(), inset + h * ((max - value) / range).toFloat())
                     val zero = inset + h * (max / range).toFloat()
+                    for (tick in 0..4) {
+                        val y = inset + h * tick / 4f
+                        drawLine(axis.copy(alpha = .15f), Offset(inset, y), Offset(inset + w, y), strokeWidth = 1.dp.toPx())
+                    }
+                    if (chart.type in setOf("scatter", "xy-line") && xmin <= 0.0 && xs.max() >= 0.0) {
+                        val xZero = inset + w * ((-xmin) / xrange).toFloat()
+                        drawLine(axis, Offset(xZero, inset), Offset(xZero, inset + h), strokeWidth = 1.dp.toPx())
+                    }
                     drawLine(axis, Offset(inset, zero), Offset(inset + w, zero), strokeWidth = 1.dp.toPx())
                     if (chart.type == "area") {
                         val area = Path().apply {
@@ -95,8 +103,12 @@ internal fun ChatVisualView(chart: ChatVisual) {
                 }
             }
         }
-        if (chart.type in setOf("line", "area", "scatter", "radar", "multi-line")) {
+        if (chart.type in setOf("line", "area", "scatter", "radar", "multi-line", "xy-line")) {
             Text("Scale: ${format.format(min)} – ${format.format(max)}", style = MaterialTheme.typography.labelSmall)
+        }
+        if (chart.type in setOf("scatter", "xy-line")) {
+            val xs = chart.points.map { it.first.toDouble() }
+            Text("X: ${format.format(xs.min())} – ${format.format(xs.max())}", style = MaterialTheme.typography.labelSmall)
         }
         chart.points.forEachIndexed { index, (label, value) ->
             val color = colors[index % colors.size]
@@ -113,6 +125,15 @@ internal fun ChatVisualView(chart: ChatVisual) {
             if (chart.type == "progress") Canvas(Modifier.fillMaxWidth().height(12.dp)) {
                 drawRect(axis.copy(alpha = .16f))
                 drawRect(colors[0], size = androidx.compose.ui.geometry.Size((size.width * value / 100).toFloat(), size.height))
+            }
+            if (chart.type == "grouped-bar") Canvas(Modifier.fillMaxWidth().height(30.dp)) {
+                val zero = ((-min) / range * size.width).toFloat()
+                val barHeight = size.height * .42f
+                listOf(value, chart.secondary[index]).forEachIndexed { series, v ->
+                    val end = ((v - min) / range * size.width).toFloat()
+                    drawRect(colors[series], topLeft = Offset(minOf(zero, end), series * size.height * .58f), size = androidx.compose.ui.geometry.Size(kotlin.math.abs(end - zero), barHeight))
+                }
+                drawLine(axis, Offset(zero, 0f), Offset(zero, size.height), strokeWidth = 1.dp.toPx())
             }
             if (chart.type == "bar") Canvas(Modifier.fillMaxWidth().height(14.dp)) {
                 val zero = ((-min) / range * size.width).toFloat()

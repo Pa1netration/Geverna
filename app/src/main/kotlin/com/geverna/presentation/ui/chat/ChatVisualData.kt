@@ -12,7 +12,7 @@ internal fun parseChatVisual(source: String): ChatVisual? {
     val lines = source.trim().lines().map { it.trim() }.filter { it.isNotEmpty() }
     if (lines.size !in 4..16) return null
     val type = lines[0].removePrefix("type: ")
-    if (!lines[0].startsWith("type: ") || type !in setOf("bar", "pie", "line", "stats", "donut", "area", "scatter", "radar", "multi-line", "timeline", "progress")) return null
+    if (!lines[0].startsWith("type: ") || type !in setOf("bar", "pie", "line", "stats", "donut", "area", "scatter", "radar", "multi-line", "timeline", "progress", "xy-line", "grouped-bar")) return null
     fun field(index: Int, prefix: String, max: Int): String? {
         val line = lines[index]
         if (!line.startsWith(prefix)) return null
@@ -20,7 +20,7 @@ internal fun parseChatVisual(source: String): ChatVisual? {
     }
     val title = field(1, "title:", 100)?.takeIf { it.isNotBlank() } ?: return null
     val unit = field(2, "unit:", 24) ?: return null
-    val names = if (type == "multi-line") {
+    val names = if (type in setOf("multi-line", "grouped-bar")) {
         field(3, "series:", 100)?.split('|')?.map { it.trim() }?.takeIf { it.size == 2 && it.all { name -> name.isNotBlank() && name.length <= 45 } && it.distinct().size == 2 } ?: return null
     } else emptyList()
     val secondary = mutableListOf<Double>()
@@ -40,8 +40,16 @@ internal fun parseChatVisual(source: String): ChatVisual? {
     if (points.map { it.first }.distinct().size != points.size) return null
     if (points.isEmpty() || points.size > 12) return null
     if (type in setOf("pie", "donut") && (points.any { it.second < 0 } || points.sumOf { it.second } <= 0)) return null
-    if (type in setOf("line", "area", "scatter", "multi-line") && points.size < 2) return null
-    if (type == "scatter" && points.any { val x = it.first.toDoubleOrNull(); x == null || !x.isFinite() || kotlin.math.abs(x) > 1e12 }) return null
+    if (type in setOf("line", "area", "scatter", "multi-line", "xy-line", "grouped-bar") && points.size < 2) return null
+    if (type in setOf("scatter", "xy-line")) {
+        val xs = points.map { (label, _) ->
+            val x = label.toDoubleOrNull() ?: return null
+            if (!x.isFinite() || kotlin.math.abs(x) > 1e12) return null
+            if (x == 0.0) 0.0 else x
+        }
+        if (xs.distinct().size != xs.size) return null
+        if (type == "xy-line" && xs.zipWithNext().any { (a, b) -> a >= b }) return null
+    }
     if (type == "radar" && (points.size < 3 || points.any { it.second < 0 } || points.none { it.second > 0 })) return null
     if (type == "progress" && points.any { it.second !in 0.0..100.0 }) return null
     return ChatVisual(type, title, unit, points, secondary, names)
