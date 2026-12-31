@@ -266,23 +266,6 @@ class LoadReadoutTest {
         then(vm)
     }
 
-    /** ⭐ The agent runs again with the first popup still open: the same object, so it read as a run that worked. */
-    @Test
-    fun aSecondAgentRunIntoTheSamePopupIsAnErrorToo() {
-        aTappedMaskAsksForTheSegmenter { vm ->
-            val host = com.geverna.studio.engine.agent.VmCanvasHost(vm)
-            assertTrue("the first popup is still open", vm.missingModel is HarnessViewModel.MissingModel.Segment)
-            var said: String? = null
-            val t = Thread { said = host.run() }.apply { start() }
-            val until = System.currentTimeMillis() + 60_000
-            while (t.isAlive && System.currentTimeMillis() < until) {
-                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
-                Thread.sleep(10)
-            }
-            assertTrue(said.orEmpty(), "not installed" in said.orEmpty())
-        }
-    }
-
     /** ⚠ …and an inpaint node with the checkbox ON but no taps does NOT. */
     @Test
     fun tickingTapToSelectDoesNotDemandTheModel() {

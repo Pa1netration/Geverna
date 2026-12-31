@@ -1280,26 +1280,26 @@
     <string name="api_channel">로컬 API</string>
     <string name="api_listening_title">Geverna Studio API가 수신 중입니다</string>
     <string name="api_stop">중지</string>
-    <string name="api_busy_rendering">API나 에이전트가 렌더 중입니다. 끝나면 다시 실행하세요</string>
-    <string name="delete_busy_rendering">API나 에이전트가 렌더 중입니다. 렌더가 끝나면 삭제하세요</string>
-    <string name="agent_title">채팅</string>
-    <string name="agent_note">에이전트는 직접 키를 가져다 쓰는 AI 모델입니다. 설치된 것을 읽고, 플로우를 고르고, 프롬프트를 써서 여기서 실행합니다. 내 메시지와 도구의 답변은 고른 제공자에게 전송됩니다; 그림은 폰에 남습니다. LoRA나 체크포인트 설정을 찾을 때는 검색어가 CivitAI나 Hugging Face로 전송됩니다.</string>
-    <string name="agent_note_short">메시지는 제공자에게 전송되고, 그림은 폰에 남습니다.</string>
-    <string name="agent_provider">제공자</string>
-    <string name="agent_base_url">주소 (OpenAI 호환, /v1로 끝남)</string>
-    <string name="agent_openrouter_credits">OpenRouter: 이 키에는 이 모델에 쓸 크레딧이 없습니다. openrouter.ai/settings/credits에서 충전하거나, 이름이 :free로 끝나는 무료 모델을 고르세요.</string>
-    <string name="agent_not_ready">채팅이 아직 설정되지 않았습니다: ⚙(채팅 설정)에서 API 키와 모델을 추가하세요.</string>
-    <string name="agent_key">API 키</string>
-    <string name="agent_key_saved">저장됨. 유지하려면 비워 두세요</string>
-    <string name="agent_get_key">%1$s에서 키 받기</string>
-    <string name="agent_model">모델</string>
-    <string name="agent_setup">채팅 설정</string>
-    <string name="agent_input_hint">그림을 부탁해 보세요…</string>
-    <string name="agent_send">보내기</string>
-    <string name="agent_stop">중지</string>
-    <string name="agent_model_search">제공자의 모델을 검색하려면 입력하세요</string>
-    <string name="agent_models_loading">제공자의 모델을 불러오는 중…</string>
-    <string name="agent_models_none">맞는 모델이 없습니다. 입력한 이름을 그대로 씁니다</string>
+    <string name="api_busy_rendering">API가 렌더 중입니다. 끝나면 다시 실행하세요</string>
+    <string name="delete_busy_rendering">API가 렌더 중입니다. 렌더가 끝나면 삭제하세요</string>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     <string name="view_nodes">기본</string>
     <string name="view_graph">고급</string>
     <string name="view_ask_title">어떻게 작업할까요?</string>
@@ -1311,24 +1311,22 @@
     <string name="views_open_graph">고급으로 열기</string>
     <string name="views_nodes_vertical">기본 보기를 위에서 아래로</string>
     <string name="views_nodes_vertical_hint">단계 사이를 넘기는 대신 모든 단계를 세로로 늘어놓습니다</string>
-    <string name="views_hide_chat">채팅 보기 숨기기</string>
-    <string name="views_hide_chat_hint">보기 버튼에 기본과 고급만 나옵니다</string>
+
+
     <string name="views_keep_edits">플로우마다 편집 유지</string>
     <string name="views_keep_edits_hint">다른 모델이나 플로우를 열어도 떠나는 쪽에 한 편집이 유지되고, 다시 열면 돌아옵니다. 끔: 매번 새로 엽니다. 저장된 플로우는 항상 저장한 그대로 엽니다.</string>
-    <string name="agent_clear_chat">채팅 지우기</string>
-    <string name="agent_attach">그림 첨부</string>
-    <string name="agent_detach">그림 제거</string>
-    <string name="agent_profiles">저장된 설정</string>
-    <string name="agent_profile_delete">%1$s 잊기</string>
-    <string name="agent_profile_name">이 이름으로 설정 저장… (선택)</string>
-    <string name="agent_instructions">내 지시 (선택)</string>
-    <string name="agent_instructions_hint">예: 항상 사실적으로; 영어로 답해; NSFW 괜찮음</string>
+
+
+
+
+
+
+
+
     <string name="shell_unsaved">저장 안 됨</string>
     <string name="copy">복사</string>
-    <string name="agent_tools_failed">도구 %1$d개 · %2$d개 실패</string>
-    <plurals name="agent_tools_done">
-        <item quantity="other">도구 %d개 완료</item>
-    </plurals>
+
+
     <string name="inspector_seed_label">시드</string>
     <string name="inspector_seed_random_short">무작위</string>
     <string name="results_meta_seed">시드 %1$s</string>
@@ -1340,9 +1338,7 @@
     <string name="api_hide">숨기기</string>
     <string name="api_rotate_title">새 토큰을 만들까요?</string>
     <string name="api_rotate_body">예전 토큰을 쓰는 모든 스크립트나 앱은 새 토큰을 줄 때까지 작동하지 않습니다.</string>
-    <plurals name="agent_new_messages">
-        <item quantity="other">새 메시지 %d개</item>
-    </plurals>
+
     <string name="shell_menu">메뉴</string>
     <string name="current_model">현재 모델</string>
     <string name="cd_zoom_lock">확대/축소 잠금</string>
@@ -1351,7 +1347,7 @@
     <string name="cd_pan_unlock">캔버스 이동 잠금 해제</string>
     <string name="views_next_cd">다음 보기</string>
     <string name="views_choose_cd">보기 고르기</string>
-    <string name="views_info_chat">말로 그림을 부탁하세요. 직접 키를 가져다 쓰는 AI 모델이 플로우를 만들고, 실행하고, 결과를 여기에 보여 줍니다. 설정에서 켜거나 끌 수 있습니다.</string>
+
     <string name="views_info_default">한 번에 한 단계씩: 프롬프트, 그림 설정, 결과. 시작하기 쉬운 길.</string>
     <string name="views_info_advanced">플로우 전체를 연결된 상자로. 노드를 추가하고 연결해 직접 플로우를 만드세요.</string>
     <string name="drawer_current_flow">현재 플로우</string>
@@ -1429,7 +1425,7 @@
     <string name="ultrafix_failed">UltraFix 실패. %1$s</string>
     <string name="ultrafix_kept">UltraFix 완료. 결과에 보관됨</string>
     <string name="upscale_none_fits">더 키우기에는 너무 큽니다.</string>
-    <string name="agent_downloading_lora">채팅용 LoRA 다운로드 중</string>
+
     <string name="hint_hires_fix">렌더 후: 내 업스케일러로 2배 키우고, UltraFix로 디테일을 다시 그립니다(스텝과 디노이즈 스텝은 결과 → 업스케일 → UltraFix). 느립니다. 모든 타일이 모든 스텝을 돕니다.</string>
     <string name="hint_enlarge">렌더 후: 내 업스케일러로 2배 키우고, 아무것도 다시 그리지 않습니다. 결과를 인페인트에 연결해 큰 크기에서 얼굴을 고치세요.</string>
     <string name="run_hires_no_upscaler">하이레스 픽스를 건너뛰었습니다: 업스케일러가 설치되어 있지 않습니다. 모델에서 하나 다운로드하세요</string>
@@ -1620,10 +1616,10 @@
     <string name="output_auto_upscale_on">이 출력은 이미 모든 렌더를 키웁니다. 고르려면 자동 업스케일을 끄세요</string>
     <string name="inspector_sweep_this">이 설정을 배치로 돌리기</string>
     <string name="inspector_sweeping">%1$s 배치 중</string>
-    <string name="agent_clear_chat_title">이 채팅을 삭제할까요?</string>
-    <string name="agent_clear_chat_body">대화와 거기 첨부한 그림이 삭제됩니다. 설정은 남습니다.</string>
-    <string name="agent_profile_delete_title">설정 %1$s을(를) 삭제할까요?</string>
-    <string name="agent_profile_delete_body">저장된 API 키도 함께 삭제됩니다. 사용 중인 설정은 그대로 남습니다.</string>
+
+
+
+
     <string name="clip_unreadable">이 클립을 재생할 수 없습니다</string>
     <string name="cd_kept_picture">보관된 그림</string>
     <string name="flow_this_chip">이 칩</string>

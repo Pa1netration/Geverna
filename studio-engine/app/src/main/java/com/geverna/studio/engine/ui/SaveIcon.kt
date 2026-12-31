@@ -253,11 +253,6 @@ val ResultsIcon: ImageVector by lazy {
     glyph("Results", "M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z")
 }
 
-/** Agent — a chat bubble. */
-val AgentIcon: ImageVector by lazy {
-    glyph("Agent", "M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z")
-}
-
 /** Nodes — settings sliders: one step's knobs at a time. */
 val NodesIcon: ImageVector by lazy {
     glyph("Nodes", "M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z")

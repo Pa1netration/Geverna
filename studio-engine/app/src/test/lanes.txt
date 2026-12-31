@@ -24,7 +24,6 @@ com.geverna.studio.engine.HexWanTest
 com.geverna.studio.engine.SharedFilesTest
 com.geverna.studio.engine.TestHygieneTest
 com.geverna.studio.engine.Narrow320Recommended
-com.geverna.studio.engine.agent.AgentCanvasTest
 com.geverna.studio.engine.ui.RunOnScreenshotTest
 com.geverna.studio.engine.Narrow360LooksRow
 com.geverna.studio.engine.canvas.LoraWeightTest
@@ -70,7 +69,6 @@ com.geverna.studio.engine.HexAnimaSwitchTest
 com.geverna.studio.engine.music.MusicChipWordsTest
 com.geverna.studio.engine.canvas.RenameNodeTest
 com.geverna.studio.engine.MaskPictureTest
-com.geverna.studio.engine.agent.AgentSetupTest
 com.geverna.studio.engine.canvas.PromptToolbarTest
 com.geverna.studio.engine.Narrow360ReferenceInspector
 com.geverna.studio.engine.canvas.CanvasTouchTest
@@ -141,7 +139,6 @@ com.geverna.studio.engine.segment.ParseMaskTest
 com.geverna.studio.engine.SwapFlowTest
 com.geverna.studio.engine.LoraBrowserAboutTest
 com.geverna.studio.engine.ui.MrjDeleteConfirmTest
-com.geverna.studio.engine.AgentScreenshotTest
 com.geverna.studio.engine.ResultsStoreTest
 com.geverna.studio.engine.ui.VideoDeleteConfirmTest
 com.geverna.studio.engine.music.MusicTempoTest
@@ -241,7 +238,6 @@ com.geverna.studio.engine.music.MusicLogTest
 com.geverna.studio.engine.Moss4StepCatalogTest
 com.geverna.studio.engine.H3ImageFamilyTest
 com.geverna.studio.engine.ui.SwipeTabsTest
-com.geverna.studio.engine.agent.LlmClientAnswerTest
 com.geverna.studio.engine.ViewerScreenshotTest
 com.geverna.studio.engine.SdxlSwapControlTest
 com.geverna.studio.engine.ui.ResultFilterTest
@@ -260,7 +256,6 @@ com.geverna.studio.engine.Narrow360Img2ImgInspector
 com.geverna.studio.engine.CanvasPictureInfoTest
 com.geverna.studio.engine.UnknownChipGateTest
 com.geverna.studio.engine.canvas.CropRectTest
-com.geverna.studio.engine.agent.AgentTest
 com.geverna.studio.engine.SweepAfterModelChangeTest
 com.geverna.studio.engine.SecondPictureTest
 com.geverna.studio.engine.MusicGatesTest
@@ -370,7 +365,6 @@ com.geverna.studio.engine.NodeStripOrderTest
 com.geverna.studio.engine.BlankPictureTest
 com.geverna.studio.engine.api.ApiRunWakeLockTest
 com.geverna.studio.engine.npu.VideoGateTest
-com.geverna.studio.engine.agent.ChatFitTest
 com.geverna.studio.engine.FixBaseMemoTest
 com.geverna.studio.engine.FixedPromptKeptTest
 com.geverna.studio.engine.music.StoppedDownloadCardTest
@@ -390,7 +384,6 @@ com.geverna.studio.engine.ui.LongDialogsScrollTest
 com.geverna.studio.engine.ModelFeaturesTest
 com.geverna.studio.engine.ExitEntryTest
 com.geverna.studio.engine.PackFallbackTest
-com.geverna.studio.engine.agent.ModelListForTest
 com.geverna.studio.engine.ImportGuardTest
 com.geverna.studio.engine.ContentFilterBlindTest
 com.geverna.studio.engine.DescribedNothingTest
@@ -409,12 +402,10 @@ com.geverna.studio.engine.CpuFeaturesTest
 com.geverna.studio.engine.VPredictionLaunchTest
 com.geverna.studio.engine.RunNoticeClearTest
 com.geverna.studio.engine.PrefsViewsTest
-com.geverna.studio.engine.agent.AgentKeySavedForTest
 com.geverna.studio.engine.InpaintCropTest
 com.geverna.studio.engine.LoraPartialTest
 com.geverna.studio.engine.music.MusicClipFailedTest
 com.geverna.studio.engine.LoraKohyaTest
-com.geverna.studio.engine.agent.AgentSessionStopTest
 com.geverna.studio.engine.ResultsUnreadTest
 com.geverna.studio.engine.KeepFailureTest
 com.geverna.studio.engine.Fp8Q8GgufTest
@@ -464,7 +455,6 @@ com.geverna.studio.engine.MossLayoutSnapTest
 com.geverna.studio.engine.ui.EmptyResultsTextTest
 com.geverna.studio.engine.npu.NpuFilesPartTest
 com.geverna.studio.engine.SharedIntentTest
-com.geverna.studio.engine.ui.AgentSetupSaveTest
 com.geverna.studio.engine.EngineStuckTest
 com.geverna.studio.engine.PromptPrefixTest
 com.geverna.studio.engine.MaskCutoutTest

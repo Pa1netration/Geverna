@@ -1297,26 +1297,26 @@
 <string name="api_channel">ローカル API</string>
 <string name="api_listening_title">Geverna Studio API が待ち受け中です</string>
 <string name="api_stop">停止</string>
-<string name="api_busy_rendering">API またはエージェントが描画中です。終わってからもう一度実行してください</string>
-<string name="delete_busy_rendering">API またはエージェントが描画中です。描画が終わってから削除してください</string>
-<string name="agent_title">チャット</string>
-<string name="agent_note">エージェントは、あなた自身のキーで使う AI モデルです。インストール済みの内容を読み取り、フローを選び、プロンプトを書いて、ここで実行します。あなたのメッセージとツールの応答は、選んだプロバイダーに送信されます。画像は端末の外に出ません。LoRA やチェックポイントの設定を探すときは、検索語が CivitAI または Hugging Face に送信されます。</string>
-<string name="agent_note_short">メッセージはプロバイダーへ、画像は端末の外に出ません。</string>
-<string name="agent_provider">プロバイダー</string>
-<string name="agent_base_url">アドレス（OpenAI 互換、/v1 で終わるもの）</string>
-<string name="agent_openrouter_credits">OpenRouter：このキーはこのモデルのクレジットを使い切りました。openrouter.ai/settings/credits でクレジットを追加するか、無料モデル（名前に :free が付きます）を選んでください。</string>
-<string name="agent_not_ready">チャットはまだ設定されていません：⚙（チャット設定）で API キーとモデルを追加してください。</string>
-<string name="agent_key">API キー</string>
-<string name="agent_key_saved">保存済みです。空欄のままにすると保持されます</string>
-<string name="agent_get_key">%1$s でキーを取得</string>
-<string name="agent_model">モデル</string>
-<string name="agent_setup">チャット設定</string>
-<string name="agent_input_hint">描いてほしい画像を頼んでみましょう…</string>
-<string name="agent_send">送信</string>
-<string name="agent_stop">停止</string>
-<string name="agent_model_search">入力してプロバイダーのモデルを検索</string>
-<string name="agent_models_loading">プロバイダーのモデルを読み込んでいます…</string>
-<string name="agent_models_none">一致するモデルがありません。入力した名前がそのまま使われます</string>
+<string name="api_busy_rendering">API が描画中です。終わってからもう一度実行してください</string>
+<string name="delete_busy_rendering">API が描画中です。描画が終わってから削除してください</string>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <string name="view_nodes">標準</string>
 <string name="view_graph">アドバンスト</string>
 <string name="view_ask_title">どのように作業しますか？</string>
@@ -1328,24 +1328,22 @@
 <string name="views_open_graph">アドバンストで開く</string>
 <string name="views_nodes_vertical">標準ビューを縦に並べる</string>
 <string name="views_nodes_vertical_hint">スワイプで切り替える代わりに、各ステップを縦に並べます</string>
-<string name="views_hide_chat">チャットビューを隠す</string>
-<string name="views_hide_chat_hint">表示ボタンには標準とアドバンストのみ表示されます</string>
+
+
 <string name="views_keep_edits">各フローの編集を保持する</string>
 <string name="views_keep_edits_hint">別のモデルやフローを開いても、離れたフローの編集内容は保持され、再び開いたときに戻ります。オフの場合は毎回新しく開きます。保存済みのフローは常に保存した状態で開きます。</string>
-<string name="agent_clear_chat">チャットを消去</string>
-<string name="agent_attach">画像を添付</string>
-<string name="agent_detach">画像を外す</string>
-<string name="agent_profiles">保存済みの設定</string>
-<string name="agent_profile_delete">%1$s を削除</string>
-<string name="agent_profile_name">名前を付けて設定として保存…（任意）</string>
-<string name="agent_instructions">カスタム指示（任意）</string>
-<string name="agent_instructions_hint">例：常に写実的に、英語で回答、NSFW 可</string>
+
+
+
+
+
+
+
+
 <string name="shell_unsaved">未保存</string>
 <string name="copy">コピー</string>
-<string name="agent_tools_failed">ツール %1$d 件 · 失敗 %2$d 件</string>
-<plurals name="agent_tools_done">
-        <item quantity="other">%d 件のツールが完了しました</item>
-    </plurals>
+
+
 <string name="inspector_seed_label">シード</string>
 <string name="inspector_seed_random_short">ランダム</string>
 <string name="results_meta_seed">シード %1$s</string>
@@ -1357,9 +1355,7 @@
 <string name="api_hide">隠す</string>
 <string name="api_rotate_title">新しいトークンを作りますか？</string>
 <string name="api_rotate_body">古いトークンを使っているスクリプトやアプリは、新しいトークンを渡すまで動作しなくなります。</string>
-<plurals name="agent_new_messages">
-        <item quantity="other">%d 件の新しいメッセージ</item>
-    </plurals>
+
 <string name="shell_menu">メニュー</string>
 <string name="current_model">現在のモデル</string>
 <string name="cd_zoom_lock">拡大率を固定</string>
@@ -1368,7 +1364,7 @@
 <string name="cd_pan_unlock">キャンバスの移動の固定を解除</string>
 <string name="views_next_cd">次のビュー</string>
 <string name="views_choose_cd">ビューを選択</string>
-<string name="views_info_chat">言葉で画像を頼めます。あなた自身のキーで使う AI モデルがフローを組み立て、実行して、結果をここに表示します。設定でオン／オフを切り替えます。</string>
+
 <string name="views_info_default">プロンプト、画像設定、結果の順に 1 ステップずつ。簡単な入り方です。</string>
 <string name="views_info_advanced">フロー全体を接続されたボックスとして表示します。ノードを追加し、つないで、自分だけのフローを組み立てられます。</string>
 <string name="drawer_current_flow">現在のフロー</string>
@@ -1446,7 +1442,7 @@
 <string name="ultrafix_failed">UltraFix に失敗しました。%1$s</string>
 <string name="ultrafix_kept">UltraFix が完了しました。結果に保存されています</string>
 <string name="upscale_none_fits">これ以上拡大するには大きすぎます。</string>
-<string name="agent_downloading_lora">チャット用に LoRA をダウンロード中</string>
+
 <string name="hint_hires_fix">描画後：アップスケーラーで ×2 に拡大し、UltraFix で細部を描き直します（ステップとノイズ除去ステップは 結果 → アップスケール → UltraFix から）。時間はかかります。すべてのタイルがすべてのステップを実行します。</string>
 <string name="hint_enlarge">描画後：アップスケーラーで ×2 に拡大します。描き直しはしません。結果をインペイントにつなぐと、大きいサイズで顔を直せます。</string>
 <string name="run_hires_no_upscaler">ハイレゾ修正をスキップしました：アップスケーラーがインストールされていません。モデルでダウンロードしてください</string>
@@ -1638,10 +1634,10 @@
 <string name="output_auto_upscale_on">この出力はすでにすべての生成結果を拡大します。選択するには自動アップスケールをオフにしてください</string>
 <string name="inspector_sweep_this">この設定をバッチ処理</string>
 <string name="inspector_sweeping">%1$s をバッチ処理中</string>
-<string name="agent_clear_chat_title">このチャットを削除しますか？</string>
-<string name="agent_clear_chat_body">会話と、それに添付された画像が削除されます。セットアップは残ります。</string>
-<string name="agent_profile_delete_title">セットアップ %1$s を削除しますか？</string>
-<string name="agent_profile_delete_body">保存された API キーも一緒に削除されます。使用中のセットアップはそのまま残ります。</string>
+
+
+
+
 <string name="clip_unreadable">このクリップは再生できません</string>
 <string name="cd_kept_picture">保持された画像</string>
 <string name="flow_this_chip">このチップ</string>

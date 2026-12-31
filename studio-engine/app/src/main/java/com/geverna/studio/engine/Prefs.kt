@@ -75,7 +75,9 @@ object Prefs {
             .getBoolean(KEY_DIT_LIVE_PREVIEW, true)
         contentFilter = true
         val p = context.studioPrefs(FILE, Context.MODE_PRIVATE)
-        defaultView = MainView.entries.firstOrNull { it.name == p.getString(KEY_VIEW, null) }
+        val savedView = p.getString(KEY_VIEW, null)
+        defaultView = if (savedView == "AGENT") MainView.NODES else MainView.entries.firstOrNull { it.name == savedView }
+        if (savedView == "AGENT") p.edit().putString(KEY_VIEW, MainView.NODES.name).apply()
         // ⭐ Top to bottom for NEW users (the user, 2026-10-13); someone who has already been asked
         // which view to open on keeps the side-to-side pages they had. Written once either way, so
         // the answer never changes under them.
@@ -88,7 +90,6 @@ object Prefs {
         val fresh = freshInstall(context)
         if (!p.contains(KEY_START_MODEL)) p.edit().putBoolean(KEY_START_MODEL, fresh && !p.contains(KEY_VIEW)).apply()
         startModelAsk = fresh && p.getBoolean(KEY_START_MODEL, false)
-        hideChat = p.getBoolean(KEY_HIDE_CHAT, false)
         moreOptionsOpen = p.getBoolean(KEY_MORE_OPTIONS, false)
         samplingOpen = p.getBoolean(KEY_SAMPLING_OPEN, false)
         postOpen = p.getBoolean(KEY_POST_OPEN, false)
@@ -214,7 +215,6 @@ object Prefs {
 
     private const val KEY_VIEW = "default_view"
     private const val KEY_NODES_VERTICAL = "nodes_vertical"
-    private const val KEY_HIDE_CHAT = "hide_chat"
     private const val KEY_MORE_OPTIONS = "more_options_open"
     private const val KEY_SAMPLING_OPEN = "sampling_open"
     private const val KEY_NEGATIVE_OPEN = "negative_open"
@@ -258,15 +258,6 @@ object Prefs {
         context.studioPrefs(FILE, Context.MODE_PRIVATE).edit().putBoolean(KEY_NODES_VERTICAL, value).apply()
     }
 
-    /** ⭐ Chat taken off the view button (the user, 2026-10-13): Default and Advanced only. */
-    @Volatile var hideChat: Boolean = false
-        private set
-
-    fun setHideChat(context: Context, value: Boolean) {
-        hideChat = value
-        context.studioPrefs(FILE, Context.MODE_PRIVATE).edit().putBoolean(KEY_HIDE_CHAT, value).apply()
-    }
-
     // ---- the LoRA browser (`docs/LORA-BROWSER.md`) ---------------------------
 
     private const val KEY_CIVITAI_KEY = "civitai_api_key"
@@ -287,7 +278,7 @@ object Prefs {
     fun setCivitaiKey(context: Context, value: String) {
         civitaiKey = value.trim()
         val e = context.studioPrefs(FILE, Context.MODE_PRIVATE).edit()
-        val sealed = civitaiKey.takeIf { it.isNotEmpty() }?.let { runCatching { com.geverna.studio.engine.agent.KeyVault.seal(it) }.getOrNull() }
+        val sealed = civitaiKey.takeIf { it.isNotEmpty() }?.let { runCatching { com.geverna.studio.engine.KeyVault.seal(it) }.getOrNull() }
         when {
             civitaiKey.isEmpty() -> e.remove(KEY_CIVITAI_KEY).remove(KEY_CIVITAI_SEALED)
             sealed != null -> e.putString(KEY_CIVITAI_SEALED, sealed).remove(KEY_CIVITAI_KEY)
@@ -298,15 +289,15 @@ object Prefs {
     }
 
     /**
-     * ⭐ Sealed with the agent's [agent.KeyVault] (AES-GCM, key in the Android Keystore), as the LLM key is: it sat in
+     * ⭐ Sealed with the agent's [KeyVault] (AES-GCM, key in the Android Keystore), as the LLM key is: it sat in
      * plain prefs. ⚠ A key saved plain by an older build is read, then sealed in place.
      */
     private fun loadCivitaiKey(context: Context): String {
         val p = context.studioPrefs(FILE, Context.MODE_PRIVATE)
-        p.getString(KEY_CIVITAI_SEALED, null)?.let { s -> runCatching { com.geverna.studio.engine.agent.KeyVault.open(s) }.getOrNull()?.let { return it } }
+        p.getString(KEY_CIVITAI_SEALED, null)?.let { s -> runCatching { com.geverna.studio.engine.KeyVault.open(s) }.getOrNull()?.let { return it } }
         val plain = p.getString(KEY_CIVITAI_KEY, null).orEmpty()
         if (plain.isNotEmpty()) {
-            runCatching { com.geverna.studio.engine.agent.KeyVault.seal(plain) }.getOrNull()?.let { sealed ->
+            runCatching { com.geverna.studio.engine.KeyVault.seal(plain) }.getOrNull()?.let { sealed ->
                 p.edit().putString(KEY_CIVITAI_SEALED, sealed).remove(KEY_CIVITAI_KEY).apply()
             }
         }
@@ -777,8 +768,8 @@ object Prefs {
  * library's three, then the three views of one flow. ⚠ The ORDER is the 3 × 2 tile grid's.
  */
 enum class MainView {
-    MODELS, FLOWS, RESULTS, AGENT, NODES, GRAPH;
+    MODELS, FLOWS, RESULTS, NODES, GRAPH;
 
     /** ⭐ A view of the flow (Agent · Nodes · Graph), not a library destination. */
-    val isCanvas get() = this == AGENT || this == NODES || this == GRAPH
+    val isCanvas get() = this == NODES || this == GRAPH
 }

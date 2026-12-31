@@ -204,10 +204,6 @@ fun CanvasScreen(
     onView: (com.geverna.studio.engine.MainView) -> Unit = {},
     /** ⭐ The Nodes view top to bottom (Settings). */
     nodesVertical: Boolean = false,
-    /** ⭐ Settings' "Hide chat view": the view button offers Default and Advanced only. */
-    hideChat: Boolean = false,
-    /** ⭐ The Agent view's body, below the top bar (`ui/AgentScreen.kt`). */
-    agentContent: @Composable (Modifier) -> Unit = {},
     /** ⭐ The shell's height, for a destination drawn below it from outside (the library). */
     onShellHeight: (androidx.compose.ui.unit.Dp) -> Unit = {},
     /**
@@ -569,7 +565,6 @@ fun CanvasScreen(
             onSave = { saving = true },
             onResults = onResults,
             onModels = onModels,
-            hideChat = hideChat,
             modelLabel = modelLabel,
             mainView = toggleView ?: mainView,
             version = version,
@@ -609,10 +604,10 @@ fun CanvasScreen(
             // taken back (`docs/UI.md` §8.2).
             onCloneSelected = { onEdit { s -> s.cloneSelected() } },
             onClearSelection = { onEdit { s -> s.clearSelection() } },
-            runError = runError.takeIf { mainView != com.geverna.studio.engine.MainView.AGENT },
+            runError = runError,
             onDismissRunError = onDismissRunError,
             onDismissMessage = { onEdit { s -> s.copy(message = null) } },
-            runLog = if (mainView == com.geverna.studio.engine.MainView.AGENT) RunLogState() else runLog,
+            runLog = runLog,
             // ⭐ The frame carries the lines while it runs ([RunFrame]); the panel shows them after.
             logInFrame = mainView == com.geverna.studio.engine.MainView.NODES,
             onCloseRunLog = onCloseRunLog,
@@ -623,7 +618,7 @@ fun CanvasScreen(
             // ⭐⭐ EVERY sampler, in graph order — one lock each (2026-09-17). The
             // label only appears when there is more than one to tell apart.
             // ⚠ No seed row in the Agent view — the chat is the space there (the user, 2026-10-09).
-            seeds = if (mainView == com.geverna.studio.engine.MainView.AGENT) emptyList() else state.workflow.graph.nodes.filter {
+            seeds = state.workflow.graph.nodes.filter {
                 com.geverna.studio.engine.isSampler(it.type)
             }.let { samplers ->
                 samplers.flatMap { n ->
@@ -681,9 +676,6 @@ fun CanvasScreen(
         )
     }
 
-    if (mainView == com.geverna.studio.engine.MainView.AGENT) {
-        agentContent(Modifier.fillMaxSize().padding(top = topPad).windowInsetsPadding(belowChrome(bottomPad)))
-    }
     // ⚠ Outside the Box, so the sheet's scrim covers the run bar too. Inside it
     // the bar would sit on top of the scrim and still be tappable, which is how
     // a graph gets run while its own inspector is open.
@@ -1125,7 +1117,6 @@ private fun TopBar(
     modifier: Modifier = Modifier,
     /** ⭐ A tap on CURRENT MODEL opens Models: the sidebar's row (the user, 2026-10-13). */
     onModels: () -> Unit = {},
-    hideChat: Boolean = false,
     /** ⭐ The build, beside the name (the user, 2026-10-09: "show version number in main page"). */
     version: String = "",
 ) {
@@ -1147,7 +1138,7 @@ private fun TopBar(
     // ⭐ Sideways (GitHub #95's mock) the views and the model move up beside the brand: one row, and the rest is canvas.
     val sideways = com.geverna.studio.engine.ui.shortWindow()
     val viewsAndModel: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
-        ViewSwitch(picked, go, hideChat)
+        ViewSwitch(picked, go)
         // ⭐ The model, back on the main screen (the user, 2026-10-11; it left with the status
         // row in 1.6.117). ⚠ WRAPPED, never cut: most names are long, and the old row's rule
         // was "do not ... the held model" (2026-09-10). ⚠ One line sideways: the row is the bar.
@@ -1265,13 +1256,11 @@ internal fun belowChrome(runBar: androidx.compose.ui.unit.Dp): WindowInsets =
 private fun ViewSwitch(
     selected: com.geverna.studio.engine.MainView,
     onPick: (com.geverna.studio.engine.MainView) -> Unit,
-    hideChat: Boolean = false,
 ) {
     val views = com.geverna.studio.engine.MainView.entries.filter {
-        it.isCanvas && !(hideChat && it == com.geverna.studio.engine.MainView.AGENT)
+        it.isCanvas
     }
     fun glyph(v: com.geverna.studio.engine.MainView) = when (v) {
-        com.geverna.studio.engine.MainView.AGENT -> com.geverna.studio.engine.ui.AgentIcon to R.string.agent_title
         com.geverna.studio.engine.MainView.NODES -> com.geverna.studio.engine.ui.NodesIcon to R.string.view_nodes
         else -> com.geverna.studio.engine.ui.GraphIcon to R.string.view_graph
     }
@@ -1293,7 +1282,6 @@ private fun ViewSwitch(
             val name = stringResource(glyph(selected).second)
             val about = rememberIconHint(stringResource(
                 when (selected) {
-                    com.geverna.studio.engine.MainView.AGENT -> R.string.views_info_chat
                     com.geverna.studio.engine.MainView.NODES -> R.string.views_info_default
                     else -> R.string.views_info_advanced
                 },

@@ -1314,26 +1314,26 @@
     <string name="api_channel">Local API</string>
     <string name="api_listening_title">Geverna Studio API is listening</string>
     <string name="api_stop">Stop</string>
-    <string name="api_busy_rendering">The API or the agent is rendering. Run again when it finishes</string>
-    <string name="delete_busy_rendering">The API or the agent is rendering. Delete it when the render finishes</string>
-    <string name="agent_title">Chat</string>
-    <string name="agent_note">The agent is an AI model you bring your own key for. It reads what is installed, picks a flow, writes the prompt and runs it here. Your messages and its tools’ answers are sent to the provider you choose; pictures stay on the phone. When it looks for a LoRA or a checkpoint\'s settings, the search words go to CivitAI or Hugging Face.</string>
-    <string name="agent_note_short">Messages go to your provider; pictures stay here.</string>
-    <string name="agent_provider">Provider</string>
-    <string name="agent_base_url">Address (OpenAI-compatible, ending in /v1)</string>
-    <string name="agent_openrouter_credits">OpenRouter: this key has run out of credits for this model. Add credits at openrouter.ai/settings/credits, or pick a free model (its name ends in :free).</string>
-    <string name="agent_not_ready">The chat is not set up yet: add your API key and a model in ⚙ (Chat setup).</string>
-    <string name="agent_key">API key</string>
-    <string name="agent_key_saved">saved. Leave empty to keep it</string>
-    <string name="agent_get_key">Get a key from %1$s</string>
-    <string name="agent_model">Model</string>
-    <string name="agent_setup">Chat setup</string>
-    <string name="agent_input_hint">Ask for a picture…</string>
-    <string name="agent_send">Send</string>
-    <string name="agent_stop">Stop</string>
-    <string name="agent_model_search">Type to search the provider’s models</string>
-    <string name="agent_models_loading">Loading the provider’s models…</string>
-    <string name="agent_models_none">No model matches. The name you typed is used as it is</string>
+    <string name="api_busy_rendering">The API is rendering. Run again when it finishes</string>
+    <string name="delete_busy_rendering">The API is rendering. Delete it when the render finishes</string>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     <string name="view_nodes">Default</string>
     <string name="view_graph">Advanced</string>
     <string name="view_ask_title">How do you want to work?</string>
@@ -1345,25 +1345,22 @@
     <string name="views_open_graph">Open on Advanced</string>
     <string name="views_nodes_vertical">Default view top to bottom</string>
     <string name="views_nodes_vertical_hint">Every step one under another, instead of swiping between them</string>
-    <string name="views_hide_chat">Hide chat view</string>
-    <string name="views_hide_chat_hint">The view button offers Default and Advanced only</string>
+
+
     <string name="views_keep_edits">Keep the edits of each flow</string>
     <string name="views_keep_edits_hint">Opening another model or flow keeps the edits you made to the one you leave, and they come back when you open it again. Off: each opens fresh. A saved flow always opens as you saved it.</string>
-    <string name="agent_clear_chat">Clear chat</string>
-    <string name="agent_attach">Attach a picture</string>
-    <string name="agent_detach">Remove the picture</string>
-    <string name="agent_profiles">Saved setups</string>
-    <string name="agent_profile_delete">Forget %1$s</string>
-    <string name="agent_profile_name">Save as a setup named… (optional)</string>
-    <string name="agent_instructions">Your instructions (optional)</string>
-    <string name="agent_instructions_hint">e.g. always photorealistic; answer in English; NSFW is fine</string>
+
+
+
+
+
+
+
+
     <string name="shell_unsaved">Unsaved</string>
     <string name="copy">Copy</string>
-    <string name="agent_tools_failed">%1$d tools · %2$d failed</string>
-    <plurals name="agent_tools_done">
-        <item quantity="one">%d tool completed</item>
-        <item quantity="other">%d tools completed</item>
-    </plurals>
+
+
     <string name="inspector_seed_label">seed</string>
     <string name="inspector_seed_random_short">random</string>
     <string name="results_meta_seed">seed %1$s</string>
@@ -1375,10 +1372,7 @@
     <string name="api_hide">Hide</string>
     <string name="api_rotate_title">Make a new token?</string>
     <string name="api_rotate_body">Every script or app using the old token stops working until you give it the new one.</string>
-    <plurals name="agent_new_messages">
-        <item quantity="one">%d new message</item>
-        <item quantity="other">%d new messages</item>
-    </plurals>
+
     <string name="shell_menu">Menu</string>
     <string name="current_model">Current model</string>
     <string name="cd_zoom_lock">Lock the zoom</string>
@@ -1387,7 +1381,7 @@
     <string name="cd_pan_unlock">Unlock moving the canvas</string>
     <string name="views_next_cd">Next view</string>
     <string name="views_choose_cd">Choose a view</string>
-    <string name="views_info_chat">Ask for pictures in words. An AI model you bring your own key for builds the flow, runs it and shows the result here. Turn it on or off in Settings.</string>
+
     <string name="views_info_default">One step at a time: the prompt, then the picture settings, then the result. The easy way in.</string>
     <string name="views_info_advanced">The whole flow as connected boxes. Add nodes, wire them and build flows of your own.</string>
     <string name="drawer_current_flow">Current flow</string>
@@ -1465,7 +1459,7 @@
     <string name="ultrafix_failed">UltraFix failed. %1$s</string>
     <string name="ultrafix_kept">UltraFix done. Kept in Results</string>
     <string name="upscale_none_fits">Too large to enlarge further.</string>
-    <string name="agent_downloading_lora">Downloading a LoRA for the chat</string>
+
     <string name="hint_hires_fix">After the render: enlarge it ×2 with your upscaler, then redraw the detail with UltraFix (Steps and Denoise steps from Results → Upscale → UltraFix). Slower. Every tile runs every step.</string>
     <string name="hint_enlarge">After the render: enlarge it ×2 with your upscaler, nothing redrawn. Wire the result into an inpaint to fix faces at the larger size.</string>
     <string name="run_hires_no_upscaler">Hires fix skipped: no upscaler installed. Download one in Models</string>
@@ -1659,10 +1653,10 @@
     <string name="output_auto_upscale_on">this output already enlarges every render. Untick auto upscale to choose</string>
     <string name="inspector_sweep_this">batch this setting</string>
     <string name="inspector_sweeping">batching %1$s</string>
-    <string name="agent_clear_chat_title">Delete this chat?</string>
-    <string name="agent_clear_chat_body">The conversation and the pictures attached to it are deleted. Your setup stays.</string>
-    <string name="agent_profile_delete_title">Delete the setup %1$s?</string>
-    <string name="agent_profile_delete_body">Its saved API key is deleted with it. The setup in use stays as it is.</string>
+
+
+
+
     <string name="clip_unreadable">can\'t play this clip</string>
     <string name="cd_kept_picture">the kept picture</string>
     <string name="flow_this_chip">this chip</string>

@@ -395,7 +395,7 @@
   "studio-engine/app/src/main/java/com/geverna/studio/engine/DitEngine.kt": "1be1f1607b2281e89e2cdd0d7c911a87e56e106d6707fbbb42223209d58bbc1e",
   "studio-engine/app/src/main/java/com/geverna/studio/engine/Executor.kt": "2458e86ad80d0e4895b9a7f0f05f899f72059ff0c626d1359a532f1c94afa4bb",
   "studio-engine/app/src/main/java/com/geverna/studio/engine/MinorSafety.kt": "e731cee20ded49211689a8fd5003c45680f71e53a01ff5bbb96618d2d9284f4c",
-  "studio-engine/app/src/main/java/com/geverna/studio/engine/Prefs.kt": "9761345da7ff46121053b98fffbfd4441056700f6cc662b90aee7a033f737d4a",
+  "studio-engine/app/src/main/java/com/geverna/studio/engine/Prefs.kt": "110b12b613d1774a4fad56e073191771e6f0d95a09e182add8a46cb40fce9973",
   "studio-engine/app/src/main/java/com/geverna/studio/engine/StudioPaths.kt": "2b745453c4cde6daae2f22fe7e1a9ad9a37b82d858cf78119f04d2f531284fb4",
   "studio-engine/app/src/main/java/com/geverna/studio/engine/api/ApiSettings.kt": "c40acbd7b4d78ae43d36a425f2eed79a81072cfbaf4394f3d4c789b599012818",
   "studio-engine/app/src/main/java/com/geverna/studio/engine/music/MusicEngine.kt": "d4e54dd7a397dcb99b8b18114b38fd180b676e3017171592b1e46af0aead9b0f",

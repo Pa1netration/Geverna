@@ -3770,10 +3770,7 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
         // ⭐ What is missing is DOWNLOADING (a run beside a download, GitHub #68): say so, never offer it again.
         val m = missingModel
         if (m != null && m.installId == installing) {
-            // ⭐ The popup, with its progress ([downloadShownAgain]); the chat gets the sentence, it has no use for a popup.
-            if (!agentRunning) return false
-            missingModel = null
-            runError = text(R.string.run_download_named, m.label)
+            return false
         } else runAskedFor = m
         return false
     }
@@ -3784,7 +3781,7 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
      * download that is not its own: that one is still named in the line.
      */
     private fun downloadShownAgain(): Boolean {
-        if (agentRunning || missingModel != null) return false
+        if (missingModel != null) return false
         firstMissingOrAsk()
         if (missingModel?.installId == installing) return true
         missingModel = null
@@ -6867,20 +6864,6 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * ⭐⭐ The agent (`docs/AGENT-API.md` §4): its chat lives here so it survives the panel
-     * closing. It edits and runs THIS canvas ([com.geverna.studio.engine.agent.VmCanvasHost]), so its
-     * renders autosave to Results like any Run.
-     */
-    val agent: com.geverna.studio.engine.agent.AgentSession by lazy {
-        com.geverna.studio.engine.agent.AgentSession(
-            getApplication(),
-            com.geverna.studio.engine.api.ApiCore(getApplication(), ops, holder = "agent"),
-            com.geverna.studio.engine.agent.VmCanvasHost(this),
-            viewModelScope,
-        )
-    }
-
-    /**
      * ⭐⭐ Which of the three views is showing (the user's design, 2026-10-08) — Agent, Nodes (the
      * inspector's pages, full screen) or Graph. Opens on [Prefs.defaultView]; until the person has
      * chosen one, on Nodes with the question asked ([askView]).
@@ -6893,9 +6876,6 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
     var defaultViewChoice by mutableStateOf(Prefs.defaultView ?: MainView.NODES)
         private set
     var nodesVertical by mutableStateOf(Prefs.nodesVertical)
-        private set
-    /** ⭐ Settings' "Hide chat view" ([Prefs.hideChat]). */
-    var hideChat by mutableStateOf(Prefs.hideChat)
         private set
 
     /**
@@ -6914,8 +6894,7 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
     val canvasView: MainView get() = if (mainView.isCanvas) mainView else lastFlowView
 
     fun showView(view: MainView) {
-        // ⚠ Chat hidden: nothing lands on it, whoever asks.
-        val v = if (view == MainView.AGENT && hideChat) MainView.NODES else view
+        val v = view
         // ⚠ The Nodes view pages by `editing`; carried into Graph it would open the sheet at once.
         if (v == MainView.GRAPH && mainView != MainView.GRAPH) editCanvas { it.copy(editing = null) }
         if (v.isCanvas) lastFlowView = v
@@ -6981,33 +6960,8 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
         nodesVertical = on
     }
 
-    fun chooseHideChat(on: Boolean) {
-        Prefs.setHideChat(getApplication(), on)
-        hideChat = on
-        if (on && lastFlowView == MainView.AGENT) lastFlowView = MainView.NODES
-        if (on && mainView == MainView.AGENT) showView(MainView.NODES)
-    }
-
-    // ⭐ The agent's handle on the canvas (`agent/CanvasHost.kt`) — thin, so the rules stay here.
-    internal val installingNow: Boolean get() = installing != null
-    /** ⚠ The newest install was cancelled: the next one's start clears it. */
-    internal val installCancelled: Boolean get() = cancelInstall
     /** ⭐ A render has the canvas: no other flow replaces it ([refuseWhileRendering]). */
     internal val renderingNow: Boolean get() = runLog.running || renderStarting
-    internal fun openForAgent(w: Workflow, recipeId: String?) {
-        openWorkflow(w)
-        openedRecipeId = recipeId
-    }
-    internal fun runJobNow(): kotlinx.coroutines.Job? = runJob
-
-    /** ⚠ True while the AGENT's `run` tool is waiting on a canvas Run — its tool reports the result. */
-    @Volatile internal var agentRunning = false
-
-    /**
-     * ⭐⭐ Where a finished Run's picture is shown (the user's call, 2026-10-08): the Nodes view
-     * turns to the output node; Run pressed in the Agent view puts the picture in the chat; a run
-     * the AGENT started reports through its own tool; Graph stays put — a builder keeps their place.
-     */
     /**
      * ⭐⭐ A chain's PARTS, kept beside the film (GitHub #29, the user's call 2026-10-15: "keep all
      * automatically", with the picture each started from). One group in Results, in graph order:
@@ -7036,18 +6990,14 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun afterCanvasRun(r: GraphRun) {
-        if (r.error != null || agentRunning) return
+        if (r.error != null) return
         val outs = canvas.workflow.graph.nodes.filter { it.type == MediaOutputNode.name && r.outputs[it.id] != null }
         val first = outs.firstOrNull() ?: return
         when (mainView) {
             MainView.NODES -> editCanvas { it.copy(editing = first.id) }
-            MainView.AGENT -> agent.showPictures(
-                outs.mapNotNull { n -> canvas.previews[n.id]?.first?.let { ops.images.get(it) } },
-            )
             else -> Unit
         }
     }
-    internal fun imageOf(id: String): android.graphics.Bitmap? = ops.images.get(id)
 
     /** ⭐ Settings → API (`docs/AGENT-API.md`): on/off, its token and where it listens. */
     var apiOn by mutableStateOf(com.geverna.studio.engine.api.ApiSettings.enabled(app))
@@ -12889,12 +12839,11 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
         // (the user's call, 2026-10-10). Elsewhere a sweep shows the canvas — [runCanvas]'s rule.
         // ⭐ …and a Default view run focuses its output page too, where the run's frame is drawn
         // (2026-10-10) — the other pages stay a swipe away.
-        val output = if (mainView == MainView.AGENT || mainView == MainView.NODES) {
+        val output = if (mainView == MainView.NODES) {
             canvas.workflow.graph.nodes.lastOrNull { it.type == MediaOutputNode.name }?.id
         } else null
         runStartsOn = output
         canvas = canvas.copy(editing = output, cropRequest = null)
-        if (output != null && mainView == MainView.AGENT) showView(MainView.NODES)
         val axes = BatchParams.axesOf(canvas.workflow.graph)
         if (axes.isEmpty()) { runCanvas(); return }
         runStartsOn = null

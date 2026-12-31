@@ -33,10 +33,11 @@ class PrefsViewsTest {
         assertFalse(Prefs.nodesVertical)
     }
 
+
     @Test
-    fun hideChatIsRemembered() {
-        Prefs.setHideChat(ctx, true)
-        Prefs.load(ctx)
-        assertTrue(Prefs.hideChat)
+    fun retiredChatIsNotAView() {
+        assertFalse(MainView.entries.any { it.name == "AGENT" })
+        assertTrue(MainView.NODES.isCanvas)
+        assertTrue(MainView.GRAPH.isCanvas)
     }
 }

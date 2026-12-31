@@ -19,7 +19,7 @@ class ClipClockTest {
 
     @Test
     fun theOtherViewsDoNotTick() {
-        for (v in listOf(MainView.NODES, MainView.AGENT)) {
+        for (v in listOf(MainView.NODES, MainView.MODELS, MainView.FLOWS, MainView.RESULTS)) {
             assertFalse("$v", clipClockRuns(v, covered = false, hasClips = true))
         }
     }

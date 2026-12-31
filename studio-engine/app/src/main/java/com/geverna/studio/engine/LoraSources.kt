@@ -653,7 +653,7 @@ object LoraSources {
      */
     internal fun bearer(key: String): String {
         val k = key.trim()
-        if (!com.geverna.studio.engine.agent.LlmClient.keyReads(k)) throw Failure.BadKey()
+        if (!k.all { it in ' '..'~' }) throw Failure.BadKey()
         return "Bearer $k"
     }
 

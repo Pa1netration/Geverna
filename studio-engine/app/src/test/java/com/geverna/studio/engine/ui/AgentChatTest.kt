@@ -1,6 +1,5 @@
 package com.geverna.studio.engine.ui
 
-import com.geverna.studio.engine.agent.ChatItem
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -40,19 +39,5 @@ class AgentChatTest {
         assertEquals(listOf(MdBlock.Code("a = 1")), markdownBlocks("```\na = 1"))
     }
 
-    @Test
-    fun consecutiveToolsFoldIntoOneGroup() {
-        val items = listOf(
-            ChatItem.User("go"),
-            ChatItem.Tool("list_models", "", true),
-            ChatItem.Tool("new_flow", "txt2img", true),
-            ChatItem.Assistant("ok"),
-            ChatItem.Tool("run", "", false),
-        )
-        val b = chatBlocks(items)
-        assertEquals(4, b.size)
-        assertEquals(2, (b[1] as ChatBlock.Tools).tools.size)
-        assertEquals("t1", b[1].key)
-        assertEquals(1, (b[3] as ChatBlock.Tools).tools.size)
-    }
+
 }

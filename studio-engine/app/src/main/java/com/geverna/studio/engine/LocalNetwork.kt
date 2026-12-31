@@ -28,8 +28,7 @@ object LocalNetwork {
 
     /** ⭐ Whether something the person left on needs it: the API, the agent's own server, a download address. */
     fun inUse(ctx: Context): Boolean =
-        com.geverna.studio.engine.api.ApiSettings.enabled(ctx) || isLan(Prefs.downloadBase) ||
-            isLan(com.geverna.studio.engine.agent.AgentConfig.load(ctx).baseUrl)
+        com.geverna.studio.engine.api.ApiSettings.enabled(ctx) || isLan(Prefs.downloadBase)
 
     /**
      * ⚠ Pure, no DNS: whether [url]'s host is a device on the local network, i.e. a private or link-local address, a

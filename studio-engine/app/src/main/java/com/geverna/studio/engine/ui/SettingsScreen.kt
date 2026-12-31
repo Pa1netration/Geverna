@@ -153,8 +153,6 @@ fun SettingsScreen(
     onDefaultView: (com.geverna.studio.engine.MainView) -> Unit = {},
     nodesVertical: Boolean = false,
     onNodesVertical: (Boolean) -> Unit = {},
-    hideChat: Boolean = false,
-    onHideChat: (Boolean) -> Unit = {},
     /** ⭐ The header's ☰ — the sidebar, from inside the sheet, as on Models / Flows / Results. */
     onMenu: (() -> Unit)? = null,
     onDownloadBase: (String) -> Unit = {},
@@ -357,11 +355,6 @@ fun SettingsScreen(
                     com.geverna.studio.engine.canvas.BoolKnobRow(
                         stringResource(R.string.views_nodes_vertical), stringResource(R.string.views_nodes_vertical_hint),
                         nodesVertical, onNodesVertical,
-                    )
-                    androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                    com.geverna.studio.engine.canvas.BoolKnobRow(
-                        stringResource(R.string.views_hide_chat), stringResource(R.string.views_hide_chat_hint),
-                        hideChat, onHideChat,
                     )
                     // ⭐ Saved #8050 (the user, 2026-11-14): the per-model flow drafts can be turned off ([Prefs.keepFlowEdits]).
                     if (lowRam != null) {

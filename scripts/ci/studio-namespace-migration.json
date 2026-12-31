@@ -768,41 +768,6 @@
       "old_sha256": "c2ec9db6e6a9f122f6ff5a69a19b5fadff843f1e8a84a5921d3617eb43714e93"
     },
     {
-      "old": "studio-engine/app/src/main/java/com/abrah/nightmare/agent/Agent.kt",
-      "new": "studio-engine/app/src/main/java/com/geverna/studio/engine/agent/Agent.kt",
-      "old_sha256": "8555d9e06fd8aba4dd60e86b35660b601a85c6721dbe2153756f6348c32472db"
-    },
-    {
-      "old": "studio-engine/app/src/main/java/com/abrah/nightmare/agent/AgentConfig.kt",
-      "new": "studio-engine/app/src/main/java/com/geverna/studio/engine/agent/AgentConfig.kt",
-      "old_sha256": "536d686fe197bc2dba7ddd7e8639b35c3ce9ab422d794c183bbb8d15e836e194"
-    },
-    {
-      "old": "studio-engine/app/src/main/java/com/abrah/nightmare/agent/AgentSession.kt",
-      "new": "studio-engine/app/src/main/java/com/geverna/studio/engine/agent/AgentSession.kt",
-      "old_sha256": "23397e328c144d5734f7fe55058ee94456f762a633c8b545d55916733dae7783"
-    },
-    {
-      "old": "studio-engine/app/src/main/java/com/abrah/nightmare/agent/AgentTools.kt",
-      "new": "studio-engine/app/src/main/java/com/geverna/studio/engine/agent/AgentTools.kt",
-      "old_sha256": "41c3d1d6961247cd01106cd48ebc83e198698d17d545bcf1991c8dd86193bbde"
-    },
-    {
-      "old": "studio-engine/app/src/main/java/com/abrah/nightmare/agent/CanvasHost.kt",
-      "new": "studio-engine/app/src/main/java/com/geverna/studio/engine/agent/CanvasHost.kt",
-      "old_sha256": "b9c50a333b6ec1bc21347250844692a7f6e044ae6590d9a652c62822a871af2d"
-    },
-    {
-      "old": "studio-engine/app/src/main/java/com/abrah/nightmare/agent/LlmClient.kt",
-      "new": "studio-engine/app/src/main/java/com/geverna/studio/engine/agent/LlmClient.kt",
-      "old_sha256": "49365f306cc93ee06760a0f55cd5fdebad75fabe6c2850390cc81e09e60da63e"
-    },
-    {
-      "old": "studio-engine/app/src/main/java/com/abrah/nightmare/agent/PickedForAgent.kt",
-      "new": "studio-engine/app/src/main/java/com/geverna/studio/engine/agent/PickedForAgent.kt",
-      "old_sha256": "4bff41b343ab248462554a1e9910087017a9c566276224ae9f4de6fd0004417b"
-    },
-    {
       "old": "studio-engine/app/src/main/java/com/abrah/nightmare/api/A1111.kt",
       "new": "studio-engine/app/src/main/java/com/geverna/studio/engine/api/A1111.kt",
       "old_sha256": "22bf999c74bad95e57d9276e6d7a4443986cd5c4c3760248969a5760a8212b68"
@@ -1463,11 +1428,6 @@
       "old_sha256": "c221eaf2ad9eed99e203b3134b0c89f37e02605a366ab9b6c8de1366bf50c787"
     },
     {
-      "old": "studio-engine/app/src/main/java/com/abrah/nightmare/ui/AgentScreen.kt",
-      "new": "studio-engine/app/src/main/java/com/geverna/studio/engine/ui/AgentScreen.kt",
-      "old_sha256": "d9db2a725eb8a43364225bc8f60f510993b53d7779d4d4520309d63dd02c23b1"
-    },
-    {
       "old": "studio-engine/app/src/main/java/com/abrah/nightmare/ui/Aurora.kt",
       "new": "studio-engine/app/src/main/java/com/geverna/studio/engine/ui/Aurora.kt",
       "old_sha256": "0cc7d98949bde3db2cc7fa47c5a9ed25012c031e127d6cc7e7333789c7bac0ab"
@@ -1741,11 +1701,6 @@
       "old": "studio-engine/app/src/test/java/com/abrah/nightmare/AddObjectsTest.kt",
       "new": "studio-engine/app/src/test/java/com/geverna/studio/engine/AddObjectsTest.kt",
       "old_sha256": "a2cb02f9c015efa942a3b0f9bab24928fc27552827aa67b0a7ec41af5317e481"
-    },
-    {
-      "old": "studio-engine/app/src/test/java/com/abrah/nightmare/AgentScreenshotTest.kt",
-      "new": "studio-engine/app/src/test/java/com/geverna/studio/engine/AgentScreenshotTest.kt",
-      "old_sha256": "641dc90a240e9fcc06d28cbf09874bd3725749204869fe52944347f53c5044d0"
     },
     {
       "old": "studio-engine/app/src/test/java/com/abrah/nightmare/AnimaControlTest.kt",
@@ -3508,46 +3463,6 @@
       "old_sha256": "3e217b61a0790d277fce286c1228f3641e10055a4c547bbfe2b644dd79b62283"
     },
     {
-      "old": "studio-engine/app/src/test/java/com/abrah/nightmare/agent/AgentCanvasTest.kt",
-      "new": "studio-engine/app/src/test/java/com/geverna/studio/engine/agent/AgentCanvasTest.kt",
-      "old_sha256": "08cd80812768165cc3f0cbba55bc6f1a07443c2687758c6f7987c0548f08307c"
-    },
-    {
-      "old": "studio-engine/app/src/test/java/com/abrah/nightmare/agent/AgentKeySavedForTest.kt",
-      "new": "studio-engine/app/src/test/java/com/geverna/studio/engine/agent/AgentKeySavedForTest.kt",
-      "old_sha256": "76d8d2fcd3cfb5edeba361cd3248521f6bc586e408f2fa7c2407c95a574f36df"
-    },
-    {
-      "old": "studio-engine/app/src/test/java/com/abrah/nightmare/agent/AgentSessionStopTest.kt",
-      "new": "studio-engine/app/src/test/java/com/geverna/studio/engine/agent/AgentSessionStopTest.kt",
-      "old_sha256": "11ba76f8521e520cc6c237c5ff55ef32410cebf5fa44fcd0547064c6a7b3f5ee"
-    },
-    {
-      "old": "studio-engine/app/src/test/java/com/abrah/nightmare/agent/AgentSetupTest.kt",
-      "new": "studio-engine/app/src/test/java/com/geverna/studio/engine/agent/AgentSetupTest.kt",
-      "old_sha256": "964e4798779730b3d91eb77cb3bbe3f5d8e8f79ee2f17b432cccbd172209e6fb"
-    },
-    {
-      "old": "studio-engine/app/src/test/java/com/abrah/nightmare/agent/AgentTest.kt",
-      "new": "studio-engine/app/src/test/java/com/geverna/studio/engine/agent/AgentTest.kt",
-      "old_sha256": "895da88a4ca0e58e2e95534b917a3f133d772e950a9ac3a8a5d52f29233e6ed7"
-    },
-    {
-      "old": "studio-engine/app/src/test/java/com/abrah/nightmare/agent/ChatFitTest.kt",
-      "new": "studio-engine/app/src/test/java/com/geverna/studio/engine/agent/ChatFitTest.kt",
-      "old_sha256": "1a91f1261da392aecfee2d6e35c5c62c446d9dcbe505324bcdd8cdfa0ad19031"
-    },
-    {
-      "old": "studio-engine/app/src/test/java/com/abrah/nightmare/agent/LlmClientAnswerTest.kt",
-      "new": "studio-engine/app/src/test/java/com/geverna/studio/engine/agent/LlmClientAnswerTest.kt",
-      "old_sha256": "5f12f9a3268fb203c69e5f160ce213bb8be7d05168b6c9280a3b361e6391c157"
-    },
-    {
-      "old": "studio-engine/app/src/test/java/com/abrah/nightmare/agent/ModelListForTest.kt",
-      "new": "studio-engine/app/src/test/java/com/geverna/studio/engine/agent/ModelListForTest.kt",
-      "old_sha256": "9b79f831ade9250755410cc0af7f704b0416fe5a50617bdc3763c9c391d8b734"
-    },
-    {
       "old": "studio-engine/app/src/test/java/com/abrah/nightmare/api/AcceptRetryTest.kt",
       "new": "studio-engine/app/src/test/java/com/geverna/studio/engine/api/AcceptRetryTest.kt",
       "old_sha256": "8bb1d5812563a906f183405f5279ef86e31d4b623b28f7b8d713cb0401991b74"
@@ -4206,11 +4121,6 @@
       "old": "studio-engine/app/src/test/java/com/abrah/nightmare/ui/AgentChatTest.kt",
       "new": "studio-engine/app/src/test/java/com/geverna/studio/engine/ui/AgentChatTest.kt",
       "old_sha256": "02128a3d1b3c894bc971d77911ec631e2cc70c7cf9fd22b430ae02534848226a"
-    },
-    {
-      "old": "studio-engine/app/src/test/java/com/abrah/nightmare/ui/AgentSetupSaveTest.kt",
-      "new": "studio-engine/app/src/test/java/com/geverna/studio/engine/ui/AgentSetupSaveTest.kt",
-      "old_sha256": "f4dcb669884cfad8167d228bf44204f2eae116ffbb30376454646d3ae39e12ff"
     },
     {
       "old": "studio-engine/app/src/test/java/com/abrah/nightmare/ui/CardAgreesTest.kt",

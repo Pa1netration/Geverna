@@ -1,7 +1,5 @@
 package com.geverna.studio.engine
 
-import com.geverna.studio.engine.agent.LlmClient
-import com.geverna.studio.engine.agent.LlmError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -26,22 +24,5 @@ class LocalNetworkTest {
         )) assertFalse(u, LocalNetwork.isLan(u))
     }
 
-    /** ⚠ Said before the call: the call itself would wait out its time-out. */
-    @Test
-    fun theAgentSaysWhyAtOnce() {
-        val said = runCatching { LlmClient("http://192.168.7.10:1/v1", "", "m", refusal = { "allow it first" }).models() }.exceptionOrNull()
-        assertTrue(said is LlmError)
-        assertEquals("allow it first", said?.message)
-    }
 
-    /** ⭐ Review round 2, network-clients-2: asked at every request, so allowing Nearby devices works on the next message. */
-    @Test
-    fun aGrantInSettingsIsSeenByTheSameClient() {
-        var blocked = true
-        val client = LlmClient("http://127.0.0.1:1/v1", "", "m", refusal = { if (blocked) "allow it first" else null })
-        assertEquals("allow it first", runCatching { client.models() }.exceptionOrNull()?.message)
-        blocked = false
-        val said = runCatching { client.models() }.exceptionOrNull()
-        assertTrue("$said", said is LlmError && said.message.orEmpty().startsWith("could not reach"))
-    }
 }

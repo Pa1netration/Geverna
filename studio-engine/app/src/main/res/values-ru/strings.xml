@@ -1307,26 +1307,26 @@
     <string name="api_channel">Локальный API</string>
     <string name="api_listening_title">API Geverna Studio слушает</string>
     <string name="api_stop">Остановить</string>
-    <string name="api_busy_rendering">Сейчас рисует API или агент: запустите снова, когда закончит</string>
-    <string name="delete_busy_rendering">Сейчас рисует API или агент: удалите, когда закончит</string>
-    <string name="agent_title">Чат</string>
-    <string name="agent_note">Агент работает через ИИ-модель с вашим собственным ключом. Он смотрит, что установлено, выбирает схему, пишет промпт и запускает её здесь. Ваши сообщения и ответы его инструментов отправляются выбранному провайдеру; картинки остаются на телефоне. Когда он ищет LoRA или настройки чекпойнта, слова поиска отправляются на CivitAI или Hugging Face.</string>
-    <string name="agent_note_short">Сообщения идут провайдеру; картинки остаются здесь.</string>
-    <string name="agent_provider">Провайдер</string>
-    <string name="agent_base_url">Адрес (совместимый с OpenAI, оканчивается на /v1)</string>
-    <string name="agent_openrouter_credits">OpenRouter: на этом ключе закончились средства для этой модели. Пополните баланс на openrouter.ai/settings/credits или выберите бесплатную модель (её имя оканчивается на :free).</string>
-    <string name="agent_not_ready">Чат ещё не настроен: добавьте ключ API и модель в ⚙ (настройка чата).</string>
-    <string name="agent_key">API-ключ</string>
-    <string name="agent_key_saved">сохранён: оставьте пустым, чтобы не менять</string>
-    <string name="agent_get_key">Получить ключ %1$s</string>
-    <string name="agent_model">Модель</string>
-    <string name="agent_setup">Настройка чата</string>
-    <string name="agent_input_hint">Попросите картинку…</string>
-    <string name="agent_send">Отправить</string>
-    <string name="agent_stop">Остановить</string>
-    <string name="agent_model_search">Начните вводить, чтобы найти модель</string>
-    <string name="agent_models_loading">Загружаю модели провайдера…</string>
-    <string name="agent_models_none">Нет совпадений: будет использовано введённое имя</string>
+    <string name="api_busy_rendering">Сейчас рисует API: запустите снова, когда закончит</string>
+    <string name="delete_busy_rendering">Сейчас рисует API: удалите, когда закончит</string>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     <string name="view_nodes">Обычный</string>
     <string name="view_graph">Расширенный</string>
     <string name="view_ask_title">Как вы хотите работать?</string>
@@ -1338,27 +1338,22 @@
     <string name="views_open_graph">Открывать «Расширенный»</string>
     <string name="views_nodes_vertical">«Обычный» сверху вниз</string>
     <string name="views_nodes_vertical_hint">Все шаги один под другим, без пролистывания</string>
-    <string name="views_hide_chat">Скрыть чат</string>
-    <string name="views_hide_chat_hint">Кнопка вида предлагает только «Обычный» и «Расширенный»</string>
+
+
     <string name="views_keep_edits">Сохранять правки каждой схемы</string>
     <string name="views_keep_edits_hint">При переходе к другой модели или схеме правки в той, что вы покидаете, сохраняются и возвращаются, когда вы снова её откроете. Выключено: каждая открывается заново. Сохранённая схема всегда открывается такой, какой вы её сохранили.</string>
-    <string name="agent_clear_chat">Очистить чат</string>
-    <string name="agent_attach">Прикрепить картинку</string>
-    <string name="agent_detach">Убрать картинку</string>
-    <string name="agent_profiles">Сохранённые настройки</string>
-    <string name="agent_profile_delete">Забыть %1$s</string>
-    <string name="agent_profile_name">Сохранить как… (необязательно)</string>
-    <string name="agent_instructions">Ваши указания (необязательно)</string>
-    <string name="agent_instructions_hint">например: всегда фотореализм; отвечай по-русски; NSFW можно</string>
+
+
+
+
+
+
+
+
     <string name="shell_unsaved">Не сохранено</string>
     <string name="copy">Копировать</string>
-    <string name="agent_tools_failed">Инструментов: %1$d · с ошибкой: %2$d</string>
-    <plurals name="agent_tools_done">
-        <item quantity="one">%d инструмент выполнен</item>
-        <item quantity="few">%d инструмента выполнено</item>
-        <item quantity="many">%d инструментов выполнено</item>
-        <item quantity="other">%d инструмента выполнено</item>
-    </plurals>
+
+
     <string name="inspector_seed_label">сид</string>
     <string name="inspector_seed_random_short">случайный</string>
     <string name="results_meta_seed">сид %1$s</string>
@@ -1370,12 +1365,7 @@
     <string name="api_hide">Скрыть</string>
     <string name="api_rotate_title">Создать новый токен?</string>
     <string name="api_rotate_body">Все скрипты и программы со старым токеном перестанут работать, пока вы не дадите им новый.</string>
-    <plurals name="agent_new_messages">
-        <item quantity="one">%d новое сообщение</item>
-        <item quantity="few">%d новых сообщения</item>
-        <item quantity="many">%d новых сообщений</item>
-        <item quantity="other">%d новых сообщения</item>
-    </plurals>
+
     <string name="shell_menu">Меню</string>
     <string name="current_model">Текущая модель</string>
     <string name="cd_zoom_lock">Закрепить масштаб</string>
@@ -1384,7 +1374,7 @@
     <string name="cd_pan_unlock">Открепить холст</string>
     <string name="views_next_cd">Следующий вид</string>
     <string name="views_choose_cd">Выбрать вид</string>
-    <string name="views_info_chat">Просите картинки словами. ИИ-модель с вашим ключом собирает схему, запускает её и показывает результат здесь. Включается и выключается в настройках.</string>
+
     <string name="views_info_default">По одному шагу: промпт, затем настройки картинки, затем результат. Самый простой путь.</string>
     <string name="views_info_advanced">Вся схема соединёнными блоками. Добавляйте узлы, соединяйте их и собирайте свои схемы.</string>
     <string name="drawer_current_flow">Текущая схема</string>
@@ -1462,7 +1452,7 @@
     <string name="ultrafix_failed">UltraFix не удался: %1$s</string>
     <string name="ultrafix_kept">UltraFix готов: сохранено в «Результатах»</string>
     <string name="upscale_none_fits">Слишком большая, чтобы увеличивать дальше.</string>
-    <string name="agent_downloading_lora">Загрузка LoRA для чата</string>
+
     <string name="hint_hires_fix">После рендера: увеличить ×2 вашим апскейлером, затем перерисовать детали UltraFix («Шаги» и «Шаги шумоподавления» задаются в «Результаты → Увеличение → UltraFix»). Медленнее: каждая плитка проходит каждый шаг.</string>
     <string name="hint_enlarge">После рендера: увеличить ×2 вашим апскейлером, без перерисовки. Подключите результат к узлу «Инпейнтинг», чтобы исправить лица в большем размере.</string>
     <string name="run_hires_no_upscaler">Hires fix пропущен: нет установленного апскейлера. Скачайте его в «Моделях»</string>
@@ -1654,10 +1644,10 @@
     <string name="output_auto_upscale_on">этот выход уже увеличивает каждый результат. Снимите автоувеличение, чтобы выбрать</string>
     <string name="inspector_sweep_this">серия по этому параметру</string>
     <string name="inspector_sweeping">серия: %1$s</string>
-    <string name="agent_clear_chat_title">Удалить этот чат?</string>
-    <string name="agent_clear_chat_body">Переписка и прикреплённые к ней изображения будут удалены. Настройка останется.</string>
-    <string name="agent_profile_delete_title">Удалить настройку %1$s?</string>
-    <string name="agent_profile_delete_body">Сохранённый в ней API-ключ удаляется вместе с ней. Текущая настройка не меняется.</string>
+
+
+
+
     <string name="clip_unreadable">не удаётся воспроизвести клип</string>
     <string name="cd_kept_picture">сохранённое изображение</string>
     <string name="flow_this_chip">этот чип</string>
