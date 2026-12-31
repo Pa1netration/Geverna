@@ -78,9 +78,9 @@ internal fun ImageStudioScreen(onBack: () -> Unit, viewModel: StudioViewModel = 
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { FilterChip(selected = studioTab == "cloud", onClick = { studioTab = "cloud" }, label = { Text("Cloud") }, enabled = !state.busy) }
-                item { FilterChip(selected = studioTab == "preview", onClick = { openLocal() }, label = { Text("Local Generation") }, enabled = !state.busy) }
-                item { FilterChip(selected = studioTab == "geverna", onClick = { studioTab = "geverna" }, label = { Text("Geverna Studio") }, enabled = !state.busy) }
+                item { FilterChip(shape = androidx.compose.foundation.shape.CircleShape, selected = studioTab == "cloud", onClick = { studioTab = "cloud" }, label = { Text("Cloud") }, enabled = !state.busy) }
+                item { FilterChip(shape = androidx.compose.foundation.shape.CircleShape, selected = studioTab == "preview", onClick = { openLocal() }, label = { Text("Local Generation") }, enabled = !state.busy) }
+                item { FilterChip(shape = androidx.compose.foundation.shape.CircleShape, selected = studioTab == "geverna", onClick = { studioTab = "geverna" }, label = { Text("Geverna Studio") }, enabled = !state.busy) }
             }
             localNotice?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             when (studioTab) {
@@ -121,7 +121,7 @@ internal fun ImageStudioScreen(onBack: () -> Unit, viewModel: StudioViewModel = 
                     if (model == StudioModel.FLUX) Text("FLUX uses provider default dimensions; prompt limit 2048 characters.", style = MaterialTheme.typography.bodySmall) else {
                         Text("Aspect ratio", style = MaterialTheme.typography.titleMedium)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(model.ratios) { value -> FilterChip(selected = ratio == value, onClick = { ratio = value }, label = { Text(value) }, enabled = !state.busy) }
+                            items(model.ratios) { value -> FilterChip(shape = androidx.compose.foundation.shape.CircleShape, selected = ratio == value, onClick = { ratio = value }, label = { Text(value) }, enabled = !state.busy) }
                         }
                     }
                     AuroraButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy && !state.credentialsLoading && prompt.isNotBlank() && (model != StudioModel.FLUX || prompt.length <= 2048) && (key.isNotBlank() || state.savedKey) && (model.provider != "Cloudflare" || account.matches(Regex("[a-fA-F0-9]{32}")))) { Text(if (state.selected == null) "Generate image" else "Generate / regenerate") }

@@ -1,12 +1,16 @@
 package com.geverna.presentation.ui.setting
 
 import com.geverna.presentation.common.AuroraPanel
+import com.geverna.presentation.theme.ProviderChip
+import androidx.compose.foundation.shape.CircleShape
 import com.geverna.presentation.common.AuroraSectionHeading
 import android.content.ClipData
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -120,7 +124,12 @@ internal fun UsageAnalyticsDialog(history: List<UsageRound>, onDismiss: () -> Un
                         TextButton(onClick = onDismiss, enabled = !busy) { Text("Close") }
                     }
                     Text("Last $USAGE_ROUND_LIMIT completed rounds at most. Dates use device time zone. Estimates use current manual rates, not invoices.", style = MaterialTheme.typography.bodySmall)
-                    Row { listOf(1, 7, 30, null).forEach { value -> TextButton(onClick = { days = value; page = 0 }, enabled = !busy && days != value) { Text(if (value == null) "All" else "${value}d") } } }
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(1, 7, 30, null).forEach { value ->
+                            FilterChip(selected = days == value, onClick = { days = value; page = 0 }, enabled = !busy,
+                                shape = CircleShape, label = { Text(if (value == null) "All" else "${value}d") })
+                        }
+                    }
                     AnalyticsChoice("Provider", provider ?: "All providers", listOf("All providers" to null) + history.map { it.provider }.distinct().sorted().map { it to it }, !busy) { provider = it; model = null; page = 0 }
                     val models = history.filter { provider == null || it.provider == provider }.map { it.modelKey }.distinct().sortedBy { "${it.provider}/${it.model}" }
                     AnalyticsChoice("Model", model?.let { "${it.provider} / ${it.model}" } ?: "All models", listOf("All models" to null) + models.map { "${it.provider} / ${it.model}" to it }, !busy) { model = it; page = 0 }
@@ -142,19 +151,28 @@ internal fun UsageAnalyticsDialog(history: List<UsageRound>, onDismiss: () -> Un
                 }
                 items(daily) { entry ->
                     val u = entry.value.usage
-                    Text("${entry.key} · ${number(u.reportedTotal)} tokens (${u.reportedRounds}/${u.rounds} reported)")
-                    val max = daily.maxOfOrNull { it.value.usage.reportedTotal ?: 0L } ?: 0L
-                    if (max > 0 && u.reportedTotal != null) {
-                        LinearProgressIndicator(progress = { (u.reportedTotal.toDouble() / max).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+                    AuroraPanel {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("${entry.key} · ${number(u.reportedTotal)} tokens (${u.reportedRounds}/${u.rounds} reported)")
+                            val max = daily.maxOfOrNull { it.value.usage.reportedTotal ?: 0L } ?: 0L
+                            if (max > 0 && u.reportedTotal != null) {
+                                LinearProgressIndicator(progress = { (u.reportedTotal.toDouble() / max).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+                            }
+                            Text("Input ${number(u.reportedInput)} / Output ${number(u.reportedOutput)} · ${money(entry.value.estimatedUsd)} (${entry.value.priced}/${u.rounds} priced)", style = MaterialTheme.typography.bodySmall)
+                        }
                     }
-                    Text("Input ${number(u.reportedInput)} / Output ${number(u.reportedOutput)} · ${money(entry.value.estimatedUsd)} (${entry.value.priced}/${u.rounds} priced)", style = MaterialTheme.typography.bodySmall)
                 }
                 item { AuroraSectionHeading("Provider / model comparison (top 30 by rounds)") }
                 items(groups.take(30)) { entry ->
                     val a = entry.value
-                    Text("${entry.key.provider} / ${entry.key.model}", style = MaterialTheme.typography.titleSmall)
-                    Text("${a.usage.rounds} rounds · ${number(a.usage.reportedTotal)} tokens · ${money(a.estimatedUsd)} (${a.priced} priced)")
-                    Text("Throughput ${decimal(a.throughput)} t/s · Cache ${decimal(a.cachePercent)}%", style = MaterialTheme.typography.bodySmall)
+                    AuroraPanel {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(entry.key.model, style = MaterialTheme.typography.titleSmall)
+                            ProviderChip(entry.key.provider, provider = entry.key.provider)
+                            Text("${a.usage.rounds} rounds · ${number(a.usage.reportedTotal)} tokens · ${money(a.estimatedUsd)} (${a.priced} priced)")
+                            Text("Throughput ${decimal(a.throughput)} t/s · Cache ${decimal(a.cachePercent)}%", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                 }
                 item {
                     AuroraSectionHeading("Round history")
@@ -166,17 +184,27 @@ internal fun UsageAnalyticsDialog(history: List<UsageRound>, onDismiss: () -> Un
                 }
                 items(filtered.drop(page * 20).take(20)) { item ->
                     val r = item.round
-                    Text("${java.time.Instant.ofEpochMilli(r.timestampMillis).atZone(zone).toLocalDateTime()} · ${r.provider} / ${r.model}", style = MaterialTheme.typography.titleSmall)
-                    Text("Input ${r.inputTokens ?: "Unavailable"} · Output ${r.outputTokens ?: "Unavailable"} · ${r.elapsedMillis} ms · ${money(item.cost?.usd)}")
-                    Text("Cached ${r.cachedTokens ?: "Unavailable"} · Reasoning ${r.reasoningTokens ?: "Unavailable"}", style = MaterialTheme.typography.bodySmall)
+                    AuroraPanel {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("${java.time.Instant.ofEpochMilli(r.timestampMillis).atZone(zone).toLocalDateTime()}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            ProviderChip(r.provider, provider = r.provider)
+                            Text(r.model, style = MaterialTheme.typography.titleSmall)
+                            Text("Input ${r.inputTokens ?: "Unavailable"} · Output ${r.outputTokens ?: "Unavailable"} · ${r.elapsedMillis} ms · ${money(item.cost?.usd)}")
+                            Text("Cached ${r.cachedTokens ?: "Unavailable"} · Reasoning ${r.reasoningTokens ?: "Unavailable"}", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                 }
                 item {
                     AuroraSectionHeading("Export ${filtered.size} filtered rounds")
-                    Text("Reports include model names, timestamps, usage and estimated costs. Review before sharing.", style = MaterialTheme.typography.bodySmall)
-                    Row { TextButton(onClick = { export(false, false) }, enabled = !busy && filtered.isNotEmpty()) { Text("Save CSV") }; TextButton(onClick = { export(true, false) }, enabled = !busy && filtered.isNotEmpty()) { Text("Save JSON") } }
-                    Row { TextButton(onClick = { export(false, true) }, enabled = !busy && filtered.isNotEmpty()) { Text("Share CSV") }; TextButton(onClick = { export(true, true) }, enabled = !busy && filtered.isNotEmpty()) { Text("Share JSON") } }
-                    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    if (status.isNotBlank()) Text(status)
+                    AuroraPanel {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Reports include model names, timestamps, usage and estimated costs. Review before sharing.", style = MaterialTheme.typography.bodySmall)
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { OutlinedButton(onClick = { export(false, false) }, enabled = !busy && filtered.isNotEmpty()) { Text("Save CSV") }; OutlinedButton(onClick = { export(true, false) }, enabled = !busy && filtered.isNotEmpty()) { Text("Save JSON") } }
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { OutlinedButton(onClick = { export(false, true) }, enabled = !busy && filtered.isNotEmpty()) { Text("Share CSV") }; OutlinedButton(onClick = { export(true, true) }, enabled = !busy && filtered.isNotEmpty()) { Text("Share JSON") } }
+                            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                            if (status.isNotBlank()) Text(status)
+                        }
+                    }
                 }
             }
         }
@@ -187,7 +215,7 @@ internal fun UsageAnalyticsDialog(history: List<UsageRound>, onDismiss: () -> Un
 private fun <T> AnalyticsChoice(label: String, selected: String, choices: List<Pair<String, T?>>, enabled: Boolean, select: (T?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { open = true }, enabled = enabled) { Text("$label: $selected") }
+        OutlinedButton(onClick = { open = true }, enabled = enabled, shape = CircleShape) { Text("$label: $selected") }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             choices.forEach { (name, value) -> DropdownMenuItem(text = { Text(name) }, onClick = { select(value); open = false }) }
         }

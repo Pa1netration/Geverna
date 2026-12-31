@@ -27,14 +27,14 @@ val AuroraSend = Brush.linearGradient(listOf(Color(0xFF5546D9), Color(0xFFB52D91
 fun auroraCardBrush(): Brush {
     val colors = MaterialTheme.colorScheme
     return if (colors.background.luminance() < 0.35f) Brush.linearGradient(listOf(
-        colors.surfaceContainerLow, colors.surfaceContainer, colors.secondaryContainer.copy(alpha = 0.85f)
-    )) else Brush.linearGradient(listOf(colors.surfaceContainerLow, colors.surfaceContainer))
+        colors.surfaceContainerLow, colors.surfaceContainer
+    )) else Brush.linearGradient(listOf(colors.surfaceContainerLowest, colors.surfaceContainerLow))
 }
 
 @Composable
 fun auroraBorderBrush(): Brush {
     val colors = MaterialTheme.colorScheme
-    return Brush.linearGradient(listOf(colors.tertiary.copy(alpha = .40f), colors.outlineVariant, colors.primary.copy(alpha = .35f)))
+    return Brush.linearGradient(listOf(colors.outlineVariant, colors.outlineVariant, colors.primary.copy(alpha = .22f)))
 }
 
 @Composable

@@ -19,7 +19,7 @@ import com.geverna.presentation.theme.auroraCardBrush
 @Composable
 fun auroraPageBrush(): Brush {
     val c = MaterialTheme.colorScheme
-    return Brush.verticalGradient(listOf(c.background, c.secondaryContainer.copy(alpha = .24f), c.background))
+    return Brush.verticalGradient(listOf(c.background, c.secondaryContainer.copy(alpha = .12f), c.background))
 }
 
 @Composable

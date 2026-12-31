@@ -36,7 +36,7 @@ fun SettingsSection(
         ) {
             Text(
                 text = title.uppercase(Locale.getDefault()),
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .semantics { heading() }

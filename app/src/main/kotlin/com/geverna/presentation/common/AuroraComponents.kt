@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.geverna.presentation.theme.AuroraAction
@@ -26,11 +27,12 @@ fun AuroraPanel(
     selected: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(16.dp)
     val border = if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape)
         else Modifier.border(1.dp, auroraBorderBrush(), shape)
     Column(
-        modifier.fillMaxWidth().clip(shape).background(auroraCardBrush()).then(border),
+        modifier.fillMaxWidth().shadow(1.dp, shape, clip = false)
+            .clip(shape).background(auroraCardBrush()).then(border),
         content = content
     )
 }

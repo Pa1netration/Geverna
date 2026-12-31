@@ -111,7 +111,7 @@ fun SettingScreen(
                 .padding(innerPadding)
                 .verticalScroll(scrollState)
                 .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             SettingsSection(title = stringResource(R.string.appearance)) {
                 ThemeSetting { settingViewModel.openThemeDialog() }

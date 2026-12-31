@@ -7,6 +7,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.material3.MaterialTheme
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -58,7 +61,7 @@ fun SettingItem(
             .fillMaxWidth()
             .semantics(mergeDescendants = true) { }
             .then(interactionModifier)
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = 4.dp),
         headlineContent = {
             Text(
                 text = title,
@@ -71,7 +74,7 @@ fun SettingItem(
             description?.let {
                 Text(
                     text = it,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else colors.disabledHeadlineColor,
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 2
@@ -80,7 +83,12 @@ fun SettingItem(
         },
         leadingContent = if (showLeadingIcon) {
             {
-                Box(modifier = Modifier.clearAndSetSemantics { }) {
+                Box(
+                    modifier = Modifier.size(40.dp)
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = .48f), RoundedCornerShape(12.dp))
+                        .clearAndSetSemantics { },
+                    contentAlignment = Alignment.Center
+                ) {
                     leadingIcon()
                 }
             }
@@ -93,7 +101,8 @@ fun SettingItem(
                     statusContent?.invoke()
                     if (showTrailingIcon) Icon(
                         imageVector = ImageVector.vectorResource(id = R.drawable.ic_round_arrow_right),
-                        contentDescription = null
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

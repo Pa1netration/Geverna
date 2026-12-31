@@ -1,6 +1,8 @@
 package com.geverna.presentation.ui.setting
 
 import com.geverna.presentation.common.AuroraButton
+import com.geverna.presentation.common.AuroraPanel
+import androidx.compose.foundation.layout.padding
 import com.geverna.presentation.common.AuroraSectionHeading
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -102,12 +104,16 @@ internal fun ApiIntelligenceDialog(onDismiss: () -> Unit) {
                     val summary = summarizeUsage(history)
                     AuroraButton(onClick = { analytics = true }, enabled = !refreshing && !clearing) { Text("Open usage analytics") }
                     if (history.isEmpty()) Text(stringResource(R.string.api_usage_empty))
-                    MetricLine(stringResource(R.string.api_usage_rounds), count(summary.rounds.toLong()))
-                    MetricLine(stringResource(R.string.api_usage_coverage), "${count(summary.reportedRounds.toLong())} / ${count(summary.rounds.toLong())}")
-                    MetricLine(stringResource(R.string.api_usage_input), count(summary.reportedInput))
-                    MetricLine(stringResource(R.string.api_usage_output), count(summary.reportedOutput))
-                    MetricLine(stringResource(R.string.api_usage_total), count(summary.reportedTotal))
-                    MetricLine(stringResource(R.string.api_usage_average), duration(summary.averageRoundMillis))
+                    AuroraPanel {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            MetricLine(stringResource(R.string.api_usage_rounds), count(summary.rounds.toLong()))
+                            MetricLine(stringResource(R.string.api_usage_coverage), "${count(summary.reportedRounds.toLong())} / ${count(summary.rounds.toLong())}")
+                            MetricLine(stringResource(R.string.api_usage_input), count(summary.reportedInput))
+                            MetricLine(stringResource(R.string.api_usage_output), count(summary.reportedOutput))
+                            MetricLine(stringResource(R.string.api_usage_total), count(summary.reportedTotal))
+                            MetricLine(stringResource(R.string.api_usage_average), duration(summary.averageRoundMillis))
+                        }
+                    }
                     history.lastOrNull()?.let { last ->
                         HorizontalDivider()
                         AuroraSectionHeading(stringResource(R.string.api_usage_latest))

@@ -119,7 +119,7 @@ fun LocalModelsScreen(
                         .padding(innerPadding)
                         .verticalScroll(scrollState)
                         .padding(bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(24.dp)
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     LocalIntelligencePanel(device, diagnostics, uiState, benchmark, viewModel::refreshDevice, viewModel::releaseIdleModel, viewModel::cancelBenchmark)
                     HuggingFaceAccountSection(
