@@ -181,8 +181,9 @@ private fun StaticArtifactWebView(html: String, modifier: Modifier, onHeight: ((
                         if (request?.isForMainFrame == true) loadError = true
                     }
                     override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
-                        // Allow only the inline document itself; no external or local resource reads.
+                        // Allow the inline document and validator-approved raster data; no external or local resource reads.
                         if (request?.isForMainFrame == true && request.url.scheme == "data") return null
+                        if (request?.isForMainFrame == false && request.url.scheme == "data" && request.url.toString().let { it.startsWith("data:image/png;base64,") || it.startsWith("data:image/jpeg;base64,") || it.startsWith("data:image/webp;base64,") }) return null
                         return WebResourceResponse("text/plain", "UTF-8", ByteArrayInputStream(byteArrayOf()))
                     }
                 }
