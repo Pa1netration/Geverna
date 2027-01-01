@@ -1006,5 +1006,7 @@
   "app/src/main/kotlin/com/geverna/data/repository/CloudModelStore.kt": "f9de80cf6c767af3d0c7ecfa3f5d0d9ca2510870eee84d11d47aeec25cb5009a",
   "app/src/main/kotlin/com/geverna/presentation/ui/setting/CloudModelsDialog.kt": "c1c79e3eac90c810ede1f7d6957e0c742ffaa9bc1ac49da21307a5d2d5a49968",
   "studio-engine/app/src/main/java/com/geverna/studio/engine/LocalMediaPolicy.kt": "add8fec6450b1915f734c41b05c69bc0845bf0a81bfeaf474e663dd1a729d5c7",
-  "studio-engine/app/src/main/java/com/geverna/studio/engine/LocalMediaResources.kt": "50ffe94e4f017f864cf955eb686323e7920193b022ec9b65503849d265183e20"
+  "studio-engine/app/src/main/java/com/geverna/studio/engine/LocalMediaResources.kt": "50ffe94e4f017f864cf955eb686323e7920193b022ec9b65503849d265183e20",
+  "studio-engine/app/src/main/java/com/geverna/studio/engine/QuickImageOptions.kt": "1d59f7d961dbb6fb59f101840354f1254fe34c53fe0b6e843dca39cd3c57d5a9",
+  "studio-engine/app/src/main/java/com/geverna/studio/engine/QuickImagePresets.kt": "026a7e9f3df0b9cf275e56c9ebc5dacb67f67d64d44fc938fe344b783d703e4a"
 }

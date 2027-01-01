@@ -13003,7 +13003,18 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
         if (!restoreLanded) { quickNotice = "Loading your Studio workspace. Try again when ready."; return }
         val spec = quickModel ?: run { quickNotice = "Download a compatible image model in Models first."; return }
         if (request.prompt.isBlank()) return
-        val res = if (spec.id == SelectedModel.id) SelectedModel.res else spec.bornAt
+        val options = request.options
+        val sizes = QuickImage.sizes(getApplication(), spec)
+        if (!options.allowed(spec.id, sizes.map(QuickImage::sizeLabel), QuickImage.aspects(spec), QuickImage.samplers(spec), QuickImage.tuning(spec))) {
+            quickNotice = "The image settings are not supported by the current model. Reset or choose compatible settings."
+            return
+        }
+        val defaultRes = if (spec.fixedCanvas) spec.native else if (spec.id == SelectedModel.id) SelectedModel.res else spec.bornAt
+        val res = if (options.size.isEmpty()) defaultRes else sizes.first { QuickImage.sizeLabel(it) == options.size }
+        if (!spec.serves(getApplication(), res)) {
+            quickNotice = "The selected resolution is no longer available. Choose another size in Models."
+            return
+        }
         val next = runCatching { QuickImage.workflow(request, spec, res) }.getOrElse {
             quickNotice = "Could not prepare the image workflow."; return
         }

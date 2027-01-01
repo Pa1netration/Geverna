@@ -26,6 +26,7 @@
         <exclude domain="sharedpref" path="geverna_studio_qwen_decode.xml" />
         <exclude domain="sharedpref" path="geverna_studio_run_on.xml" />
         <exclude domain="sharedpref" path="geverna_studio_run_progress.xml" />
+        <exclude domain="sharedpref" path="geverna_studio_quick_image_presets_v1.xml" />
         <exclude domain="sharedpref" path="geverna_studio_run_resume.xml" />
         <exclude domain="sharedpref" path="geverna_studio_spillfill.xml" />
         <exclude domain="sharedpref" path="geverna_studio_tag_dictionary.xml" />

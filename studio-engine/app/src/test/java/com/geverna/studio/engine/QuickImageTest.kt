@@ -53,4 +53,24 @@ class QuickImageTest {
             QuickImage.workflow(QuickImageRequest("tree", "", "Unknown", "Off"), spec, spec.native)
         }
     }
+    @Test fun localTuningUsesSelectedModelDefaultsAndOverrides() {
+        val sd = ModelCatalog.builtIn.first { QuickImage.supports(it) && QuickImage.tuning(it) }
+        val defaults = QuickImage.workflow(QuickImageRequest("lake", "", "None", "Off"), sd, sd.native)
+            .graph.byId.getValue(QuickImage.SAMPLER).params
+        assertEquals(sd.steps.toString(), defaults["steps"])
+        assertEquals(sd.cfg.toString(), defaults["cfg"])
+        val scheduler = QuickImage.samplers(sd).first()
+        val options = QuickImageOptions(sd.id, steps = "12", cfg = "4.5", scheduler = scheduler)
+        val params = QuickImage.workflow(QuickImageRequest("lake", "", "None", "Off", options = options), sd, sd.native)
+            .graph.byId.getValue(QuickImage.SAMPLER).params
+        assertEquals("12", params["steps"])
+        assertEquals("4.5", params["cfg"])
+        assertEquals(scheduler, params["scheduler"])
+    }
+
+    @Test fun rejectsOptionsForDifferentModel() {
+        assertThrows(IllegalArgumentException::class.java) {
+            QuickImage.workflow(QuickImageRequest("lake", "", "None", "Off", options = QuickImageOptions("wrong-model")), spec, spec.native)
+        }
+    }
 }
