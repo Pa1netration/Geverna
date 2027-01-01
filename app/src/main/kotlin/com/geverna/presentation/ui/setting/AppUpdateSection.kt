@@ -8,6 +8,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,9 +41,11 @@ internal fun AppUpdateSection() {
     var release by remember { mutableStateOf<UpdateRelease?>(null) }
     var downloaded by remember { mutableStateOf<File?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf<Int?>(null) }
     var status by remember { mutableStateOf("Check for a new Geverna release.") }
     suspend fun checkForUpdate() {
         busy = true
+        progress = null
         release = null
         downloaded = null
         status = "Checking for updates…"
@@ -51,7 +60,17 @@ internal fun AppUpdateSection() {
     LaunchedEffect(Unit) { checkForUpdate() }
     SettingsSection(title = "Software update") {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(status)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(Icons.Outlined.SystemUpdate, null, tint = MaterialTheme.colorScheme.primary)
+                Text(status, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            }
+            val percent = progress
+            if (busy && percent == null) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            } else if (percent != null) {
+                LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
+                Text("$percent% downloaded", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             OutlinedButton(onClick = { scope.launch { checkForUpdate() } }, enabled = !busy) { Text("Check for update") }
             val available = release
             if (available != null && downloaded == null) {
@@ -59,11 +78,16 @@ internal fun AppUpdateSection() {
                     busy = true
                     scope.launch {
                         try {
+                            progress = 0
                             status = "Downloading update…"
-                            downloaded = AppUpdater.download(context.applicationContext, available) { status = "Downloading update… $it%" }
+                            downloaded = AppUpdater.download(context.applicationContext, available) {
+                                progress = it.coerceIn(0, 100)
+                                status = if (it >= 100) "Verifying APK…" else "Downloading update…"
+                            }
+                            progress = 100
                             status = "APK verified. Ready to install."
                         } catch (e: CancellationException) { throw e }
-                        catch (e: Exception) { status = "Update download or verification failed. Please retry." }
+                        catch (e: Exception) { progress = null; status = "Update download or verification failed. Please retry." }
                         finally { busy = false }
                     }
                 }) { Text("Download update") }

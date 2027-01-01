@@ -83,6 +83,7 @@ import com.geverna.R
 import com.geverna.data.database.entity.PlatformV2
 import com.geverna.data.localruntime.LocalAccelerators
 import com.geverna.data.model.ClientType
+import com.geverna.data.repository.CloudModelStore
 import com.geverna.data.model.ThinkingEffort
 import com.geverna.data.model.automaticOfferedThinkingEfforts
 import com.geverna.data.model.nearestThinkingEffort
@@ -297,6 +298,18 @@ fun PlatformSettingScreen(
                         }
                     }
 
+                    var cloudModels by remember(platformData.uid, platformData.model) {
+                        mutableStateOf(CloudModelStore(context).load(platformData.uid, platformData.model))
+                    }
+                    var showCloudModels by rememberSaveable(platformData.uid) { mutableStateOf(false) }
+                    if (showCloudModels && !isLocalPlatform) {
+                        CloudModelsDialog(cloudModels, onDismiss = { showCloudModels = false }, onSave = { options, result ->
+                            settingViewModel.saveCloudModels(context, options) { success ->
+                                if (success) { cloudModels = options; showCloudModels = false }
+                                result(success)
+                            }
+                        })
+                    }
                     SettingsSection(title = stringResource(R.string.model_and_generation)) {
                         val modelDescription = downloadedLocalModels
                             .firstOrNull { it.catalogEntryId == platformData.model }
@@ -304,10 +317,11 @@ fun PlatformSettingScreen(
                             ?: platformData.model
                         SettingItem(
                             modifier = Modifier.heightIn(min = 64.dp),
-                            title = stringResource(R.string.api_model),
-                            description = modelDescription,
+                            title = if (isLocalPlatform) stringResource(R.string.api_model) else "API models",
+                            description = if (isLocalPlatform) modelDescription else
+                                "${cloudModels.size} models · Default: ${cloudModels.firstOrNull()?.displayName.orEmpty()}",
                             enabled = platformData.enabled,
-                            onItemClick = settingViewModel::openApiModelDialog,
+                            onItemClick = { if (isLocalPlatform) settingViewModel.openApiModelDialog() else showCloudModels = true },
                             showTrailingIcon = true,
                             showLeadingIcon = true,
                             leadingIcon = {

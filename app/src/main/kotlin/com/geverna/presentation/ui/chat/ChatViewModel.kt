@@ -240,15 +240,15 @@ class ChatViewModel @Inject constructor(
     // Background work returns values; it never touches them.
     private var pendingQuestionText: String? = null
     private var activeSend: OptimisticSend? = null
-    private val _pluginSelection = MutableStateFlow<String?>(composerStore.plugin())
+    private val _pluginSelection = MutableStateFlow<String?>(composerStore.plugin(draftKey))
     val pluginSelection = _pluginSelection.asStateFlow()
     fun selectPlugin(uid: String?) {
         _pluginSelection.value = uid
-        composerStore.savePlugin(uid)
+        composerStore.savePlugin(draftKey, uid)
     }
 
     fun refreshComposerPluginSelection() {
-        _pluginSelection.value = composerStore.plugin()
+        _pluginSelection.value = composerStore.plugin(draftKey)
     }
 
     // Keep pending, not-yet-persisted text if the user leaves during send preparation.
@@ -1330,6 +1330,7 @@ class ChatViewModel @Inject constructor(
         val savedKey = ComposerStateStore.draftKey(persisted.chatRoom.id, enabledPlatformsInChat)
         if (draftKey != savedKey) {
             composerStore.moveDraft(draftKey, savedKey, question.text.toString())
+            composerStore.movePlugin(draftKey, savedKey)
             draftKey = savedKey
         } else {
             persistComposerDraft()
@@ -1565,10 +1566,11 @@ class ChatViewModel @Inject constructor(
         val defaultModels = enabledPlatformsInChat.associateWith { uid ->
             platforms.firstOrNull { it.uid == uid }?.model ?: ""
         }
-        val persistedModels = if (chatRoomId != 0) {
-            chatRepository.fetchChatPlatformModels(chatRoomId)
+        val resolvedChatId = _chatRoom.value.id.takeIf { it > 0 } ?: chatRoomId
+        val persistedModels = if (resolvedChatId > 0) {
+            chatRepository.fetchChatPlatformModels(resolvedChatId)
         } else {
-            emptyMap()
+            _chatPlatformModels.value
         }
 
         val mergedModels = defaultModels.mapValues { (uid, defaultModel) ->
@@ -1577,8 +1579,8 @@ class ChatViewModel @Inject constructor(
 
         _chatPlatformModels.update { mergedModels }
 
-        if (chatRoomId != 0 && mergedModels != persistedModels) {
-            chatRepository.saveChatPlatformModels(chatRoomId, mergedModels)
+        if (resolvedChatId > 0 && mergedModels != persistedModels) {
+            chatRepository.saveChatPlatformModels(resolvedChatId, mergedModels)
         }
     }
 

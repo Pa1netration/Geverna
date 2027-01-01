@@ -1,6 +1,10 @@
 package com.geverna.presentation.ui.setting
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
+import com.geverna.data.model.CloudModelOption
+import com.geverna.data.model.CloudModelPolicy
+import com.geverna.data.repository.CloudModelStore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -39,6 +43,8 @@ import com.geverna.presentation.common.isPlatformApiUrlValid
 import com.geverna.presentation.ui.setup.DownloadedLocalModelOption
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -316,6 +322,32 @@ class PlatformSettingViewModel @Inject constructor(
             }
             updatePlatform(platform.copy(token = token.trim().takeIf { it.isNotEmpty() }))
             closeApiTokenDialog()
+        }
+    }
+
+    fun saveCloudModels(context: Context, options: List<CloudModelOption>, onResult: (Boolean) -> Unit) {
+        val platform = _platformState.value ?: return onResult(false)
+        if (platform.compatibleType == ClientType.LITERT_LM) return onResult(false)
+        val valid = CloudModelPolicy.validate(options) ?: return onResult(false)
+        viewModelScope.launch {
+            try {
+                val store = CloudModelStore(context.applicationContext)
+                val previous = store.load(platform.uid, platform.model)
+                val updated = platform.copy(model = valid.first().id)
+                val saved = withContext(Dispatchers.IO) { store.save(platform.uid, valid) }
+                if (!saved) { onResult(false); return@launch }
+                try {
+                    if (updated.model != platform.model) settingRepository.updatePlatformV2(updated)
+                } catch (error: Exception) {
+                    withContext(Dispatchers.IO) {
+                        if (previous.isEmpty()) store.remove(platform.uid) else store.save(platform.uid, previous)
+                    }
+                    throw error
+                }
+                _platformState.value = updated
+                onResult(true)
+            } catch (error: CancellationException) { throw error }
+            catch (_: Exception) { onResult(false) }
         }
     }
 

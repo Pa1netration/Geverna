@@ -9,6 +9,9 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.runtime.saveable.rememberSaveable
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -76,6 +79,7 @@ fun SettingScreen(
     onNavigateToAboutPage: () -> Unit
 ) {
     var showApiIntelligence by remember { mutableStateOf(false) }
+    var expandedTool by rememberSaveable { mutableStateOf("") }
     val scrollState = rememberScrollState()
     val scrollBehavior = pinnedExitUntilCollapsedScrollBehavior(
         canScroll = { scrollState.canScrollForward || scrollState.canScrollBackward }
@@ -165,12 +169,24 @@ fun SettingScreen(
                     showLeadingIcon = true,
                     leadingIcon = { Icon(Icons.Outlined.Build, null, tint = MaterialTheme.colorScheme.primary) }
                 )
-            }
-            SettingsSection(title = "Memory") {
-                SharedMemoryPanel()
-            }
-            SettingsSection(title = "Backup & Restore") {
-                PortableBackupPanel(onRestored = settingViewModel::fetchPlatforms)
+                HorizontalDivider(Modifier.padding(start = 56.dp, end = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                SettingItem(
+                    title = "Memory",
+                    description = if (expandedTool == "memory") "Tap to collapse" else "Manage shared memory and AI access",
+                    onItemClick = { expandedTool = if (expandedTool == "memory") "" else "memory" },
+                    showTrailingIcon = true, showLeadingIcon = true,
+                    leadingIcon = { Icon(Icons.Outlined.Memory, null, tint = MaterialTheme.colorScheme.primary) }
+                )
+                if (expandedTool == "memory") SharedMemoryPanel()
+                HorizontalDivider(Modifier.padding(start = 56.dp, end = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                SettingItem(
+                    title = "Backup & Restore",
+                    description = if (expandedTool == "backup") "Tap to collapse" else "Export or restore an encrypted backup",
+                    onItemClick = { expandedTool = if (expandedTool == "backup") "" else "backup" },
+                    showTrailingIcon = true, showLeadingIcon = true,
+                    leadingIcon = { Icon(Icons.Outlined.Backup, null, tint = MaterialTheme.colorScheme.primary) }
+                )
+                if (expandedTool == "backup") PortableBackupPanel(onRestored = settingViewModel::fetchPlatforms)
             }
             SettingsSection(title = stringResource(R.string.settings_app)) {
                 SettingItem(

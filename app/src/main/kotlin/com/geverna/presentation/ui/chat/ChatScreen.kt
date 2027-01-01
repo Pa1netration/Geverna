@@ -123,6 +123,8 @@ import com.geverna.data.database.entity.effectiveRunId
 import com.geverna.data.database.entity.effectiveThoughts
 import com.geverna.data.database.entity.effectiveTimeline
 import com.geverna.data.model.ThinkingEffortControlState
+import com.geverna.data.model.CloudModelPolicy
+import com.geverna.data.repository.CloudModelStore
 import com.geverna.data.model.thinkingEffortControlState
 import com.geverna.util.isAssistantErrorMessage
 import java.io.File
@@ -199,6 +201,12 @@ fun ChatScreen(
     val canUseChat = (chatViewModel.enabledPlatformsInChat.toSet() - appEnabledPlatforms.map { it.uid }.toSet()).isEmpty()
     val isIdle = loadingStates.all { it == ChatViewModel.LoadingState.Idle } && !isContextBusy
     val context = LocalContext.current
+    var cloudModelRefresh by remember { mutableStateOf(0) }
+    val cloudOptions = remember(appAllPlatforms, cloudModelRefresh) {
+        val store = CloudModelStore(context)
+        appAllPlatforms.filter { it.compatibleType != com.geverna.data.model.ClientType.LITERT_LM }
+            .associate { it.uid to store.load(it.uid, it.model) }
+    }
     val lastMessageIndex = groupedMessages.userMessages.lastIndex
     var branchPoint by remember { mutableStateOf<Int?>(null) }
     branchPoint?.let { messageId ->
@@ -257,6 +265,7 @@ fun ChatScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         chatViewModel.refreshLocalNetworkRequirement()
         chatViewModel.refreshComposerPluginSelection()
+        cloudModelRefresh += 1
     }
 
     LaunchedEffect(isUserDragging, listState.isScrollInProgress, listState.canScrollForward, listState.lastScrolledBackward) {
@@ -452,7 +461,7 @@ fun ChatScreen(
             ChatInputBox(
                 inputState = chatViewModel.question,
                 onPersistDraft = chatViewModel::persistComposerDraft,
-                modelSummary = effortPlatforms.map { it.name + " · " + it.model }.joinToString(" / "),
+                modelSummary = effortPlatforms.joinToString(" / ") { it.name + " · " + CloudModelPolicy.displayName(it.model, cloudOptions[it.uid].orEmpty()) },
                 onSelectModels = chatViewModel::openChatModelDialog,
                 modelSelectionEnabled = isIdle && chatViewModel.enabledPlatformsInChat.isNotEmpty(),
                 onOpenImageStudio = onNavigateToImageStudio,
@@ -549,6 +558,7 @@ fun ChatScreen(
                 platformClientTypes = appAllPlatforms.associate { it.uid to it.compatibleType },
                 downloadedLocalModels = downloadedLocalModels,
                 configuredModels = appEnabledPlatforms.associate { it.uid to it.model },
+                cloudOptions = cloudOptions,
                 localModelContextLimits = mediaCatalog.associate { it.id to it.contextLimit },
                 localThinkingModels = mediaCatalog.filter { it.capabilities.thinking }.map { it.id }.toSet(),
                 draft = chatViewModel.question.text.toString(),

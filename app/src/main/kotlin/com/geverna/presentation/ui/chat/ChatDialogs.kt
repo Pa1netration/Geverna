@@ -40,6 +40,12 @@ import com.geverna.data.database.entity.MessageV2
 import com.geverna.data.database.entity.effectiveContent
 import com.geverna.data.database.entity.effectiveThoughts
 import com.geverna.data.model.ClientType
+import com.geverna.data.model.CloudModelOption
+import com.geverna.data.model.CloudModelPolicy
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedButton
 import com.geverna.data.model.ModelTask
 import com.geverna.data.model.SmartModelCandidate
 import com.geverna.data.model.SmartModelPolicy
@@ -102,6 +108,7 @@ fun ChatModelDialog(
     platformClientTypes: Map<String, ClientType> = emptyMap(),
     downloadedLocalModels: List<DownloadedLocalModelOption> = emptyList(),
     configuredModels: Map<String, String> = emptyMap(),
+    cloudOptions: Map<String, List<CloudModelOption>> = emptyMap(),
     localModelContextLimits: Map<String, Int> = emptyMap(),
     localThinkingModels: Set<String> = emptySet(),
     draft: String = "",
@@ -167,8 +174,8 @@ fun ChatModelDialog(
                             )
                         }
                     } else {
-                        // The only alternative is the already configured default for this same profile.
-                        listOf(currentId, configuredModels[platformUid].orEmpty().trim())
+                        // Only configured models of the same provider, plus the existing chat override.
+                        (listOf(currentId, configuredModels[platformUid].orEmpty().trim()) + cloudOptions[platformUid].orEmpty().map { it.id })
                             .filter { it.isNotBlank() }.distinct().map { SmartModelCandidate(it) }
                     }
                     val recommendation = SmartModelPolicy.recommend(
@@ -180,7 +187,7 @@ fun ChatModelDialog(
                             onClick = { models = models.toMutableMap().apply { put(platformUid, recommendation.id) } },
                             modifier = Modifier.padding(horizontal = 8.dp)
                         ) {
-                            Text(stringResource(R.string.smart_model_use_suggestion, platformName, recommendation.id))
+                            Text(stringResource(R.string.smart_model_use_suggestion, platformName, CloudModelPolicy.displayName(recommendation.id, cloudOptions[platformUid].orEmpty())))
                         }
                     }
                     if (local) {
@@ -198,19 +205,35 @@ fun ChatModelDialog(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
                         )
                     } else {
-                        OutlinedTextField(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp, vertical = 8.dp),
-                            value = models[platformUid].orEmpty(),
-                            onValueChange = { value ->
-                                models = models.toMutableMap().apply { put(platformUid, value) }
-                            },
-                            singleLine = true,
-                            label = { Text(text = stringResource(R.string.chat_model_for_platform, platformName)) },
-                            supportingText = {
-                                Text(stringResource(R.string.model_supporting))
+                        val configured = cloudOptions[platformUid].orEmpty()
+                        val choices = (configured + listOfNotNull(currentId.takeIf { it.isNotBlank() && configured.none { row -> row.id == it } }?.let { CloudModelOption(it) }))
+                        var menuOpen by remember(platformUid) { mutableStateOf(false) }
+                        Text(stringResource(R.string.chat_model_for_platform, platformName), modifier = Modifier.padding(horizontal = 8.dp))
+                        Box(Modifier.fillMaxWidth().padding(8.dp)) {
+                            OutlinedButton(onClick = { menuOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text(CloudModelPolicy.displayName(currentId, choices).ifBlank { "Choose model" } + " ▾")
                             }
+                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                choices.forEach { option ->
+                                    DropdownMenuItem(text = {
+                                        Column {
+                                            Text(option.displayName + if (option.id == configured.firstOrNull()?.id) " · Default" else "")
+                                            if (option.label.isNotBlank()) Text(option.id, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }, onClick = {
+                                        models = models.toMutableMap().apply { put(platformUid, option.id) }
+                                        menuOpen = false
+                                    })
+                                }
+                            }
+                        }
+                        // Preserve existing manual override capability for advanced users.
+                        var manual by remember(platformUid) { mutableStateOf(false) }
+                        TextButton(onClick = { manual = !manual }) { Text(if (manual) "Hide manual model ID" else "Enter model ID manually") }
+                        if (manual) OutlinedTextField(
+                            value = models[platformUid].orEmpty(),
+                            onValueChange = { value -> models = models.toMutableMap().apply { put(platformUid, value) } },
+                            singleLine = true, label = { Text("Model ID") }, modifier = Modifier.fillMaxWidth().padding(8.dp)
                         )
                     }
                 }

@@ -136,7 +136,7 @@ fun PortableBackupPanel(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(if (restore) "Only restore a backup you created and trust. Restore requires an empty destination. MCP OAuth sessions, downloaded files and local attachments are not transferred."
-                    else "Includes private chat text, model settings, API credentials, saved Studio account IDs and Hugging Face token. Choose a strong password (at least 12 characters) and keep it separately. Lost passwords cannot be recovered. Stop active chats before exporting. MCP OAuth sessions and local attachment files are excluded.")
+                    else "Includes private chat text, model settings, API credentials, saved Studio account IDs and Hugging Face token. Choose a strong password (at least 12 characters) and keep it separately. Lost passwords cannot be recovered. Stop active chats before exporting. MCP OAuth sessions, local attachment files, extra cloud model IDs and custom labels are excluded. The default model is included.")
                     OutlinedTextField(value = password, onValueChange = { if (it.length <= 256) password = it }, label = { Text("Backup password") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), visualTransformation = PasswordVisualTransformation())
                     if (!restore) OutlinedTextField(value = confirmation, onValueChange = { if (it.length <= 256) confirmation = it }, label = { Text("Confirm password") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), visualTransformation = PasswordVisualTransformation())
                 }
