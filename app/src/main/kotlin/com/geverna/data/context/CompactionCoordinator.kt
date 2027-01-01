@@ -101,7 +101,7 @@ class CompactionCoordinator(
         val estimated = maxOf(
             rawEstimate,
             baseline?.let {
-                it.totalTokens + TokenEstimator.estimateTurns(eligible.drop(it.turnCount))
+                UnifiedTokenBudget.sum(it.totalTokens, TokenEstimator.estimateTurns(eligible.drop(it.turnCount)))
             } ?: 0
         )
         val budget = TokenBudget(
@@ -111,20 +111,20 @@ class CompactionCoordinator(
             instructionTokens = instructionTokens,
             toolDefinitionTokens = toolDefinitionTokens,
             toolEvidenceTokens = evidenceTokens,
-            remaining = limit - estimated - outputReserve
+            remaining = UnifiedTokenBudget.remaining(limit, estimated, outputReserve)
         )
         val currentTokens = if (protectCurrent && eligible.lastOrNull()?.assistantMessage == null) {
             eligible.lastOrNull()?.let(TokenEstimator::estimateTurn) ?: 0
         } else {
             0
         }
-        if (currentTokens + instructionTokens + toolDefinitionTokens + outputReserve > limit) {
+        if (UnifiedTokenBudget.exceeds(limit, currentTokens, instructionTokens, toolDefinitionTokens, outputReserve)) {
             return CompactionOutcome.InputTooLarge(
                 if (isGroqGptOss(platform)) "The request exceeds Geverna's conservative Groq token budget. Shorten the message or use fewer plugin tools. Original draft was kept."
                 else "The current message cannot fit in this model's context window. Original draft was kept."
             )
         }
-        val overBudget = estimated + outputReserve >= limit
+        val overBudget = UnifiedTokenBudget.atLimit(limit, estimated, outputReserve)
         if (!force && !overBudget) {
             return CompactionOutcome.Ready(
                 preparedContext(platform, eligible, restored, budget, valid?.coveredTurnCount ?: 0, valid?.representation ?: CompactionRepresentation.RAW, toolEvidence, toolDefinitionNames)
@@ -168,7 +168,7 @@ class CompactionCoordinator(
         }
         val uncompacted = if (valid == null) eligible else tailFromCheckpoint
         var (prefix, tail) = if (protectCurrent) {
-            splitPrefixAndTail(uncompacted, maxOf((limit - outputReserve - instructionTokens - toolDefinitionTokens) / 4, currentTokens))
+            splitPrefixAndTail(uncompacted, maxOf(UnifiedTokenBudget.remaining(limit, outputReserve, instructionTokens, toolDefinitionTokens) / 4, currentTokens))
         } else {
             uncompacted to emptyList()
         }
@@ -222,7 +222,7 @@ class CompactionCoordinator(
         val draftTokens = TokenEstimator.estimateTurn(
             ConversationTurn(userMessage = message, assistantMessage = null, isCurrentTurn = true)
         )
-        if (draftTokens + instructionTokens + toolDefinitionTokens + reserve > limit) {
+        if (UnifiedTokenBudget.exceeds(limit, draftTokens, instructionTokens, toolDefinitionTokens, reserve)) {
             return CompactionOutcome.InputTooLarge(
                 if (isGroqGptOss(platform)) "The request exceeds Geverna's conservative Groq token budget. Shorten the message or use fewer plugin tools. Original draft was kept."
                 else "The current message cannot fit in this model's context window. Original draft was kept."
@@ -281,7 +281,7 @@ class CompactionCoordinator(
             instructionTokens,
             toolDefinitionTokens
         )
-        if (estimated + outputReserve > limit) {
+        if (UnifiedTokenBudget.exceeds(limit, estimated, outputReserve)) {
             return CompactionOutcome.Failed(
                 "Compacted context still exceeds the model window. Original transcript and last valid checkpoint were kept.",
                 preserved
@@ -336,7 +336,7 @@ class CompactionCoordinator(
                     instructionTokens = instructionTokens,
                     toolDefinitionTokens = toolDefinitionTokens,
                     toolEvidenceTokens = TokenEstimator.estimateEvidence(toolEvidence),
-                    remaining = limit - estimated - outputReserve
+                    remaining = UnifiedTokenBudget.remaining(limit, estimated, outputReserve)
                 ),
                 coveredTurnCount = covered,
                 sourcePrefixFingerprint = fingerprint
@@ -365,7 +365,7 @@ class CompactionCoordinator(
             incrementalSource
         }
         val nativeTokens = TokenEstimator.estimateTurns(nativeSource) + TokenEstimator.estimateText(previous?.nativeItemsJson)
-        val nativeLimit = limit - outputReserve - instructionTokens - toolDefinitionTokens - 64
+        val nativeLimit = UnifiedTokenBudget.remaining(limit, outputReserve, instructionTokens, toolDefinitionTokens, 64)
         val targetTokens = minOf(limit / 4, outputReserve).coerceAtLeast(1)
         val native = nativeCompactors.firstOrNull { it.supports(platform, nativeTokens) }
         if (native != null && nativeTokens <= nativeLimit) {
@@ -507,10 +507,10 @@ class CompactionCoordinator(
         nativeItemsJson: String?,
         instructionTokens: Int,
         toolDefinitionTokens: Int
-    ): Int = TokenEstimator.estimateTurns(turns) +
-        TokenEstimator.estimateText(nativeItemsJson) +
-        instructionTokens +
-        toolDefinitionTokens
+    ): Int = UnifiedTokenBudget.sum(
+        TokenEstimator.estimateTurns(turns), TokenEstimator.estimateText(nativeItemsJson),
+        instructionTokens, toolDefinitionTokens
+    )
 
     private fun preparedContext(
         platform: PlatformV2,

@@ -44,6 +44,7 @@ import com.geverna.data.context.ProviderContextPolicy
 import com.geverna.data.context.RemoteContextWindowLookup
 import com.geverna.data.context.TextContextCompactor
 import com.geverna.data.context.TokenEstimator
+import com.geverna.data.context.UnifiedTokenBudget
 import com.geverna.data.context.ToolEvidence
 import com.geverna.data.context.attributedTurnsForCompaction
 import com.geverna.data.context.groupPersistedConversation
@@ -290,6 +291,14 @@ class ChatRepositoryImpl @Inject constructor(
                     false
                 ))
             }
+            val requestBudget = prepared.tokenBudget
+            if (UnifiedTokenBudget.nearLimit(requestBudget.contextLimit, requestBudget.estimatedInputTokens, requestBudget.outputReserve)) {
+                emit(ApiState.Notice(
+                    "Estimated context: ${requestBudget.estimatedInputTokens} input + ${requestBudget.outputReserve} output reserve / ${requestBudget.contextLimit} tokens. " +
+                        "Instructions: ${requestBudget.instructionTokens}; tool definitions: ${requestBudget.toolDefinitionTokens}. " +
+                        "Estimates may differ from provider usage.", false
+                ))
+            }
             val onUnconfirmedCancellation: suspend (String) -> Unit = {
                 agentRunDao.recordCancellationWarning(
                     runId,
@@ -347,12 +356,16 @@ class ChatRepositoryImpl @Inject constructor(
                     // separately when the provider's working exchange list is replaced.
                     completedExchanges += exchanges.last()
                     val pendingEvidence = exchanges.toToolEvidence(runId)
-                    val exchangeTokens = TokenEstimator.estimateEvidence(pendingEvidence) +
-                        exchanges.sumOf { exchange -> exchange.calls.sumOf { TokenEstimator.estimateText(it.arguments.toString()) + 16 } }
-                    val nextEstimate = activePrepared.tokenBudget.estimatedInputTokens + exchangeTokens +
-                        TokenEstimator.estimateText(assistantProgress.substring(compactedProgressLength))
+                    val exchangeTokens = exchanges.fold(TokenEstimator.estimateEvidence(pendingEvidence)) { total, exchange ->
+                        exchange.calls.fold(total) { subtotal, call ->
+                            UnifiedTokenBudget.sum(subtotal, TokenEstimator.estimateText(call.arguments.toString()), 16)
+                        }
+                    }
+                    val nextEstimate = UnifiedTokenBudget.sum(activePrepared.tokenBudget.estimatedInputTokens, exchangeTokens,
+                        TokenEstimator.estimateText(assistantProgress.substring(compactedProgressLength)))
                     val reserve = outputReserveTokens(requestPlatform, resolvedTools.isNotEmpty())
-                    val needsCompaction = nextEstimate + usageAdjustment.coerceAtLeast(0) + reserve >= activePrepared.tokenBudget.contextLimit
+                    val needsCompaction = UnifiedTokenBudget.atLimit(activePrepared.tokenBudget.contextLimit,
+                        nextEstimate, usageAdjustment.coerceAtLeast(0), reserve)
                     if (!needsCompaction) {
                         lastRequestEstimate = nextEstimate
                         exchanges
@@ -431,7 +444,7 @@ class ChatRepositoryImpl @Inject constructor(
 
                         is ProviderEvent.Usage -> {
                             latestUsage = providerEvent
-                            usageAdjustment = providerEvent.inputTokens - lastRequestEstimate + providerEvent.outputTokens
+                            usageAdjustment = UnifiedTokenBudget.usageAdjustment(providerEvent.inputTokens, lastRequestEstimate, providerEvent.outputTokens)
                         }
 
                         is ProviderEvent.Failed -> {
@@ -884,13 +897,13 @@ class ChatRepositoryImpl @Inject constructor(
         return text.toString()
     }
 
-    private fun estimateAssignedToolDefinitionTokens(resolvedTools: List<ResolvedAgentTool>): Int = resolvedTools.sumOf { tool ->
+    private fun estimateAssignedToolDefinitionTokens(resolvedTools: List<ResolvedAgentTool>): Int = resolvedTools.fold(0) { total, tool ->
         val definition = tool.tool.definition
-        TokenEstimator.estimateToolDefinition(
+        UnifiedTokenBudget.sum(total, TokenEstimator.estimateToolDefinition(
             name = definition.name,
             description = definition.description,
             schemaJson = definition.inputSchema.toString()
-        )
+        ))
     }
 
     private fun compactTurnsWithEvidence(input: com.geverna.data.context.CompactInput): List<ConversationTurn> = attributedTurnsForCompaction(input.turns, input.toolEvidence)
