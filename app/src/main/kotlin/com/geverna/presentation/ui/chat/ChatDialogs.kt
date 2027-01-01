@@ -40,6 +40,9 @@ import com.geverna.data.database.entity.MessageV2
 import com.geverna.data.database.entity.effectiveContent
 import com.geverna.data.database.entity.effectiveThoughts
 import com.geverna.data.model.ClientType
+import com.geverna.data.model.ModelTask
+import com.geverna.data.model.SmartModelCandidate
+import com.geverna.data.model.SmartModelPolicy
 import com.geverna.presentation.common.SettingItem
 import com.geverna.presentation.ui.setup.DownloadedLocalModelOption
 import com.geverna.presentation.ui.setup.LocalModelPicker
@@ -98,6 +101,11 @@ fun ChatModelDialog(
     platformNames: Map<String, String>,
     platformClientTypes: Map<String, ClientType> = emptyMap(),
     downloadedLocalModels: List<DownloadedLocalModelOption> = emptyList(),
+    configuredModels: Map<String, String> = emptyMap(),
+    localModelContextLimits: Map<String, Int> = emptyMap(),
+    localThinkingModels: Set<String> = emptySet(),
+    draft: String = "",
+    recommendationsAllowed: Boolean = false,
     onNavigateToLocalModels: () -> Unit = {},
     onDismissRequest: () -> Unit,
     onConfirmRequest: (Map<String, String>) -> Unit
@@ -108,6 +116,15 @@ fun ChatModelDialog(
     var models by rememberSaveable(platformOrder, initialModels) {
         mutableStateOf(platformOrder.associateWith { uid -> initialModels[uid].orEmpty() })
     }
+    val task = remember(draft) { SmartModelPolicy.classify(draft) }
+    val taskLabel = stringResource(when (task) {
+        ModelTask.UNSPECIFIED -> R.string.smart_model_task_unspecified
+        ModelTask.CODING -> R.string.smart_model_task_coding
+        ModelTask.MATHEMATICS -> R.string.smart_model_task_mathematics
+        ModelTask.ANALYSIS -> R.string.smart_model_task_analysis
+        ModelTask.WRITING -> R.string.smart_model_task_writing
+        ModelTask.GENERAL -> R.string.smart_model_task_general
+    })
 
     AlertDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -121,9 +138,52 @@ fun ChatModelDialog(
                     text = stringResource(R.string.chat_models_description),
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                 )
+                Text(
+                    text = stringResource(R.string.smart_model_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+                Text(
+                    text = stringResource(R.string.smart_model_detected_task, taskLabel),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+                Text(
+                    text = stringResource(if (recommendationsAllowed) R.string.smart_model_advisory else R.string.smart_model_unavailable),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
                 platformOrder.forEach { platformUid ->
                     val platformName = platformNames[platformUid] ?: stringResource(R.string.unknown)
-                    if (platformClientTypes[platformUid] == ClientType.LITERT_LM) {
+                    val local = platformClientTypes[platformUid] == ClientType.LITERT_LM
+                    val currentId = models[platformUid].orEmpty().trim()
+                    val candidates = if (local) {
+                        downloadedLocalModels.map { option ->
+                            SmartModelCandidate(
+                                id = option.catalogEntryId,
+                                contextTokens = localModelContextLimits[option.catalogEntryId],
+                                thinkingHint = option.catalogEntryId in localThinkingModels
+                            )
+                        }
+                    } else {
+                        // The only alternative is the already configured default for this same profile.
+                        listOf(currentId, configuredModels[platformUid].orEmpty().trim())
+                            .filter { it.isNotBlank() }.distinct().map { SmartModelCandidate(it) }
+                    }
+                    val recommendation = SmartModelPolicy.recommend(
+                        task, currentId, candidates, local,
+                        recommendationsAllowed && platformUid in configuredModels
+                    )
+                    if (recommendation != null) {
+                        TextButton(
+                            onClick = { models = models.toMutableMap().apply { put(platformUid, recommendation.id) } },
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                        ) {
+                            Text(stringResource(R.string.smart_model_use_suggestion, platformName, recommendation.id))
+                        }
+                    }
+                    if (local) {
                         Text(
                             text = stringResource(R.string.chat_model_for_platform, platformName),
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)

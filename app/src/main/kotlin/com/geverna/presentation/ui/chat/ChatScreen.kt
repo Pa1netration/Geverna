@@ -546,6 +546,11 @@ fun ChatScreen(
                 platformNames = platformNames,
                 platformClientTypes = appAllPlatforms.associate { it.uid to it.compatibleType },
                 downloadedLocalModels = downloadedLocalModels,
+                configuredModels = appEnabledPlatforms.associate { it.uid to it.model },
+                localModelContextLimits = mediaCatalog.associate { it.id to it.contextLimit },
+                localThinkingModels = mediaCatalog.filter { it.capabilities.thinking }.map { it.id }.toSet(),
+                draft = chatViewModel.question.text.toString(),
+                recommendationsAllowed = isIdle && canUseChat && selectedAttachments.isEmpty() && pluginSelection == "",
                 onNavigateToLocalModels = onNavigateToLocalModels,
                 onDismissRequest = chatViewModel::closeChatModelDialog,
                 onConfirmRequest = { models ->

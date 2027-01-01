@@ -664,4 +664,15 @@
     <string name="local_model_public_only">Show no-token models only</string>
     <string name="local_model_catalog_count">%1$d / %2$d models</string>
     <string name="local_model_search_empty">No matching models.</string>
+    <string name="smart_model_title">Smart model selection</string>
+    <string name="smart_model_detected_task">Detected task: %1$s</string>
+    <string name="smart_model_task_unspecified">Enter a draft first</string>
+    <string name="smart_model_task_coding">Coding</string>
+    <string name="smart_model_task_mathematics">Mathematics</string>
+    <string name="smart_model_task_analysis">Analysis</string>
+    <string name="smart_model_task_writing">Writing</string>
+    <string name="smart_model_task_general">General</string>
+    <string name="smart_model_advisory">Suggestions use local rules and model-name hints, not live benchmarks. No provider is changed. Review the model and tap Update chat models to confirm; availability and compatibility are not guaranteed.</string>
+    <string name="smart_model_unavailable">Text-only suggestions are available when chat is idle, providers are enabled, there are no attachments, and Plugins is set to Off. Manual selection remains available.</string>
+    <string name="smart_model_use_suggestion">Suggest for %1$s: %2$s</string>
 </resources>
