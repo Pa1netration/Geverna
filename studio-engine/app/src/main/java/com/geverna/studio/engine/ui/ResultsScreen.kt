@@ -674,7 +674,7 @@ fun ResultsScreen(
         }
         val thumbs: @Composable (Modifier, Boolean) -> Unit = { gridModifier, frameShown -> androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
             state = grid,
-            // ⭐ Four across on most phones with 8dp gutters (Violet Studio), more on a wide screen.
+            // ⭐ Larger gallery previews, adaptive to the available width.
             columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(RESULT_THUMB_MIN),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1324,7 +1324,7 @@ fun ResultViewer(
 private val ThumbShape = RoundedCornerShape(8.dp)
 
 /** ⭐ The grid's narrowest thumbnail: four across a 360dp phone (it was 104, three). */
-internal val RESULT_THUMB_MIN = 80.dp
+internal val RESULT_THUMB_MIN = 100.dp
 private val RESULT_GRID_GAP = 8.dp
 /** ⭐ Rows the grid always shows under the open frame: two whole and a peek of a third. */
 internal const val RESULT_GRID_ROWS = 2.35f

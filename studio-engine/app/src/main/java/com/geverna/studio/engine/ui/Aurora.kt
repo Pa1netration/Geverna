@@ -13,7 +13,7 @@ internal val AuroraAction = Brush.horizontalGradient(listOf(Color(0xFF087F9C), C
 @Composable internal fun auroraCardBrush(selected: Boolean = false): Brush {
     val c = MaterialTheme.colorScheme
     return Brush.linearGradient(if (selected) listOf(c.surfaceContainerLow, c.primaryContainer.copy(alpha = .95f))
-        else if (c.background.luminance() < .35f) listOf(c.surfaceContainerLow, c.surfaceContainer, c.secondaryContainer.copy(alpha = .90f))
+        else if (c.background.luminance() < .35f) listOf(c.surfaceContainerHigh, c.surfaceContainer, c.surfaceContainerLow)
         else listOf(c.surfaceContainerLow, c.surfaceContainer))
 }
 @Composable internal fun auroraBorderBrush(selected: Boolean = false): Brush {

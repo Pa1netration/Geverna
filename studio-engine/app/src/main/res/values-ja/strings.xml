@@ -1317,16 +1317,16 @@
 
 
 
-<string name="view_nodes">標準</string>
+<string name="view_nodes">シンプル</string>
 <string name="view_graph">アドバンスト</string>
 <string name="view_ask_title">どのように作業しますか？</string>
-<string name="view_ask_body">標準では、プロンプト、画像設定、結果の順に 1 ステップずつ表示します。簡単な入り方です。アドバンストではフロー全体を接続されたボックスとして表示し、自分で組み立てられます。上部のボタンでいつでも切り替えられ、設定でも変更できます。</string>
-<string name="view_ask_nodes">標準（シンプル）</string>
+<string name="view_ask_body">シンプルでは、プロンプト、画像設定、結果の順に 1 ステップずつ表示します。簡単な入り方です。アドバンストではフロー全体を接続されたボックスとして表示し、自分で組み立てられます。上部のボタンでいつでも切り替えられ、設定でも変更できます。</string>
+<string name="view_ask_nodes">シンプル</string>
 <string name="view_ask_graph">アドバンスト（フロー全体）</string>
 <string name="views_title">表示</string>
-<string name="views_open_nodes">標準で開く</string>
+<string name="views_open_nodes">シンプルで開く</string>
 <string name="views_open_graph">アドバンストで開く</string>
-<string name="views_nodes_vertical">標準ビューを縦に並べる</string>
+<string name="views_nodes_vertical">シンプルビューを縦に並べる</string>
 <string name="views_nodes_vertical_hint">スワイプで切り替える代わりに、各ステップを縦に並べます</string>
 
 
@@ -1350,7 +1350,7 @@
 <string name="language_title">言語</string>
 <string name="language_system">端末と同じ</string>
 <string name="theme_title">テーマ</string>
-<string name="views_note">アプリを開いたときの表示と、標準ビューでのステップの並び方です。</string>
+<string name="views_note">アプリを開いたときの表示と、シンプルビューでのステップの並び方です。</string>
 <string name="api_reveal">表示</string>
 <string name="api_hide">隠す</string>
 <string name="api_rotate_title">新しいトークンを作りますか？</string>

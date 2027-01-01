@@ -145,6 +145,7 @@ fun ShellDrawer(
                     ),
                 shape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
+                contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
                 Column(
                     // ⚠ Over an open sheet Compose's insets are 0: the sheet says where its bars are.
@@ -165,7 +166,7 @@ fun ShellDrawer(
                     DrawerRow(ModelsIcon, stringResource(R.string.nav_models), go(onModels))
                     DrawerRow(FlowsIcon, stringResource(R.string.nav_flows), go(onFlows))
                     DrawerRow(ResultsIcon, stringResource(R.string.nav_results), go(onResults))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     DrawerLabel(stringResource(R.string.drawer_current_flow))
                     StudioCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -270,11 +271,15 @@ private fun DrawerRow(icon: ImageVector, label: String, onClick: () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(Radius.control),
         color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(16.dp))
+            Box(Modifier.size(38.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(21.dp))
+            }
+            Spacer(Modifier.width(12.dp))
             Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,

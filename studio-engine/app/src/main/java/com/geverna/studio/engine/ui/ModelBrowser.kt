@@ -692,12 +692,13 @@ internal fun ModelCardV2(
     val dim = row.unsupported()
     Card(
         Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (row.selected) MaterialTheme.colorScheme.secondaryContainer
+            containerColor = if (row.selected) MaterialTheme.colorScheme.surfaceContainerHigh
             else MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface,
         ),
-        border = if (row.selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)) else null,
+        border = BorderStroke(1.dp, if (row.selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = CARD_TOP_MENU, bottom = if (why == null) 12.dp else 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

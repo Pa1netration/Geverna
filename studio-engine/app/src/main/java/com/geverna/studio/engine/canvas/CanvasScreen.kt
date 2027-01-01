@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.horizontalScroll
 
 import androidx.compose.foundation.Image
@@ -34,6 +35,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Close
@@ -1214,12 +1216,64 @@ private fun TopBar(
         }
         // ⭐ Only on the three views: Models, Flows and Results get the room (the user, 2026-10-09);
         // Back or the sidebar leaves them.
-        if (mainView.isCanvas && !sideways) Row(
-            Modifier.fillMaxWidth().padding(start = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            content = viewsAndModel,
-        )
+        if (mainView.isCanvas && !sideways) Column(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            StudioModeTabs(picked, go)
+            if (modelLabel.isNotBlank()) Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
+                    .clickable(onClickLabel = stringResource(R.string.nav_models), onClick = onModels)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(Modifier.size(36.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center) {
+                    Icon(com.geverna.studio.engine.ui.ModelsIcon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(20.dp))
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.current_model), style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(modelLabel, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** Direct, accessible view selector on portrait screens; landscape retains the compact selector. */
+@Composable
+private fun StudioModeTabs(
+    selectedView: com.geverna.studio.engine.MainView,
+    onPick: (com.geverna.studio.engine.MainView) -> Unit,
+) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainerLow)
+        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        for (view in listOf(com.geverna.studio.engine.MainView.NODES, com.geverna.studio.engine.MainView.GRAPH)) {
+            val active = selectedView == view
+            val simple = view == com.geverna.studio.engine.MainView.NODES
+            val colors = MaterialTheme.colorScheme
+            val foreground = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant
+            Row(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(9.dp))
+                .background(if (active) colors.primaryContainer else colors.surfaceContainerLow)
+                .semantics { selected = active }
+                .clickable { if (!active) onPick(view) }.padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Icon(if (simple) com.geverna.studio.engine.ui.NodesIcon else com.geverna.studio.engine.ui.GraphIcon,
+                    null, tint = foreground, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(if (simple) R.string.view_nodes else R.string.view_graph),
+                    color = foreground, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
 }
 

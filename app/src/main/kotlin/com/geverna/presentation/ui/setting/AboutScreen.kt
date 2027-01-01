@@ -78,7 +78,8 @@ fun AboutScreen(
             AuroraPanel(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Image(painterResource(R.drawable.aurora_logo), null, Modifier.size(96.dp))
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onSurface)
                 ProviderChip("v$version · Aurora")
             }
             }

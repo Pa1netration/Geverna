@@ -1327,16 +1327,16 @@
 
 
 
-    <string name="view_nodes">Обычный</string>
+    <string name="view_nodes">Простой</string>
     <string name="view_graph">Расширенный</string>
     <string name="view_ask_title">Как вы хотите работать?</string>
-    <string name="view_ask_body">«Обычный» показывает по одному шагу: промпт, настройки картинки, результат. Это самый простой путь. «Расширенный» показывает всю схему соединёнными блоками, чтобы собирать свои. Переключаться можно вверху в любой момент; это меняется и в Настройках.</string>
-    <string name="view_ask_nodes">Обычный (просто)</string>
+    <string name="view_ask_body">«Простой» показывает по одному шагу: промпт, настройки картинки, результат. Это самый простой путь. «Расширенный» показывает всю схему соединёнными блоками, чтобы собирать свои. Переключаться можно вверху в любой момент; это меняется и в Настройках.</string>
+    <string name="view_ask_nodes">Простой</string>
     <string name="view_ask_graph">Расширенный (вся схема)</string>
     <string name="views_title">Виды</string>
-    <string name="views_open_nodes">Открывать «Обычный»</string>
+    <string name="views_open_nodes">Открывать «Простой»</string>
     <string name="views_open_graph">Открывать «Расширенный»</string>
-    <string name="views_nodes_vertical">«Обычный» сверху вниз</string>
+    <string name="views_nodes_vertical">«Простой» сверху вниз</string>
     <string name="views_nodes_vertical_hint">Все шаги один под другим, без пролистывания</string>
 
 
@@ -1360,7 +1360,7 @@
     <string name="language_title">Язык</string>
     <string name="language_system">Язык телефона</string>
     <string name="theme_title">Тема</string>
-    <string name="views_note">С чего открывается приложение и как вид «Обычный» показывает шаги.</string>
+    <string name="views_note">С чего открывается приложение и как вид «Простой» показывает шаги.</string>
     <string name="api_reveal">Показать</string>
     <string name="api_hide">Скрыть</string>
     <string name="api_rotate_title">Создать новый токен?</string>

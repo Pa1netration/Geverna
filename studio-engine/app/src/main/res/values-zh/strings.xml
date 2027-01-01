@@ -1303,16 +1303,16 @@
 
 
 
-    <string name="view_nodes">默认</string>
+    <string name="view_nodes">简易</string>
     <string name="view_graph">高级</string>
     <string name="view_ask_title">你想怎样使用？</string>
-    <string name="view_ask_body">默认视图一次显示一步：提示词、图片设置、结果，是最简单的入门方式。高级视图以连接的方框显示整个流程，适合自己搭建。随时可在顶部切换，也可在设置中更改。</string>
-    <string name="view_ask_nodes">默认（简单）</string>
+    <string name="view_ask_body">简易视图一次显示一步：提示词、图片设置、结果，是最简单的入门方式。高级视图以连接的方框显示整个流程，适合自己搭建。随时可在顶部切换，也可在设置中更改。</string>
+    <string name="view_ask_nodes">简易</string>
     <string name="view_ask_graph">高级（整个流程）</string>
     <string name="views_title">视图</string>
-    <string name="views_open_nodes">打开时显示默认视图</string>
+    <string name="views_open_nodes">打开时显示简易视图</string>
     <string name="views_open_graph">打开时显示高级视图</string>
-    <string name="views_nodes_vertical">默认视图从上到下</string>
+    <string name="views_nodes_vertical">简易视图从上到下</string>
     <string name="views_nodes_vertical_hint">所有步骤依次排列，无需左右滑动</string>
 
 
@@ -1336,7 +1336,7 @@
     <string name="language_title">语言</string>
     <string name="language_system">跟随手机语言</string>
     <string name="theme_title">主题</string>
-    <string name="views_note">应用打开时显示哪个视图，以及默认视图如何排列步骤。</string>
+    <string name="views_note">应用打开时显示哪个视图，以及简易视图如何排列步骤。</string>
     <string name="api_reveal">显示</string>
     <string name="api_hide">隐藏</string>
     <string name="api_rotate_title">生成新令牌？</string>

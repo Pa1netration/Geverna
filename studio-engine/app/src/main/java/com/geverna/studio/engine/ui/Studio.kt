@@ -51,13 +51,13 @@ fun StudioCard(
     val edge = auroraBorderBrush(selected)
     val inner: @Composable () -> Unit = {
         Column(Modifier.fillMaxWidth().background(brush).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+            verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
     }
     val frame = modifier.fillMaxWidth().clip(shape).border(if (selected) 1.5.dp else 1.dp, edge, shape)
     if (onClick != null) {
-        Surface(onClick = onClick, modifier = frame, shape = shape, color = Color.Transparent, content = inner)
+        Surface(onClick = onClick, modifier = frame, shape = shape, color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface, content = inner)
     } else {
-        Surface(modifier = frame, shape = shape, color = Color.Transparent, content = inner)
+        Surface(modifier = frame, shape = shape, color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface, content = inner)
     }
 }
 
@@ -77,7 +77,7 @@ val PANEL_PAD = 12.dp
 @Composable
 fun PanelCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(Radius.card)
-    Surface(modifier.clip(shape).border(1.dp, auroraBorderBrush(), shape), shape = shape, color = Color.Transparent) {
+    Surface(modifier.clip(shape).border(1.dp, auroraBorderBrush(), shape), shape = shape, color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface) {
         androidx.compose.foundation.layout.Box(Modifier.background(auroraCardBrush())) { content() }
     }
 }
@@ -100,9 +100,13 @@ fun SectionHeading(
     /** ⭐ A value or a state, which stays visible. */
     note: String? = null,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        NameWithInfo(title, info, style = MaterialTheme.typography.titleMedium)
-        note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        androidx.compose.foundation.layout.Box(Modifier.width(3.dp).height(24.dp)
+            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(3.dp)))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            NameWithInfo(title, info, style = MaterialTheme.typography.titleMedium)
+            note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
     }
 }
 

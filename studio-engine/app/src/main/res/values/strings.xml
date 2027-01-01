@@ -1334,16 +1334,16 @@
 
 
 
-    <string name="view_nodes">Default</string>
+    <string name="view_nodes">Simple</string>
     <string name="view_graph">Advanced</string>
     <string name="view_ask_title">How do you want to work?</string>
-    <string name="view_ask_body">Default shows one step at a time: prompt, then the picture settings, then the result. It is the easy way in. Advanced shows the whole flow as connected boxes, for building your own. You can switch at the top at any time, and change this in Settings.</string>
-    <string name="view_ask_nodes">Default (simple)</string>
+    <string name="view_ask_body">Simple shows one step at a time: prompt, then the picture settings, then the result. It is the easy way in. Advanced shows the whole flow as connected boxes, for building your own. You can switch at the top at any time, and change this in Settings.</string>
+    <string name="view_ask_nodes">Simple</string>
     <string name="view_ask_graph">Advanced (the whole flow)</string>
     <string name="views_title">Views</string>
-    <string name="views_open_nodes">Open on Default</string>
+    <string name="views_open_nodes">Open on Simple</string>
     <string name="views_open_graph">Open on Advanced</string>
-    <string name="views_nodes_vertical">Default view top to bottom</string>
+    <string name="views_nodes_vertical">Simple view top to bottom</string>
     <string name="views_nodes_vertical_hint">Every step one under another, instead of swiping between them</string>
 
 
@@ -1367,7 +1367,7 @@
     <string name="language_title">Language</string>
     <string name="language_system">Same as the phone</string>
     <string name="theme_title">Theme</string>
-    <string name="views_note">What the app opens on, and how the Default view lays out the steps.</string>
+    <string name="views_note">What the app opens on, and how the Simple view lays out the steps.</string>
     <string name="api_reveal">Reveal</string>
     <string name="api_hide">Hide</string>
     <string name="api_rotate_title">Make a new token?</string>

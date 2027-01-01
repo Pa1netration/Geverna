@@ -30,7 +30,8 @@ fun AuroraScaffold(
     content: @Composable (PaddingValues) -> Unit
 ) {
     Scaffold(modifier = modifier.background(auroraPageBrush()), topBar = topBar,
-        bottomBar = bottomBar, containerColor = Color.Transparent, content = content)
+        bottomBar = bottomBar, containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface, content = content)
 }
 
 @Composable

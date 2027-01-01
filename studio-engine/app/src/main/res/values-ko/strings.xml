@@ -1300,16 +1300,16 @@
 
 
 
-    <string name="view_nodes">기본</string>
+    <string name="view_nodes">간단</string>
     <string name="view_graph">고급</string>
     <string name="view_ask_title">어떻게 작업할까요?</string>
-    <string name="view_ask_body">기본은 한 번에 한 단계씩 보여 줍니다: 프롬프트, 그림 설정, 결과. 처음 시작하기 쉬운 방식입니다. 고급은 플로우 전체를 연결된 상자로 보여 주어 직접 만들 수 있습니다. 언제든 위에서 바꿀 수 있고, 설정에서도 바꿀 수 있습니다.</string>
-    <string name="view_ask_nodes">기본 (간단)</string>
+    <string name="view_ask_body">간단은 한 번에 한 단계씩 보여 줍니다: 프롬프트, 그림 설정, 결과. 처음 시작하기 쉬운 방식입니다. 고급은 플로우 전체를 연결된 상자로 보여 주어 직접 만들 수 있습니다. 언제든 위에서 바꿀 수 있고, 설정에서도 바꿀 수 있습니다.</string>
+    <string name="view_ask_nodes">간단</string>
     <string name="view_ask_graph">고급 (플로우 전체)</string>
     <string name="views_title">보기</string>
-    <string name="views_open_nodes">기본으로 열기</string>
+    <string name="views_open_nodes">간단으로 열기</string>
     <string name="views_open_graph">고급으로 열기</string>
-    <string name="views_nodes_vertical">기본 보기를 위에서 아래로</string>
+    <string name="views_nodes_vertical">간단 보기를 위에서 아래로</string>
     <string name="views_nodes_vertical_hint">단계 사이를 넘기는 대신 모든 단계를 세로로 늘어놓습니다</string>
 
 
@@ -1333,7 +1333,7 @@
     <string name="language_title">언어</string>
     <string name="language_system">폰 설정과 동일</string>
     <string name="theme_title">테마</string>
-    <string name="views_note">앱이 무엇으로 열리는지, 그리고 기본 보기에서 단계를 어떻게 배치하는지.</string>
+    <string name="views_note">앱이 무엇으로 열리는지, 그리고 간단 보기에서 단계를 어떻게 배치하는지.</string>
     <string name="api_reveal">보기</string>
     <string name="api_hide">숨기기</string>
     <string name="api_rotate_title">새 토큰을 만들까요?</string>

@@ -54,7 +54,7 @@ fun ScreenHeader(
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.card))
             .background(auroraCardBrush()).border(1.dp, auroraBorderBrush(), RoundedCornerShape(Radius.card))
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -71,7 +71,7 @@ fun ScreenHeader(
         // because its header alone named a colour.
         Text(
             title,
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )

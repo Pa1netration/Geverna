@@ -279,6 +279,7 @@ fun GevernaStudioTheme(
         shapes = if (material3) androidx.compose.material3.Shapes() else StudioShapes,
     ) {
         androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides scheme.onSurface,
             LocalStudioColors provides studio,
             LocalMaterial3 provides material3,
             content = content,

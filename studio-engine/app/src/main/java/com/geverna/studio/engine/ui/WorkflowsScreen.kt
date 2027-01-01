@@ -319,8 +319,9 @@ private fun RecipeCard(
     Card(
         Modifier.fillMaxWidth().then(if (ok) Modifier.clickable(onClick = onOpen) else Modifier),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         androidx.compose.foundation.layout.BoxWithConstraints {
         val wordsFit = openWordsFit(maxWidth, words)
@@ -335,7 +336,7 @@ private fun RecipeCard(
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(recipeIcon(r.id), contentDescription = null, tint = MaterialTheme.studio.accentText.copy(alpha = fade), modifier = Modifier.size(24.dp))
+                Icon(recipeIcon(r.id), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = fade), modifier = Modifier.size(24.dp))
             }
             if (tile) androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
             val name = r.labelRes?.let { stringResource(it) } ?: r.label
