@@ -403,6 +403,8 @@ class PlatformSettingViewModel @Inject constructor(
         _platformState.value?.let { platform ->
             val capped = if (com.geverna.data.model.DeepSeekCapabilities.supported(platform.apiUrl, platform.model)) {
                 com.geverna.data.model.DeepSeekCapabilities.outputCap(maxTokens)
+            } else if (com.geverna.data.agent.provider.isCloudflareWorkersAi(platform.apiUrl)) {
+                maxTokens?.coerceIn(MIN_MAX_TOKENS, 8_192)
             } else maxTokens?.let { requested ->
                 resolvedEngineMaxTokens(
                     requestedMaxTokens = requested.coerceIn(MIN_MAX_TOKENS, DEFAULT_MAX_TOKENS_CAP),
@@ -419,9 +421,13 @@ class PlatformSettingViewModel @Inject constructor(
     fun effectiveLocalContextLength(): Int =
         (_platformState.value?.maxTokens ?: 1024).coerceIn(1, maxTokensCap())
 
+    fun isCloudflareOutputProfile(): Boolean =
+        _platformState.value?.let { com.geverna.data.agent.provider.isCloudflareWorkersAi(it.apiUrl) } == true
+
     fun maxTokensCap(): Int {
         val platform = _platformState.value ?: return DEFAULT_MAX_TOKENS_CAP
         if (com.geverna.data.model.DeepSeekCapabilities.supported(platform.apiUrl, platform.model)) return com.geverna.data.model.DeepSeekCapabilities.MAX_OUTPUT_TOKENS
+        if (com.geverna.data.agent.provider.isCloudflareWorkersAi(platform.apiUrl)) return 8_192
         return localContextLimit(resolvedAccelerator(platform), catalogEntryFor(platform), deviceSocModel)
     }
 

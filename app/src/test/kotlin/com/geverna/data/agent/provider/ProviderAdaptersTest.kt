@@ -96,6 +96,52 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ProviderAdaptersTest {
+    @Test
+    fun cloudflareUsesExplicitOutputBudgetAndHonorsOverride() {
+        val profile = platform(ClientType.CUSTOM).copy(
+            apiUrl = "https://api.cloudflare.com/client/v4/accounts/example/ai/v1",
+            model = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+        )
+        assertEquals(4096, resolvedOutputTokenCap(profile))
+        assertEquals(4096, outputReserveTokens(profile))
+        assertEquals(2048, resolvedOutputTokenCap(profile.copy(maxTokens = 2048)))
+        assertEquals(2048, outputReserveTokens(profile.copy(maxTokens = 2048)))
+        assertEquals(1024, resolvedOutputTokenCap(profile.copy(model = "@cf/meta/llama-3.1-8b-instruct")))
+        assertNull(resolvedOutputTokenCap(profile.copy(apiUrl = "https://api.cloudflare.com.example.org/v1")))
+    }
+
+    @Test
+    fun cloudflareLengthIsNotReportedAsSuccessfulCompletion() = runBlocking {
+        val api = FakeOpenAIAPI(chatRounds = ArrayDeque(listOf(flowOf(
+            ChatCompletionChunk(choices = listOf(Choice(0, Delta(content = "Partial response"), finishReason = "length")))
+        ))))
+        val profile = platform(ClientType.CUSTOM).copy(
+            apiUrl = "https://api.cloudflare.com/client/v4/accounts/example/ai/v1",
+            model = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+        )
+        val events = OpenAICompatibleAdapter(api, FakeGroqAPI(), attachmentEncoder())
+            .openSession(turns(), profile).streamRound(emptyList(), emptyList()).toList()
+        assertEquals(4096, api.chatRequests.single().maxTokens)
+        assertTrue(events.contains(ProviderEvent.TextDelta("Partial response")))
+        assertTrue(events.any { it is ProviderEvent.Failed })
+        assertFalse(events.contains(ProviderEvent.Completed))
+    }
+
+    @Test
+    fun cloudflareStopIsStillSuccessful() = runBlocking {
+        val api = FakeOpenAIAPI(chatRounds = ArrayDeque(listOf(flowOf(
+            ChatCompletionChunk(choices = listOf(Choice(0, Delta(content = "Complete response."), finishReason = "stop")))
+        ))))
+        val profile = platform(ClientType.CUSTOM).copy(
+            apiUrl = "https://api.cloudflare.com/client/v4/accounts/example/ai/v1",
+            model = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+        )
+        val events = OpenAICompatibleAdapter(api, FakeGroqAPI(), attachmentEncoder())
+            .openSession(turns(), profile).streamRound(emptyList(), emptyList()).toList()
+        assertEquals(listOf(ProviderEvent.TextDelta("Complete response."), ProviderEvent.Completed), events)
+    }
+
+
     private val definition = AgentToolDefinition(
         name = "weather",
         description = "Weather",

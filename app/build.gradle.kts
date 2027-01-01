@@ -42,8 +42,8 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.geverna.ai"
         minSdk = 31
         targetSdk = 37
-        versionCode = 139
-        versionName = "1.9.8"
+        versionCode = 140
+        versionName = "1.9.9"
 
         buildConfigField("boolean", "BUILT_IN_STUDIO", builtInStudio.toString())
         val updateRepo = providers.gradleProperty("gevernaUpdateRepository").orNull

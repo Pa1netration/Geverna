@@ -299,12 +299,21 @@ internal fun openChatCompletionsSession(
                             toolCalls = delta.toolCalls,
                             finishReason = choice.finishReason
                         ).forEach { emit(it) }
-                        if (deepSeek && choice.finishReason in setOf("length", "content_filter", "insufficient_system_resource", "aborted")) {
+                        val finishReason = choice.finishReason
+                        if (finishReason == "length" ||
+                            finishReason == "content_filter" ||
+                            (deepSeek && finishReason in setOf("insufficient_system_resource", "aborted"))
+                        ) {
                             failed = true
-                            emit(ProviderEvent.Failed(when (choice.finishReason) {
-                                "length" -> "DeepSeek reached its output token limit. Adjust the output budget or request a shorter answer."
-                                "content_filter" -> "DeepSeek stopped the response due to its content safety policy."
-                                else -> "DeepSeek interrupted generation (${choice.finishReason})."
+                            val providerName = when {
+                                deepSeek -> "DeepSeek"
+                                isCloudflareWorkersAi(platform.apiUrl) -> "Cloudflare"
+                                else -> "Provider"
+                            }
+                            emit(ProviderEvent.Failed(when (finishReason) {
+                                "length" -> "$providerName reached its output token limit. The reply may be incomplete. Adjust the output budget or request a shorter answer."
+                                "content_filter" -> "$providerName stopped the response due to its content safety policy."
+                                else -> "$providerName interrupted generation ($finishReason)."
                             }))
                         }
                     }

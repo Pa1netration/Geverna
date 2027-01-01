@@ -1,6 +1,7 @@
 package com.geverna.data.context
 
 import com.geverna.data.database.entity.PlatformV2
+import com.geverna.data.agent.provider.isCloudflareWorkersAi
 import com.geverna.data.dto.anthropic.request.ThinkingConfig
 import com.geverna.data.model.ClientType
 import com.geverna.data.model.ThinkingEffort
@@ -16,6 +17,8 @@ object OutputTokenBudget {
     const val GROQ_GPT_OSS_OUTPUT_TOKENS = 1_536
     const val GROQ_GPT_OSS_REQUEST_BUDGET = 7_000
     const val LOCAL_OUTPUT_RESERVE = 256
+    const val CLOUDFLARE_LLAMA_33_OUTPUT_TOKENS = 4_096
+    const val CLOUDFLARE_DEFAULT_OUTPUT_TOKENS = 1_024
 
     fun hostedOutputCap(platform: PlatformV2): Int? = platform.maxTokens?.takeIf { it > 0 }
 }
@@ -107,7 +110,13 @@ fun resolvedOutputTokenCap(platform: PlatformV2, hasTools: Boolean = false): Int
             OutputTokenBudget.hostedOutputCap(platform)
         }
 
-        else -> OutputTokenBudget.hostedOutputCap(platform)
+        else -> OutputTokenBudget.hostedOutputCap(platform) ?: if (isCloudflareWorkersAi(platform.apiUrl)) {
+            if (platform.model.startsWith("@cf/meta/llama-3.3-70b-instruct", ignoreCase = true)) {
+                OutputTokenBudget.CLOUDFLARE_LLAMA_33_OUTPUT_TOKENS
+            } else {
+                OutputTokenBudget.CLOUDFLARE_DEFAULT_OUTPUT_TOKENS
+            }
+        } else null
     }
 }
 

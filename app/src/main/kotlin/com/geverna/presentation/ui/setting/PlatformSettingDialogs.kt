@@ -173,6 +173,7 @@ fun MaxTokensDialog(
             maxTokens = maxTokens,
             maxTokensCap = settingViewModel.maxTokensCap(),
             hostedOutput = hostedOutput,
+            cloudflareOutput = hostedOutput && settingViewModel.isCloudflareOutputProfile(),
             onDismissRequest = settingViewModel::closeMaxTokensDialog
         ) { value ->
             settingViewModel.updateMaxTokens(value)
@@ -827,6 +828,7 @@ private fun MaxTokensDialog(
     maxTokens: Int?,
     maxTokensCap: Int = PlatformSettingViewModel.DEFAULT_MAX_TOKENS_CAP,
     hostedOutput: Boolean = false,
+    cloudflareOutput: Boolean = false,
     onDismissRequest: () -> Unit,
     onConfirmRequest: (maxTokens: Int?) -> Unit
 ) {
@@ -850,8 +852,12 @@ private fun MaxTokensDialog(
         title = { Text(text = stringResource(if (hostedOutput) R.string.deepseek_output_limit else R.string.local_context_length)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(if (hostedOutput) R.string.deepseek_output_description else R.string.local_context_description))
-                Text(stringResource(if (hostedOutput) R.string.deepseek_output_ceiling else R.string.local_context_limit, maxTokensCap),
+                Text(stringResource(when {
+                    cloudflareOutput -> R.string.cloudflare_output_description
+                    hostedOutput -> R.string.deepseek_output_description
+                    else -> R.string.local_context_description
+                }))
+                Text(stringResource(if (cloudflareOutput) R.string.cloudflare_output_ceiling else if (hostedOutput) R.string.deepseek_output_ceiling else R.string.local_context_limit, maxTokensCap),
                     style = MaterialTheme.typography.bodySmall)
                 (listOf(1024, 2048, 4096, 8192, 16384, 32768).filter { it <= maxTokensCap } + maxTokensCap)
                     .distinct().chunked(2).forEach { presets ->

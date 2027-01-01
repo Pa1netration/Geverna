@@ -454,11 +454,13 @@ fun PlatformSettingScreen(
                                         }
                                     )
                                 }
-                                if (com.geverna.data.model.DeepSeekCapabilities.supported(platformData.apiUrl, platformData.model)) {
+                                if (com.geverna.data.model.DeepSeekCapabilities.supported(platformData.apiUrl, platformData.model) || com.geverna.data.agent.provider.isCloudflareWorkersAi(platformData.apiUrl)) {
                                     SettingItem(
                                         modifier = Modifier.heightIn(min = 64.dp),
                                         title = stringResource(R.string.deepseek_output_limit),
-                                        description = platformData.maxTokens?.toString() ?: stringResource(R.string.deepseek_provider_default),
+                                        description = platformData.maxTokens?.toString() ?: if (com.geverna.data.agent.provider.isCloudflareWorkersAi(platformData.apiUrl)) {
+                                            com.geverna.data.context.resolvedOutputTokenCap(platformData)?.toString() ?: notSetText
+                                        } else stringResource(R.string.deepseek_provider_default),
                                         enabled = platformData.enabled,
                                         onItemClick = settingViewModel::openMaxTokensDialog,
                                         showTrailingIcon = true,
@@ -600,7 +602,7 @@ fun PlatformSettingScreen(
                         APIKeyDialog(dialogState, settingViewModel)
                         ModelDialog(dialogState, platformData.model, settingViewModel)
                         TimeoutDialog(dialogState, platformData.timeout, settingViewModel)
-                        if (com.geverna.data.model.DeepSeekCapabilities.supported(platformData.apiUrl, platformData.model)) {
+                        if (com.geverna.data.model.DeepSeekCapabilities.supported(platformData.apiUrl, platformData.model) || com.geverna.data.agent.provider.isCloudflareWorkersAi(platformData.apiUrl)) {
                             MaxTokensDialog(dialogState, platformData.maxTokens, settingViewModel, hostedOutput = true)
                         }
                     } else {
