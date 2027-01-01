@@ -161,6 +161,26 @@ fun ChatScreen(
     val isChatTitleDialogOpen by chatViewModel.isChatTitleDialogOpen.collectAsStateWithLifecycle()
     val isChatModelDialogOpen by chatViewModel.isChatModelDialogOpen.collectAsStateWithLifecycle()
     val chatContextState by chatViewModel.chatContextState.collectAsStateWithLifecycle()
+    val summaryPreview by chatViewModel.summaryPreview.collectAsStateWithLifecycle()
+    summaryPreview?.let { preview ->
+        AlertDialog(
+            onDismissRequest = chatViewModel::dismissSummaryPreview,
+            title = { Text(stringResource(R.string.chat_summary_title)) },
+            text = {
+                Column(
+                    modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(stringResource(R.string.chat_summary_details, preview.model, preview.coveredTurns), style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.chat_summary_disclaimer), style = MaterialTheme.typography.bodySmall)
+                    Text(preview.text)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = chatViewModel::dismissSummaryPreview) { Text(stringResource(R.string.close)) }
+            }
+        )
+    }
     val isContextBusy by chatViewModel.isContextBusy.collectAsStateWithLifecycle()
     var isContextPlatformPickerOpen by rememberSaveable { mutableStateOf(false) }
     val messageEditSession by chatViewModel.messageEditSession.collectAsStateWithLifecycle()

@@ -251,6 +251,7 @@ class CompactionCoordinator(
         val covered = previousCovered + prefix.size
         val coveredTurns = eligible.take(covered)
         val coveredEvidence = evidenceForTurns(coveredTurns, toolEvidence)
+        val tailWithEvidence = attributedTurnsForCompaction(tail, evidenceForTurns(tail, toolEvidence))
         val output = try {
             onCompactionState?.invoke(true)
             compactPrefix(
@@ -263,7 +264,8 @@ class CompactionCoordinator(
                 limit,
                 outputReserve,
                 instructionTokens,
-                toolDefinitionTokens
+                toolDefinitionTokens,
+                TokenEstimator.estimateTurns(tailWithEvidence)
             )
         } catch (error: CancellationException) {
             throw error
@@ -272,7 +274,6 @@ class CompactionCoordinator(
         } finally {
             onCompactionState?.invoke(false)
         }
-        val tailWithEvidence = attributedTurnsForCompaction(tail, evidenceForTurns(tail, toolEvidence))
         val restoredTurns = workingTurns(output, tailWithEvidence)
         val estimated = workingTokens(
             restoredTurns,
@@ -354,7 +355,8 @@ class CompactionCoordinator(
         limit: Int,
         outputReserve: Int,
         instructionTokens: Int,
-        toolDefinitionTokens: Int
+        toolDefinitionTokens: Int,
+        tailTokens: Int
     ): CompactOutput {
         val incrementalSource = attributedTurnsForCompaction(prefix, toolEvidence)
         val nativeSource = if (previous?.representation == CompactionRepresentation.TEXT_SUMMARY) {
@@ -396,9 +398,16 @@ class CompactionCoordinator(
             else -> incrementalSource
         }
         val summaryOverhead = TokenEstimator.estimateText(TextContextCompactor.SUMMARIZATION_PROMPT) + 96
-        val batchLimit = limit - targetTokens - summaryOverhead
+        val envelopeTokens = TokenEstimator.estimateTurn(summaryTurn(""))
+        val textTargetTokens = ConversationSummaryPolicy.targetTokens(
+            limit, outputReserve, instructionTokens, toolDefinitionTokens, tailTokens, envelopeTokens
+        )
+        check(textTargetTokens > 0) { "No room for a text checkpoint with the current messages. Original transcript was kept." }
+        val batchLimit = limit - textTargetTokens - summaryOverhead
         check(batchLimit >= 64) { "This context window is too small for a compaction request." }
         val summaryLimit = batchLimit / 2
+        val batchTargetTokens = minOf(textTargetTokens, summaryLimit - envelopeTokens)
+        check(batchTargetTokens > 0) { "This context window is too small for a text checkpoint." }
         val sourceChunks = explodeOversized(source, batchLimit - summaryLimit)
         var sourceIndex = 0
         var rollingSummary: String? = null
@@ -408,7 +417,7 @@ class CompactionCoordinator(
             val previousCost = previous?.let(TokenEstimator::estimateTurn) ?: 0
             val batch = takeFittingBatch(sourceChunks.drop(sourceIndex), batchLimit - previousCost)
             val inputTurns = listOfNotNull(previous) + batch
-            val output = compactOnce(platform, inputTurns, minOf(targetTokens, summaryLimit - 16))
+            val output = compactOnce(platform, inputTurns, batchTargetTokens)
             val summary = output.summaryText?.trim().orEmpty()
             check(summary.isNotEmpty()) { "Compaction summary was empty" }
             check(TokenEstimator.estimateTurn(summaryTurn(summary)) <= summaryLimit) {

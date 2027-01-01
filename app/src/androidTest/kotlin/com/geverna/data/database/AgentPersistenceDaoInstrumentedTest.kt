@@ -8,6 +8,7 @@ import com.geverna.data.database.entity.AgentRunDraft
 import com.geverna.data.database.entity.AgentRunStatus
 import com.geverna.data.database.entity.AssistantRevision
 import com.geverna.data.database.entity.ChatRoomV2
+import com.geverna.data.database.entity.ContextCheckpointEntity
 import com.geverna.data.database.entity.MessageV2
 import com.geverna.data.database.entity.PersistAgentRetryRequest
 import com.geverna.data.database.entity.PersistAgentTurnRequest
@@ -345,12 +346,25 @@ class AgentPersistenceDaoInstrumentedTest {
         database.messageDao().editMessages(second.assistantMessages.single().copy(content = "Later answer"))
         database.agentRunDao().updateStatus("branch-run-2", AgentRunStatus.COMPLETED, 103L, 104L, null)
         val original = dao.getMessages(first.chatRoom.id)
+        val sourceCheckpoint = ContextCheckpointEntity(
+            chatId = first.chatRoom.id,
+            platformUid = "profile-1",
+            sourcePrefixFingerprint = "source-fingerprint",
+            endpointModelKey = "test-model",
+            coveredTurnCount = 2,
+            representation = "TEXT_SUMMARY",
+            serializedWorkingContext = "{\"summaryText\":\"Later question\"}",
+            updatedAt = 200L
+        )
+        database.compactionDao().upsertCheckpoint(sourceCheckpoint)
         val branch = dao.duplicateChatWithHistory(first.chatRoom.id, "Branch", 500L, first.userMessage.id)
         val copied = dao.getMessages(branch.id)
         assertEquals(listOf("First question", "First answer"), copied.map { it.content })
         assertEquals(copied.first().id, copied.last().linkedMessageId)
         assertTrue(copied.none { row -> original.any { it.id == row.id } })
         assertEquals(original, dao.getMessages(first.chatRoom.id))
+        assertEquals(null, database.compactionDao().getCheckpoint(branch.id, "profile-1"))
+        assertEquals(sourceCheckpoint, database.compactionDao().getCheckpoint(first.chatRoom.id, "profile-1"))
         assertEquals(1, dao.getCompletedRuns(branch.id).size)
         assertEquals("model", dao.getModels(branch.id).single().model)
         assertTrue(runCatching { dao.duplicateChatWithHistory(first.chatRoom.id, "Invalid", 500L, -1) }.isFailure)

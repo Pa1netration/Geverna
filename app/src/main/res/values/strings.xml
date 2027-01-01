@@ -635,6 +635,9 @@
     <string name="chat_context_window_invalid">Enter a positive whole number.</string>
     <string name="chat_context_window_detected">Leave blank to use the detected capacity. This is separate from the response length limit.</string>
     <string name="chat_compact_now">Compact now</string>
+    <string name="chat_summary_title">Conversation summary</string>
+    <string name="chat_summary_details">%1$s · %2$d covered turns</string>
+    <string name="chat_summary_disclaimer">AI-generated snapshot from manual compaction. It may omit details. The original conversation remains available.</string>
     <string name="chat_resumable_replies">Resumable replies</string>
     <string name="chat_resumable_replies_description">Let this provider continue generating during a connection drop. Response state is temporarily kept by the provider and is not compatible with Zero Data Retention.</string>
     <string name="chat_context_load_failed">Could not load this model’s context settings.</string>

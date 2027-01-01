@@ -606,6 +606,30 @@ class CompactionCoordinatorTest {
         assertEquals(users, prepared.turns.map { it.userMessage })
     }
 
+    @Test
+    fun `text checkpoint adapts to large current message without changing it`() = runBlocking {
+        val store = InMemoryCompactionStore()
+        val requestedTargets = mutableListOf<Int>()
+        val coordinator = CompactionCoordinator(
+            store, ContextBuilder(), FixedCapacityResolver(800),
+            TextContextCompactor { platform, prompt, _ ->
+                requestedTargets += checkNotNull(platform.maxTokens)
+                assertTrue(prompt.contains("Merge any prior checkpoint"))
+                "Project fact retained."
+            }, emptyList()
+        )
+        val current = MessageV2(content = "x".repeat(2400), platformType = null)
+        val users = listOf(MessageV2(content = "Project fact", platformType = null), current)
+        val replies = listOf(listOf(MessageV2(content = "Recorded", platformType = "openai")), emptyList())
+        val result = coordinator.prepare(45, users, replies, openaiPlatform(), force = true, outputReserve = 128)
+        assertTrue(result.toString(), result is CompactionOutcome.Compacted)
+        val prepared = (result as CompactionOutcome.Compacted).prepared
+        assertTrue(requestedTargets.isNotEmpty())
+        assertTrue(requestedTargets.all { it in 1 until 128 })
+        assertEquals(current, prepared.turns.last().userMessage)
+        assertTrue(prepared.tokenBudget.estimatedInputTokens + 128 <= 800)
+    }
+
     private fun coordinator(store: InMemoryCompactionStore, contextLimit: Int) = CompactionCoordinator(
         store = store,
         contextBuilder = ContextBuilder(),

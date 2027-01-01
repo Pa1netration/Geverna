@@ -143,6 +143,15 @@ class ChatViewModel @Inject constructor(
 
     data class ChatContextState(val platform: PlatformV2, val settings: ModelContextSettings)
 
+    data class SummaryPreview(val model: String, val coveredTurns: Int, val text: String)
+
+    private val _summaryPreview = MutableStateFlow<SummaryPreview?>(null)
+    val summaryPreview = _summaryPreview.asStateFlow()
+
+    fun dismissSummaryPreview() {
+        _summaryPreview.value = null
+    }
+
     private val _chatContextState = MutableStateFlow<ChatContextState?>(null)
     val chatContextState = _chatContextState.asStateFlow()
     private val _isContextBusy = MutableStateFlow(false)
@@ -444,6 +453,12 @@ class ChatViewModel @Inject constructor(
                     _attachmentNotice.value = context.getString(R.string.chat_context_compacting)
                     val result = agentRunCoordinator.compactContext(_chatRoom.value.id, current.platform).await()
                     _attachmentNotice.value = result.message
+                    val prepared = result.prepared
+                    if (!shouldSend && result.status == CompactionStatus.SUCCESS && prepared != null) {
+                        prepared.summaryText?.takeIf { it.isNotBlank() }?.let { summary ->
+                            _summaryPreview.value = SummaryPreview(current.platform.model, prepared.coveredTurnCount, summary)
+                        }
+                    }
                 }
             } catch (error: CancellationException) {
                 throw error
