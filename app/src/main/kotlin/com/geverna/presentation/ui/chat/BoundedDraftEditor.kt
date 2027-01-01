@@ -86,7 +86,11 @@ internal fun BoundedDraftEditor(
     val overflow = remember { Channel<String>(Channel.CONFLATED) }
     // The visible field never holds an oversized draft. Programmatic edits of [state] would
     // otherwise lay the whole string out inside the composed field before recomposition.
-    val local = remember { TextFieldState() }
+    val local = remember(state) {
+        val initial = state.text.toString()
+        TextFieldState(initialText = if (fitsDirectTextField(initial)) initial else "")
+    }
+    var lastMirroredText by remember(state) { mutableStateOf(state.text.toString()) }
     var document by remember(state) { mutableStateOf<DraftDocument?>(null) }
     var mirrored by remember(state) { mutableStateOf(true) }
     var focusedChunk by remember(state) { mutableIntStateOf(0) }
@@ -99,21 +103,26 @@ internal fun BoundedDraftEditor(
     val showPlaceholder by remember { derivedStateOf { local.text.isEmpty() } }
 
     SideEffect {
-        flushHandle?.currentText = document?.let { doc -> { doc.snapshot() } }
+        flushHandle?.currentText = {
+            val doc = document
+            when {
+                doc == null && fitsDirectTextField(state.text) && state.text.contentEquals(lastMirroredText) && fitsDirectTextField(local.text) -> local.text.toString()
+                else -> state.text.toString()
+            }
+        }
     }
     LaunchedEffect(hasText) {
         onHasTextChange(hasText)
     }
     LaunchedEffect(state) {
         for (pasted in overflow) {
+            // Persist the actual text before any background chunk construction.
+            state.edit { replace(0, length, pasted) }
             val doc = withContext(Dispatchers.Default) { DraftDocument(pasted) }
+            if (!state.text.contentEquals(pasted)) continue
             document = doc
             focusedChunk = 0
             chunkGeneration++
-            mirrored = false
-            withFrameNanos { }
-            val text = doc.snapshot()
-            state.edit { replace(0, length, text) }
             mirrored = true
         }
     }
@@ -128,6 +137,9 @@ internal fun BoundedDraftEditor(
             // An oversized backing draft is loaded by the watcher below. Do not replace it with
             // the still-empty visible field.
             if (!fitsDirectTextField(backing) || backing.contentEquals(value)) return@collect
+            // A programmatic edit (send/restore) takes precedence over a stale local snapshot.
+            if (!backing.contentEquals(lastMirroredText)) return@collect
+            lastMirroredText = value
             state.edit { replace(0, length, value) }
             onUserEdit()
         }
@@ -136,7 +148,7 @@ internal fun BoundedDraftEditor(
         snapshotFlow {
             val doc = document
             when {
-                doc == null -> state.text.length
+                doc == null -> if (fitsDirectTextField(state.text)) state.text.toString() else state.text.length
                 // The editor's own edits keep both lengths equal. A mismatch means the view model
                 // replaced the draft, for example clearing it after a send.
                 mirrored && state.text.length != doc.length -> EXTERNAL_DRAFT_EDIT
@@ -166,7 +178,9 @@ internal fun BoundedDraftEditor(
                     mirrored = true
                 }
                 loadingCharacters = null
-            } else if (local.text.toString() != backing) {
+            } else {
+                lastMirroredText = backing
+                if (local.text.toString() == backing) return@collect
                 loadingCharacters = null
                 echoedLocal = backing
                 local.edit { replace(0, length, backing) }

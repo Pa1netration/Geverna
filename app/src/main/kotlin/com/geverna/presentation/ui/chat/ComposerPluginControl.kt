@@ -14,12 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun ComposerPluginControl(selection: String?, enabled: Boolean, load: suspend () -> List<Pair<String, String>>, select: (String?) -> Unit) {
@@ -27,14 +27,19 @@ internal fun ComposerPluginControl(selection: String?, enabled: Boolean, load: s
     var loading by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var plugins by remember { mutableStateOf(emptyList<Pair<String, String>>()) }
-    val scope = rememberCoroutineScope()
+    val loadPlugins by rememberUpdatedState(load)
+    var resumeRevision by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumeRevision++ }
+    LaunchedEffect(selection, expanded, resumeRevision) {
+        if (expanded || !selection.isNullOrEmpty()) {
+            loading = true; failed = false
+            try { plugins = loadPlugins() } catch (e: CancellationException) { throw e } catch (_: Exception) { plugins = emptyList(); failed = true } finally { loading = false }
+        }
+    }
     Box(Modifier.padding(horizontal = 16.dp)) {
         OutlinedButton(enabled = enabled, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), onClick = {
-            expanded = true; loading = true; failed = false
-            scope.launch {
-                try { plugins = load() } catch (e: CancellationException) { throw e } catch (_: Exception) { plugins = emptyList(); failed = true } finally { loading = false }
-            }
-        }) { Icon(Icons.Outlined.Build, null); Spacer(Modifier.width(6.dp)); Text("Plugins: " + when (selection) { null -> "Auto"; "" -> "Off"; else -> plugins.firstOrNull { it.first == selection }?.second ?: "Manual" }) }
+            loading = true; failed = false; expanded = true
+        }) { Icon(Icons.Outlined.Build, null); Spacer(Modifier.width(6.dp)); Text("Plugins: " + when (selection) { null -> "Auto"; "" -> "Off"; else -> plugins.firstOrNull { it.first == selection }?.second ?: if (loading) "Loading…" else "Unavailable" }) }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(text = { Text("Automatic") }, onClick = { select(null); expanded = false })
             DropdownMenuItem(text = { Text("Disabled · all tools off") }, onClick = { select(""); expanded = false })

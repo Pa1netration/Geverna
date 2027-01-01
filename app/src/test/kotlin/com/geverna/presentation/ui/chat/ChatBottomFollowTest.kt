@@ -88,4 +88,13 @@ class ChatBottomFollowTest {
             )
         )
     }
+    @Test
+    fun forwardFlingAlsoBlocksAutoScroll() {
+        assertFalse(shouldAutoScrollToBottom(true, false, true, false))
+    }
+
+    @Test
+    fun touchingBottomDuringBackwardGestureDoesNotResumeFollowing() {
+        assertFalse(nextFollowBottom(true, true, true, false))
+    }
 }

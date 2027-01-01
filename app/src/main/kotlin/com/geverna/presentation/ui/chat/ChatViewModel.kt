@@ -1,6 +1,9 @@
 package com.geverna.presentation.ui.chat
 
 import android.content.Context
+import androidx.compose.runtime.snapshotFlow
+import com.geverna.data.repository.ComposerStateStore
+import com.geverna.data.agent.tool.GlobalPluginAccess
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -186,7 +189,9 @@ class ChatViewModel @Inject constructor(
     val enabledPlatformsInApp = _enabledPlatformsInApp.asStateFlow()
 
     // User input used for the chat composer
-    val question = TextFieldState()
+    private val composerStore = ComposerStateStore(context)
+    private var draftKey = ComposerStateStore.draftKey(chatRoomId, enabledPlatformsInChat)
+    val question = TextFieldState(initialText = composerStore.draft(draftKey))
 
     // Selected attachment drafts for current message
     private val _selectedAttachments = MutableStateFlow(listOf<ChatAttachmentDraft>())
@@ -235,13 +240,32 @@ class ChatViewModel @Inject constructor(
     // Background work returns values; it never touches them.
     private var pendingQuestionText: String? = null
     private var activeSend: OptimisticSend? = null
-    private val _pluginSelection = MutableStateFlow<String?>(null)
+    private val _pluginSelection = MutableStateFlow<String?>(composerStore.plugin())
     val pluginSelection = _pluginSelection.asStateFlow()
-    fun selectPlugin(uid: String?) { _pluginSelection.value = uid }
+    fun selectPlugin(uid: String?) {
+        _pluginSelection.value = uid
+        composerStore.savePlugin(uid)
+    }
+
+    fun refreshComposerPluginSelection() {
+        _pluginSelection.value = composerStore.plugin()
+    }
+
+    // Keep pending, not-yet-persisted text if the user leaves during send preparation.
+    fun persistComposerDraft() {
+        val pending = pendingQuestionText ?: activeSend?.takeIf { it.persisted == null }?.message?.content.orEmpty()
+        composerStore.saveDraft(draftKey, mergeRestoredDraft(pending, question.text.toString()))
+    }
     suspend fun composerPlugins(): List<Pair<String, String>> = withContext(Dispatchers.IO) {
         val favorites = context.getSharedPreferences("plugin_favorites", 0).getStringSet("ids", emptySet()).orEmpty()
+        val boundSearchIds = enabledPlatformsInChat.flatMap { profile ->
+            toolConnectionRepository.listBindingsWithConnections(profile)
+                .filter { it.binding.toolName == "web_search" && it.connection?.let(GlobalPluginAccess::isWebSearch) == true }
+                .mapNotNull { it.connection?.connectionUid }
+        }.toSet()
         toolConnectionRepository.listConnections()
-            .filter { com.geverna.data.agent.tool.GlobalPluginAccess.enabled(context, it) }
+            .filter { GlobalPluginAccess.enabled(context, it) ||
+                (it.connectionUid in boundSearchIds && GlobalPluginAccess.isWebSearch(it) && it.secretRef != null) }
             .sortedByDescending { it.connectionUid in favorites }
             .map { it.connectionUid to ((if (it.connectionUid in favorites) "★ " else "") + it.name) }
     }
@@ -273,6 +297,9 @@ class ChatViewModel @Inject constructor(
     }
 
     init {
+        viewModelScope.launch {
+            snapshotFlow { question.text.toString() }.collect { persistComposerDraft() }
+        }
         fetchChatRoom()
         viewModelScope.launch { fetchMessages() }
         fetchEnabledPlatformsInApp()
@@ -356,6 +383,7 @@ class ChatViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        persistComposerDraft()
         AttachmentPayloadCache.clear()
         super.onCleared()
     }
@@ -1299,6 +1327,13 @@ class ChatViewModel @Inject constructor(
     private fun applyPersistedTurn(send: OptimisticSend, persisted: PersistAgentTurnResult) {
         val selectedEffort = _chatRoom.value.thinkingEffort
         _chatRoom.value = persisted.chatRoom.copy(thinkingEffort = selectedEffort)
+        val savedKey = ComposerStateStore.draftKey(persisted.chatRoom.id, enabledPlatformsInChat)
+        if (draftKey != savedKey) {
+            composerStore.moveDraft(draftKey, savedKey, question.text.toString())
+            draftKey = savedKey
+        } else {
+            persistComposerDraft()
+        }
         // Swap the saved rows in, so the reply runs against real ids and the real chat id.
         _groupedMessages.update { grouped -> replaceOptimisticTurn(grouped, send.message, persisted, enabledPlatformsInChat) }
         send.attachments.forEach { attachment ->

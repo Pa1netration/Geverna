@@ -75,6 +75,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -254,6 +256,7 @@ fun ChatScreen(
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         chatViewModel.refreshLocalNetworkRequirement()
+        chatViewModel.refreshComposerPluginSelection()
     }
 
     LaunchedEffect(isUserDragging, listState.isScrollInProgress, listState.canScrollForward, listState.lastScrolledBackward) {
@@ -265,10 +268,7 @@ fun ChatScreen(
         )
     }
 
-    LaunchedEffect(lastMessageIndex) {
-        isFollowingBottom = true
-    }
-
+    // Do not re-enable following on history changes while the user reads older turns.
     ChatBottomAutoScroller(
         listState = listState,
         isEnabled = shouldAutoScrollToBottom(
@@ -451,6 +451,7 @@ fun ChatScreen(
             }
             ChatInputBox(
                 inputState = chatViewModel.question,
+                onPersistDraft = chatViewModel::persistComposerDraft,
                 modelSummary = effortPlatforms.map { it.name + " · " + it.model }.joinToString(" / "),
                 onSelectModels = chatViewModel::openChatModelDialog,
                 modelSelectionEnabled = isIdle && chatViewModel.enabledPlatformsInChat.isNotEmpty(),
@@ -482,6 +483,7 @@ fun ChatScreen(
                 onFileRemoved = { filePath -> chatViewModel.removeSelectedFile(filePath) },
                 onCancelButtonClick = chatViewModel::cancelActiveRuns
             ) {
+                isFollowingBottom = true
                 if (!requestedNotificationPermission &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -786,26 +788,6 @@ internal fun rememberChatListState(messageCount: Int): LazyListState = key(messa
     rememberLazyListState(initialFirstVisibleItemIndex = messageCount)
 }
 
-internal fun nextFollowBottom(
-    isFollowing: Boolean,
-    isUserScrolling: Boolean,
-    isScrollingAway: Boolean,
-    canScrollForward: Boolean
-): Boolean = when {
-    !canScrollForward -> true
-    isUserScrolling && isScrollingAway -> false
-    else -> isFollowing
-}
-
-internal fun shouldAutoScrollToBottom(
-    isFollowing: Boolean,
-    isUserDragging: Boolean,
-    isScrollInProgress: Boolean,
-    isScrollingAway: Boolean
-): Boolean = isFollowing &&
-    !isUserDragging &&
-    !(isScrollInProgress && isScrollingAway)
-
 @Composable
 internal fun ChatBottomAutoScroller(
     listState: LazyListState,
@@ -817,8 +799,10 @@ internal fun ChatBottomAutoScroller(
         snapshotFlow { listState.layoutInfo }
             .collectLatest { layoutInfo ->
                 val latestItemIndex = layoutInfo.totalItemsCount - 1
-                if (latestItemIndex >= 0 && listState.canScrollForward) {
-                    listState.requestScrollToItem(latestItemIndex)
+                if (latestItemIndex >= 0 && !listState.isScrollInProgress && listState.canScrollForward) {
+                    // Use normal scroll mutation (user input wins), never requestScrollToItem:
+                    // a pending remeasure request can cancel an ongoing gesture/fling.
+                    listState.scrollToItem(latestItemIndex)
                 }
             }
     }
@@ -1005,13 +989,25 @@ fun ChatInputBox(
     modelSelectionEnabled: Boolean = false,
     onOpenImageStudio: (() -> Unit)? = null,
     pluginControl: (@Composable () -> Unit)? = null,
+    onPersistDraft: () -> Unit = {},
     onSendButtonClick: () -> Unit = {}
 ) {
     val localStyle = LocalTextStyle.current
     val mergedStyle = localStyle.merge(TextStyle(color = LocalContentColor.current))
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val draftFlush = remember { DraftFlushHandle() }
+    val draftFlush = remember(inputState) { DraftFlushHandle() }
+    val persistDraft by rememberUpdatedState(onPersistDraft)
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        draftFlush.flush(inputState)
+        persistDraft()
+    }
+    DisposableEffect(inputState) {
+        onDispose {
+            draftFlush.flush(inputState)
+            persistDraft()
+        }
+    }
     var hasQuestionText by remember { mutableStateOf(false) }
     var copyingMedia by remember { mutableStateOf(false) }
     var attachmentMenuOpen by remember { mutableStateOf(false) }

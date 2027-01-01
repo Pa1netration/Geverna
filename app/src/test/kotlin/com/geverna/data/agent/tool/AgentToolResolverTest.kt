@@ -1,5 +1,9 @@
 package com.geverna.data.agent.tool
 
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.SharedPreferences
+import java.lang.reflect.Proxy
 import com.geverna.data.agent.AgentTool
 import com.geverna.data.agent.ToolResultContent
 import com.geverna.data.database.dao.AgentToolBindingWithConnection
@@ -375,9 +379,46 @@ class AgentToolResolverTest {
         assertEquals(WebSearchProvider.FIRECRAWL, resolved.single { it.modelToolName == "web_search" }.tool.webSearchConfig().provider)
     }
 
+    @Test
+    fun `global web search requires consent and supports each explicit provider`() = runBlocking {
+        val dao = ResolverFakeToolConnectionDao()
+        val cases = listOf(
+            Triple(ToolConnectionType.FIRECRAWL, "https://api.firecrawl.dev/v2/search", ToolConnectionAuthType.BEARER),
+            Triple(ToolConnectionType.PERPLEXITY, "https://api.perplexity.ai/search", ToolConnectionAuthType.BEARER),
+            Triple(ToolConnectionType.EXA, "https://api.exa.ai/search", ToolConnectionAuthType.API_KEY)
+        )
+        val vault = ResolverFakeSecretVault(cases.associate { (type, _, _) -> type to "dummy-token".encodeToByteArray() })
+        val consentKeys = mutableSetOf<String>()
+        val consentContext = object : ContextWrapper(null) {
+            override fun getSharedPreferences(name: String?, mode: Int): SharedPreferences =
+                Proxy.newProxyInstance(SharedPreferences::class.java.classLoader, arrayOf(SharedPreferences::class.java)) { _, method, args ->
+                    check(method.name == "getBoolean")
+                    (args?.get(0) as? String)?.let { it in consentKeys } == true
+                } as SharedPreferences
+        }
+        val resolver = resolver(dao, vault, consentContext)
+        cases.forEach { (type, url, auth) ->
+            val connection = connection(type, type, url, type, auth)
+            dao.upsertConnection(connection)
+            assertTrue(resolver.resolve("profile-1", type, "find news").isEmpty())
+            consentKeys += "web-search:$type:$type:$url:$auth"
+            val chosen = resolver.resolve("profile-1", type, "find news").single()
+            assertEquals(type, chosen.connectionUid)
+            assertEquals("web_search", chosen.modelToolName)
+            assertEquals(url, chosen.tool.webSearchConfig().endpointUrl)
+        }
+        assertEquals(1, resolver.resolve("profile-1", null, "cari berita terkini").count { it.modelToolName == "web_search" })
+        assertTrue(resolver.resolve("profile-1", "", "search online").isEmpty())
+        assertTrue(resolver.resolve("profile-1", "deleted-plugin", "search online").isEmpty())
+        consentKeys.clear()
+        assertTrue(resolver.resolve("profile-1", ToolConnectionType.EXA, "search online").isEmpty())
+        assertTrue(resolver.resolve("profile-1", null, "search online").isEmpty())
+    }
+
     private fun resolver(
         dao: ResolverFakeToolConnectionDao = ResolverFakeToolConnectionDao(),
-        vault: ResolverFakeSecretVault = ResolverFakeSecretVault()
+        vault: ResolverFakeSecretVault = ResolverFakeSecretVault(),
+        context: Context? = null
     ): AgentToolResolver {
         val repository = ToolConnectionRepository(dao, vault)
         val networkClient = NetworkClient(CIO)
@@ -387,7 +428,8 @@ class AgentToolResolverTest {
             vault,
             networkClient,
             manager,
-            McpOAuthCoordinator(McpOAuthClient(networkClient()), repository, vault, manager)
+            McpOAuthCoordinator(McpOAuthClient(networkClient()), repository, vault, manager),
+            context
         )
     }
 

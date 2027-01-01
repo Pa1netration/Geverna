@@ -810,6 +810,8 @@ class ChatRepositoryImpl @Inject constructor(
 
     override suspend fun deleteChatsV2(chatRooms: List<ChatRoomV2>) {
         chatRoomV2Dao.deleteChatRooms(*chatRooms.toTypedArray())
+        val composerStore = ComposerStateStore(context)
+        chatRooms.forEach { composerStore.saveDraft(ComposerStateStore.draftKey(it.id, emptyList()), "") }
     }
 
     override suspend fun getModelContextSettings(platform: PlatformV2): ModelContextSettings {

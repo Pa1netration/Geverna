@@ -842,8 +842,8 @@ private fun ToolConnectionItem(
                     }
                 }
         }
+        GlobalChatPluginConsent(connection)
         if (connection.type == ToolConnectionType.MCP) {
-            GlobalChatPluginConsent(connection)
             Text("Independent MCP · Confirm each remote action", modifier = Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall)
             DirectPluginPanel(connection, actionsEnabled && (connection.authType == ToolConnectionAuthType.NONE || connection.secretRef != null))
             TextButton(enabled = actionsEnabled, onClick = onEditClick, modifier = Modifier.padding(start = 16.dp)) { Text("Connection details / credentials") }
@@ -1349,7 +1349,9 @@ private fun GlobalChatPluginConsent(connection: ToolConnection) {
     }
     if (confirm) {
         AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Allow plugin in AI Chat?") },
-            text = { Text("All available tools from ${connection.name} may be called by your selected AI model in any chat. Tool results may be sent to your AI provider and saved in chat history. Tools may perform remote actions without individual confirmation. Enable only if you trust this service. You can disable this access here.") },
+            text = { Text(if (com.geverna.data.agent.tool.GlobalPluginAccess.isWebSearch(connection))
+                "Allow your AI model to send search queries to ${connection.name}. Search results may be sent to your AI provider and saved in chat history. Disable global access here; any existing model-specific web search binding is managed in that model's settings."
+            else "All available tools from ${connection.name} may be called by your selected AI model in any chat. Tool results may be sent to your AI provider and saved in chat history. Tools may perform remote actions without individual confirmation. Enable only if you trust this service. You can disable this access here.") },
             confirmButton = { TextButton(onClick = {
                 com.geverna.data.agent.tool.GlobalPluginAccess.setEnabled(context, connection, true)
                 enabled = true

@@ -115,7 +115,15 @@ class AgentToolResolver @Inject constructor(
                 .filter { GlobalPluginAccess.enabled(appContext, it) && allowed(it) }
                 .forEach { connection ->
                     try {
-                        resolved += resolveMcpTools(connection, emptyList(), allTools = true)
+                        if (GlobalPluginAccess.isWebSearch(connection)) {
+                            // Profile bindings retain priority in Auto. A manual selection only
+                            // resolves the explicitly selected connection via allowed().
+                            if (resolved.none { it.modelToolName == WEB_SEARCH_TOOL }) {
+                                resolveWebSearch(connection)?.let { resolved += it }
+                            }
+                        } else {
+                            resolved += resolveMcpTools(connection, emptyList(), allTools = true)
+                        }
                     } catch (error: CancellationException) {
                         throw error
                     } catch (_: Exception) {
