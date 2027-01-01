@@ -3,7 +3,7 @@
   "app/src/main/kotlin/com/geverna/data/agent/AgentContracts.kt": "77fb90f173f5b2722c556579bad8941a941e0f377ddb2005cced122dbd14822e",
   "app/src/main/kotlin/com/geverna/data/agent/AgentRunCoordinator.kt": "d21f858434e19b059b93632537ea26f8a6c60a9ce4bc9c85e314117bff7c876b",
   "app/src/main/kotlin/com/geverna/data/agent/AgentRunner.kt": "35c648a75b51b47ddbcfb5af557a18528ab12b779b28da414c09febc794f8746",
-  "app/src/main/kotlin/com/geverna/data/agent/LiveAgentStreamPublisher.kt": "337330923e41a290509919ee7d5fd283d12f176053b3455af8fb80985a463f42",
+  "app/src/main/kotlin/com/geverna/data/agent/LiveAgentStreamPublisher.kt": "e1ced8e4afc1315ca2e0d5c73e9d69a7d743f104b5f5db70f31c0aaed38d586a",
   "app/src/main/kotlin/com/geverna/data/agent/provider/ChatVisualInstructions.kt": "06b74a1756a505c62428fc5899d329dc43602217f124c5e97a68aba42a22b19d",
   "app/src/main/kotlin/com/geverna/data/agent/provider/CloudVisionPolicy.kt": "2a5740a531861e5bc87ed80df0a702dc4698fee1822b48d38d369e07954cc230",
   "app/src/main/kotlin/com/geverna/data/agent/provider/LiteRtLmAdapter.kt": "983375053e47b9bf2610fa4110d9ae76772422b57544dec993394a7f0e1bdd07",
@@ -282,7 +282,7 @@
   "app/src/main/kotlin/com/geverna/presentation/ui/chat/LiveSnapshotOverlay.kt": "497e854626d77e866c6fb7c889b884176801294113698823cb416e747017beaa",
   "app/src/main/kotlin/com/geverna/presentation/ui/chat/MathJaxView.kt": "64140ab07addf8dc7b7bdad01e7e1b6a2ff2934e5a4c0128ec1b978a60c01377",
   "app/src/main/kotlin/com/geverna/presentation/ui/chat/MediaThumbnail.kt": "e965e758e98aae448d9723262942b070e0ba589de71fd8f3dfcdf4f46ca3896c",
-  "app/src/main/kotlin/com/geverna/presentation/ui/chat/StreamPresentation.kt": "9f6005c84c6372e2557edfbaa35f0b472f23ef19f80f50afa27f1cd575763484",
+  "app/src/main/kotlin/com/geverna/presentation/ui/chat/StreamPresentation.kt": "4c45efc0155a6de99166b47b77bbbbc54a0505f27b66853147443232de4cfe44",
   "app/src/main/kotlin/com/geverna/presentation/ui/chat/ThinkingBlock.kt": "b44941aa3dbfaa0310a785fff4e1d0de435061742aaef9f00fc36c16b2078995",
   "app/src/main/kotlin/com/geverna/presentation/ui/chat/ThinkingEffortControl.kt": "c261e94cafb0830052321242d2a82da8aa887ef1fca2b9300dc77128da8f575b",
   "app/src/main/kotlin/com/geverna/presentation/ui/chat/ToolTraceBlock.kt": "0121b08c57803ccf4fb5f3f03f1bbc9cd978abb7ad187495c1b89985721c1cb2",
@@ -998,5 +998,6 @@
   "studio-engine/engines/hexanima/wanvae_check.py": "c20886178b28e21ebe440eb974fc087d68f1d3c58d45136754d14bfed4cd1d38",
   "studio-engine/engines/moss/make_q8.py": "ed5ec2087212ca40d34c810041e05f7ef3ddbae755734bda4bb17d4c27b446e7",
   "studio-engine/engines/vlm/CMakeLists.txt": "0073d646bb91200e5218d6fe1364316b829a7abc64e63b5c7cbf37ba7124b563",
-  "studio-engine/engines/vlm/nmvlm.cpp": "a34a3b333d4615f881842cb5381062f5f8e255f59002477cca47ea8d76354349"
+  "studio-engine/engines/vlm/nmvlm.cpp": "a34a3b333d4615f881842cb5381062f5f8e255f59002477cca47ea8d76354349",
+  "app/src/main/kotlin/com/geverna/presentation/ui/chat/StreamTextPolicy.kt": "be3bb551ff0e09268df38d77a01bd24f9fc7d33b819cce39a4b8c358a701a724"
 }

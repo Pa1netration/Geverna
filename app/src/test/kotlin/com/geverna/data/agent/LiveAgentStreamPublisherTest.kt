@@ -75,6 +75,47 @@ class LiveAgentStreamPublisherTest {
     }
 
     @Test
+    fun flushPersistsChangedTerminalMetadataEvenWhenTextIsIdentical() = runTest {
+        val persisted = mutableListOf<MessageV2>()
+        val initial = assistantMessage("Hello").copy(createdAt = 1L, activeRevisionIndex = 0)
+        val publisher = LiveAgentStreamPublisher(
+            persistScope = backgroundScope,
+            nanoTimeProvider = { testScheduler.currentTime * 1_000_000L },
+            persist = { persisted += it }
+        )
+        publisher.publish("run-1", initial)
+        advanceTimeBy(1)
+        assertEquals(listOf(initial), persisted)
+
+        val terminal = initial.copy(createdAt = 2L, activeRevisionIndex = -1)
+        publisher.publish("run-1", terminal)
+        assertEquals(null, publisher.flush("run-1"))
+        assertEquals(listOf(initial, terminal), persisted)
+        publisher.clear("run-1")
+        advanceTimeBy(500)
+        assertEquals(listOf(initial, terminal), persisted)
+        assertTrue(publisher.snapshots.value.isEmpty())
+    }
+
+    @Test
+    fun clearingDelayedCheckpointDoesNotWriteAfterClear() = runTest {
+        val persisted = mutableListOf<MessageV2>()
+        val initial = assistantMessage("a")
+        val publisher = LiveAgentStreamPublisher(
+            persistScope = backgroundScope,
+            nanoTimeProvider = { testScheduler.currentTime * 1_000_000L },
+            persist = { persisted += it }
+        )
+        publisher.publish("run-1", initial)
+        advanceTimeBy(1)
+        publisher.publish("run-1", initial.copy(content = "ab"))
+        publisher.clear("run-1")
+        advanceTimeBy(1000)
+        assertEquals(listOf(initial), persisted)
+        assertTrue(publisher.snapshots.value.isEmpty())
+    }
+
+    @Test
     fun persistThrowKeepsLiveSnapshotAndDoesNotFailTheScope() = runTest {
         val publisher = LiveAgentStreamPublisher(
             persistScope = backgroundScope,

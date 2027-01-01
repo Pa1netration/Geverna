@@ -7,11 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import java.util.regex.Pattern
-import kotlin.math.ceil
-
-internal const val STREAM_PRESENTATION_CATCH_UP_MS = 100L
-private val GRAPHEME_PATTERN = Pattern.compile("\\X")
 
 @Composable
 internal fun rememberPresentedStreamText(
@@ -42,35 +37,4 @@ internal fun rememberPresentedStreamText(
         }
     }
     return visible
-}
-
-internal fun nextPresentedText(
-    received: String,
-    currentlyVisible: String,
-    frameDeltaMillis: Long,
-    catchUpMillis: Long = STREAM_PRESENTATION_CATCH_UP_MS,
-    flush: Boolean = false
-): String {
-    if (flush || received == currentlyVisible) return received
-    if (!received.startsWith(currentlyVisible)) return received
-    if (frameDeltaMillis <= 0L) return currentlyVisible
-    if (frameDeltaMillis >= catchUpMillis) return received
-
-    val pending = received.length - currentlyVisible.length
-    if (pending <= 0) return received
-
-    val fraction = frameDeltaMillis.toDouble() / catchUpMillis.coerceAtLeast(1L)
-    val graphemeBudget = ceil(pending * fraction).toInt().coerceAtLeast(1)
-    return currentlyVisible + takeGraphemes(received.substring(currentlyVisible.length), graphemeBudget)
-}
-
-internal fun takeGraphemes(text: String, maxGraphemes: Int): String {
-    if (maxGraphemes <= 0 || text.isEmpty()) return ""
-    val matcher = GRAPHEME_PATTERN.matcher(text)
-    var end = 0
-    repeat(maxGraphemes) {
-        if (!matcher.find()) return text
-        end = matcher.end()
-    }
-    return text.substring(0, end)
 }

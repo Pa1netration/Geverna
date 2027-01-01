@@ -98,6 +98,15 @@ class StreamPresentationTest {
     }
 
     @Test
+    fun nextPresentedText_handlesLongMixedUnicodePrefix() {
+        val prefix = "Geverna ".repeat(4096)
+        val received = prefix + "👨‍👩‍👧‍👦e\u0301🇲🇾日本語"
+        val next = nextPresentedText(received, prefix, 1L, 100L)
+        assertEquals(prefix + "👨‍👩‍👧‍👦", next)
+        assertEquals(received, nextPresentedText(received, next, 100L))
+    }
+
+    @Test
     fun nextPresentedText_trailingCaretEachToken_isNotAStablePrefix() {
         val dumped = nextPresentedText(
             received = "Hello w●",
