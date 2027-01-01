@@ -221,6 +221,7 @@ class ApiCore(internal val ctx: Context, val ops: HarnessOps, private val holder
             })
         }
         try {
+            com.geverna.studio.engine.LocalMediaResources.refusalMessage(ctx)?.let { throw ApiError(503, it) }
             val warnings = JSONArray()
             val graph = p.workflow.graph
             // ⚠ Lazy, started by [awaitRun]: a stop ([cancelRunning]) that lands any time after the lock finds a job to cancel.

@@ -1004,5 +1004,7 @@
   "app/src/main/kotlin/com/geverna/presentation/ui/chat/ChatScrollPolicy.kt": "49f53f57224e4548a4e4b4644f8335ab28e5f53c03276a64807dbafd7b4bd901",
   "app/src/main/kotlin/com/geverna/data/model/CloudModelOption.kt": "e61047b612b9973f59141f33ba8c62aa545a75e26112029dd12b8e95a14ca9cc",
   "app/src/main/kotlin/com/geverna/data/repository/CloudModelStore.kt": "f9de80cf6c767af3d0c7ecfa3f5d0d9ca2510870eee84d11d47aeec25cb5009a",
-  "app/src/main/kotlin/com/geverna/presentation/ui/setting/CloudModelsDialog.kt": "c1c79e3eac90c810ede1f7d6957e0c742ffaa9bc1ac49da21307a5d2d5a49968"
+  "app/src/main/kotlin/com/geverna/presentation/ui/setting/CloudModelsDialog.kt": "c1c79e3eac90c810ede1f7d6957e0c742ffaa9bc1ac49da21307a5d2d5a49968",
+  "studio-engine/app/src/main/java/com/geverna/studio/engine/LocalMediaPolicy.kt": "add8fec6450b1915f734c41b05c69bc0845bf0a81bfeaf474e663dd1a729d5c7",
+  "studio-engine/app/src/main/java/com/geverna/studio/engine/LocalMediaResources.kt": "50ffe94e4f017f864cf955eb686323e7920193b022ec9b65503849d265183e20"
 }

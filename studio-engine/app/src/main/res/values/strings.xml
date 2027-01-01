@@ -2038,4 +2038,13 @@
     <string name="studio_legal_notice">Notices</string>
     <string name="studio_legal_license">License</string>
     <string name="studio_legal_unavailable">Legal document unavailable.</string>
+    <string name="local_media_low_memory">Android reports low available memory. Close unused apps or release idle models before trying again.</string>
+    <string name="local_media_thermal">Android reports severe or higher thermal stress. Allow the device to cool before starting another generation.</string>
+    <string name="local_media_thermal_stopped">Generation stopped because Android reported critical thermal stress. Allow the device to cool before trying again.</string>
+    <string name="local_media_resource_title">Live device resources</string>
+    <string name="local_media_available_ram">Available RAM</string>
+    <string name="local_media_total_ram">Total RAM</string>
+    <string name="local_media_storage">Free internal storage</string>
+    <string name="local_media_thermal_status">Android thermal status</string>
+    <string name="local_media_not_guarantee">Resource readings do not guarantee model compatibility. Model and runtime requirements still apply.</string>
 </resources>

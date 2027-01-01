@@ -12,6 +12,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -34,12 +36,30 @@ import com.geverna.studio.engine.R
  */
 @Composable
 fun DeviceSheet(caps: DeviceProbe.Caps, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var resources by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.geverna.studio.engine.LocalMediaResources.read(context)) }
+    androidx.compose.runtime.LaunchedEffect(context) {
+        while (true) {
+            resources = com.geverna.studio.engine.LocalMediaResources.read(context)
+            kotlinx.coroutines.delay(2_000)
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.device_title)) },
         text = {
             // ⚠ Scrolls: an AlertDialog does not scroll its own text slot (as [BatchSheet]).
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(androidx.compose.ui.unit.Dp(2f))) {
+                Text(stringResource(R.string.local_media_resource_title), style = MaterialTheme.typography.titleSmall)
+                Field(stringResource(R.string.local_media_available_ram), resourceMiB(resources.availableBytes))
+                Field(stringResource(R.string.local_media_total_ram), resourceMiB(resources.totalBytes))
+                Field(stringResource(R.string.local_media_storage), resourceMiB(resources.storageBytes))
+                Field(stringResource(R.string.local_media_thermal_status), com.geverna.studio.engine.LocalMediaPolicy.thermalLabel(resources.thermalStatus))
+                com.geverna.studio.engine.LocalMediaResources.refusalMessage(context, resources)?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, style = NoteTextStyle)
+                }
+                Text(stringResource(R.string.local_media_not_guarantee), style = NoteTextStyle)
+                Spacer()
                 Field(stringResource(R.string.device_chip), caps.soc.ifBlank { stringResource(R.string.device_unknown) })
                 Field(stringResource(R.string.device_htp_arch), stringResource(R.string.device_arch_value, caps.arch))
                 Field(stringResource(R.string.device_vtcm), stringResource(R.string.device_mb, caps.vtcmMb))
@@ -129,3 +149,5 @@ private fun Field(name: String, value: String) {
 
 @Composable
 private fun Spacer() = Text("", style = NoteTextStyle)
+
+private fun resourceMiB(bytes: Long?): String = bytes?.let { "${it / (1024L * 1024L)} MiB" } ?: "—"

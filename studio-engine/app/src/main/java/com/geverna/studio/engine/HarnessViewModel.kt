@@ -39,6 +39,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.geverna.studio.engine.canvas.runsOn
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import java.text.SimpleDateFormat
@@ -12995,6 +12996,10 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
     internal fun startQuickImage(request: QuickImageRequest) {
         if (working || quickPreparing || RunLock.heldBy != null) return
         quickNotice = null
+        LocalMediaResources.refusalMessage(getApplication())?.let { why ->
+            quickNotice = why
+            return
+        }
         if (!restoreLanded) { quickNotice = "Loading your Studio workspace. Try again when ready."; return }
         val spec = quickModel ?: run { quickNotice = "Download a compatible image model in Models first."; return }
         if (request.prompt.isBlank()) return
@@ -13024,7 +13029,7 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
                 if (!ready || canvas.workflow.graph != next.graph) {
                     quickNotice = "Studio is busy or the workflow changed. Tap Generate again."
                 } else {
-                    runCanvas()
+                    runCanvas()?.let { quickNotice = it }
                 }
             } finally { quickPreparing = false }
         }
@@ -13958,6 +13963,15 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
             say("$label ignored. Already running", bad = true)
             return text(R.string.run_already_running)
         }
+        // Admission uses the current Android resource signals, not a fixed RAM class.
+        // Health and stop remain available even when the device is under pressure.
+        if (LocalMediaPolicy.requiresAdmission(label)) {
+            LocalMediaResources.refusalMessage(getApplication())?.let { why ->
+                runError = why
+                say(why, bad = true)
+                return why
+            }
+        }
         // ⭐ The API may be rendering on the same backend ([RunLock]).
         if (!RunLock.tryAcquire(BackendIdle.CANVAS, reentrant = true)) {
             say("$label ignored. The API is rendering", bad = true)
@@ -13991,15 +14005,30 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
             // backend unmarked, so a minute out of sight (or the notification's Free memory) stopped it under them.
             // ⚠ Set inside the NonCancellable hop: a cancel can land as it returns, and the finally must still end it.
             var marked = false
+            var thermalMonitor: kotlinx.coroutines.Job? = null
+            var thermalStopped = false
             try {
                 withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
                     BackendIdle.begin()
                     RunWakeLock.begin(getApplication())
                     marked = true
                 }
+                // The monitor belongs to this run and is cancelled before cleanup. Use the existing
+                // abort path (socket disconnect before Job cancellation), never a second renderer.
+                if (LocalMediaPolicy.requiresAdmission(label)) thermalMonitor = launch {
+                    while (true) {
+                        kotlinx.coroutines.delay(2_000)
+                        if (LocalMediaPolicy.shouldStop(LocalMediaResources.thermalStatus(getApplication()))) {
+                            thermalStopped = true
+                            cancelRun()
+                            break
+                        }
+                    }
+                }
                 // ⚠ No suspension from here to the block's `runLog =`, so no moment in between reads as idle.
                 renderStarting = false
                 block()
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
                 if (runError == null && BackendProcess.launchedHexAnima) hangs.worked(BackendProcess.launches)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 cancelled = true
@@ -14066,6 +14095,7 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
                 ErrorReport.record(e)
                 if (e is Error && label != "health") thrownMessage(e).let { runError = it; threw = it }
             } finally {
+                thermalMonitor?.cancel()
                 // ⚠ FIRST in the finally: every other line here can throw, and a
                 // breadcrumb left behind turns the next routine reclaim into a
                 // false crash report — the one thing this was asked not to do.
@@ -14085,6 +14115,15 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
                 // opened again over the NEXT run the moment it started, with nobody having pressed Cancel.
                 confirmCancel = false
                 refreshLoad()
+                // A backend can report an I/O failure rather than a CancellationException after
+                // the socket is closed. Still record a thermal stop and never auto-retry it.
+                if (thermalStopped) {
+                    cancelled = true
+                    val why = text(R.string.local_media_thermal_stopped)
+                    if (label == "canvas" || label == "batch") runError = why
+                    say(why, bad = true)
+                    toast(why)
+                }
                 val retry = label == "canvas" && retryAfterLearning && !cancelled
                 retryAfterLearning = false
                 BackendProcess.runEnded()
