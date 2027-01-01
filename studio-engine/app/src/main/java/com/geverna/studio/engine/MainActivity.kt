@@ -97,7 +97,7 @@ class MainActivity : LanguageActivity() {
     private fun takeStudioNavigation(intent: Intent?) {
         val section = intent?.getStringExtra("com.geverna.studio.SECTION") ?: return
         intent.removeExtra("com.geverna.studio.SECTION")
-        if (section !in setOf("image", "video", "music", "all", "quick-image")) return
+        if (section !in setOf("image", "video", "music", "all", "quick-image", LocalImageEditor.SECTION)) return
         studioSection = section.takeUnless { it == "all" }
         studioNonce++
     }
@@ -559,11 +559,19 @@ fun HarnessScreen(
         )
     }
 
+    // User-selected image only; the editor never accepts a path or render command from an intent.
+    val editorPicker = rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) vm.receiveShared(listOf(uri), editorOnly = true) }
     vm.pendingSend?.let { s ->
         com.geverna.studio.engine.ui.SendToDialog(
             choices = s,
             onCurrent = vm::sendToCurrent,
-            onRecipe = vm::sendToRecipe,
+            onRecipe = { recipe ->
+                if (s.editorOnly) {
+                    if (vm.openLocalEditorRecipe(recipe, usePending = true)) onClearStudioSection()
+                } else vm.sendToRecipe(recipe)
+            },
             onSaved = vm::sendToSaved,
             onDismiss = vm::cancelSend,
         )
@@ -1159,6 +1167,7 @@ fun HarnessScreen(
                             (!com.geverna.studio.engine.npu.VideoGate.hidden ||
                                 it.id !in com.geverna.studio.engine.npu.VideoGate.VIDEO_RECIPES) &&
                                 when (studioSection) {
+                                    LocalImageEditor.SECTION -> LocalImageEditor.supports(it.id)
                                     "image" -> it.section != com.geverna.studio.engine.canvas.VIDEO && it.section != com.geverna.studio.engine.canvas.MUSIC_SECTION
                                     "video" -> it.section == com.geverna.studio.engine.canvas.VIDEO
                                     "music" -> it.section == com.geverna.studio.engine.canvas.MUSIC_SECTION
@@ -1170,7 +1179,13 @@ fun HarnessScreen(
                         saved = vm.savedWorkflows,
                         error = vm.workflowError,
                         onDismissError = vm::dismissWorkflowError,
-                        onOpenRecipe = vm::openRecipe,
+                        onOpenRecipe = { recipe ->
+                            if (studioSection == LocalImageEditor.SECTION) {
+                                if (vm.openLocalEditorRecipe(recipe)) onClearStudioSection()
+                            } else vm.openRecipe(recipe)
+                        },
+                        onImportEditorImage = if (studioSection == LocalImageEditor.SECTION && !vm.working && !vm.quickPreparing)
+                            ({ editorPicker.launch(arrayOf("image/*")) }) else null,
                         onOpenSaved = vm::openSaved,
                         onDeleteSaved = vm::deleteSaved,
                         onRenameSaved = vm::renameWorkflow,

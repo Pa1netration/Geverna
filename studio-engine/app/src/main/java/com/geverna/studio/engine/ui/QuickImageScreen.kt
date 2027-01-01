@@ -145,6 +145,7 @@ internal fun QuickImageScreen(vm: HarnessViewModel, onBack: () -> Unit) {
                     Text("Seed: $actual", style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = { seedText = actual; seedMode = "Fixed"; advanced = true }, enabled = QuickImage.validSeed(actual) && actual.toIntOrNull() != 0) { Text("Reuse seed") }
                 }
+                StudioOutlinedButton(onClick = { vm.offerLocalEditImage(imageId) }, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text("Edit image") }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     StudioOutlinedButton(onClick = { vm.saveImage(imageId) }, modifier = Modifier.weight(1f)) { Text("Save") }
                     StudioOutlinedButton(onClick = { vm.shareNodeImage(imageId) }, modifier = Modifier.weight(1f)) { Text("Share") }

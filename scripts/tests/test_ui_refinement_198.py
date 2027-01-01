@@ -58,8 +58,8 @@ class UiRefinement198(unittest.TestCase):
         self.assertIn('internal val RESULT_THUMB_MIN = 100.dp',text)
     def test_release_metadata(self):
         gradle=(ROOT/'app/build.gradle.kts').read_text()
-        self.assertIn('versionName = "1.10.1"',gradle)
-        self.assertIn('versionCode = 142',gradle)
-        self.assertIn('Geverna-1.10.1-studio-arm64.apk',(ROOT/'.github/workflows/built-in-studio.yml').read_text())
+        self.assertIn('versionName = "1.10.2"',gradle)
+        self.assertIn('versionCode = 143',gradle)
+        self.assertIn('Geverna-1.10.2-studio-arm64.apk',(ROOT/'.github/workflows/built-in-studio.yml').read_text())
 
 if __name__=='__main__': unittest.main()

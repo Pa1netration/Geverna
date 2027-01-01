@@ -78,6 +78,7 @@ fun WorkflowsScreen(
     modifier: Modifier = Modifier,
     studioSection: String? = null,
     onClearStudioSection: () -> Unit = {},
+    onImportEditorImage: (() -> Unit)? = null,
 ) {
     // ⚠ The name being edited, and the one being deleted. Local: an
     // unanswered dialog is not something to persist.
@@ -90,6 +91,7 @@ fun WorkflowsScreen(
     Column(modifier.fillMaxSize()) {
         if (studioSection != null) {
             val label = when (studioSection) {
+                "image-editor" -> "Image Editor"
                 "image" -> "Image"
                 "video" -> "Video"
                 "music" -> "Music"
@@ -98,6 +100,11 @@ fun WorkflowsScreen(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 TextButton(onClick = onClearStudioSection) { Text("All workflows") }
+            }
+            if (studioSection == "image-editor") {
+                Text("Choose a local editing workflow, then select an image and adjust its controls. Or import an image first. Your original file is not overwritten. Save the new workflow before leaving if you want to keep its settings.", style = NoteTextStyle)
+                Text("Inpaint includes the existing Mask and canvas expansion controls on compatible models. Models and content checks are still required.", style = NoteTextStyle)
+                StudioOutlinedButton(onClick = { onImportEditorImage?.invoke() }, enabled = onImportEditorImage != null, modifier = Modifier.fillMaxWidth()) { Text("Open image") }
             }
             if (recipes.isEmpty()) Text("No recommended workflow is currently available in this category.", style = NoteTextStyle)
         }

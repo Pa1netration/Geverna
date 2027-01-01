@@ -32,7 +32,7 @@ internal fun GevernaStudioPanel() {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Local media", style = MaterialTheme.typography.titleMedium)
             Text("Choose your workspace. Download a compatible model and the required content filter before generating.")
-            listOf("Image" to "image", "Video" to "video", "Music" to "music", "All workflows" to "all").forEach { (label, section) ->
+            listOf("Image" to "image", "Image Editor" to "image-editor", "Video" to "video", "Music" to "music", "All workflows" to "all").forEach { (label, section) ->
                 AuroraButton(onClick = {
                     try {
                         context.startActivity(Intent().setClassName(context.packageName, "com.geverna.studio.engine.MainActivity").putExtra("com.geverna.studio.SECTION", section))

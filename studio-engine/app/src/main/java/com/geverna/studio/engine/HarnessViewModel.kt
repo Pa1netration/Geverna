@@ -1037,6 +1037,7 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
         val more: List<java.io.File> = emptyList(),
         /** ⭐ The kept result the picture came from (GitHub #119): a built-in flow it opens takes its prompt and LoRAs. */
         val fromResult: String? = null,
+        val editorOnly: Boolean = false,
     ) {
         val all: List<String> get() = (listOf(file) + more).map { it.absolutePath }
 
@@ -1059,6 +1060,16 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
             f.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         } != null }
 
+    /** The quick editor takes only the final screened result, not a live sampler buffer. */
+    internal fun offerLocalEditImage(imageId: String) {
+        if (working || quickPreparing || renderingNow || quickResultId != imageId) return
+        offerSend(editorOnly = true) { file ->
+            ops.images.get(imageId)?.let { bitmap ->
+                file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            } == true
+        }
+    }
+
     /** ⭐ From Results: the kept PNG. */
     fun offerSendResult(resultId: String) =
         offerSend(fromResult = resultId) { f -> results.pngFile(resultId)?.let { it.copyTo(f, overwrite = true); true } ?: false }
@@ -1069,13 +1080,17 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
      * then the same Send to dialog as Results', whose first answer is the flow on the canvas, the last one opened.
      * ⚠ Untrusted input from any app: each must decode as a picture, and none over [SHARE_MAX_BYTES] is copied.
      */
-    fun receiveShared(uris: List<android.net.Uri>) {
+    fun receiveShared(uris: List<android.net.Uri>, editorOnly: Boolean = false) {
         if (uris.isEmpty()) return
+        if (editorOnly && (working || quickPreparing || renderingNow)) {
+            toast("Studio is busy. Finish or cancel the current operation first.")
+            return
+        }
         val ctx = getApplication<Application>()
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             val dir = java.io.File(ctx.studioFilesDir, "sent").apply { mkdirs() }
-            val files = uris.take(SHARE_MAX_PICTURES).mapIndexedNotNull { i, uri ->
-                val f = java.io.File(dir, "shared_${System.currentTimeMillis()}_$i.img")
+            val files = uris.take(if (editorOnly) 1 else SHARE_MAX_PICTURES).mapIndexedNotNull { i, uri ->
+                val f = java.io.File(dir, "shared_${java.util.UUID.randomUUID().toString().replace("-", "")}_$i.img")
                 // ⚠ Too big, a read that fails, not a picture: whatever it is, nothing of it stays ([copyShared]).
                 val picture = runCatching {
                     val copied = ctx.contentResolver.openInputStream(uri)?.use { copyShared(it, f, SHARE_MAX_BYTES) } ?: false
@@ -1090,19 +1105,20 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
                 withContext(kotlinx.coroutines.Dispatchers.Main) { toast(text(R.string.run_picture_unreadable)) }
                 return@launch
             }
-            offerFiles(files.first(), files.drop(1))
+            offerFiles(files.first(), files.drop(1), editorOnly = editorOnly)
         }.heldAway()
     }
 
-    private fun offerSend(fromResult: String? = null, write: (java.io.File) -> Boolean) {
+    private fun offerSend(fromResult: String? = null, editorOnly: Boolean = false, write: (java.io.File) -> Boolean) {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             val dir = java.io.File(getApplication<Application>().studioFilesDir, "sent").apply { mkdirs() }
-            val file = java.io.File(dir, "sent_${System.currentTimeMillis()}.png")
+            val file = java.io.File(dir, "sent_${java.util.UUID.randomUUID().toString().replace("-", "")}.png")
             if (!runCatching { write(file) }.getOrDefault(false)) {
+                file.delete()
                 withContext(kotlinx.coroutines.Dispatchers.Main) { toast(text(R.string.run_picture_unreadable)) }
                 return@launch
             }
-            offerFiles(file, emptyList(), fromResult)
+            offerFiles(file, emptyList(), fromResult, editorOnly)
         }.heldAway()
     }
 
@@ -1118,20 +1134,21 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
             .filter { it.runsOnDevice(caps) }
             .filter { r -> runCatching { r.build().graph.nodes.any { it.type == "core.image" } }.getOrDefault(false) }
 
-    private suspend fun offerFiles(file: java.io.File, more: List<java.io.File>, fromResult: String? = null) {
+    private suspend fun offerFiles(file: java.io.File, more: List<java.io.File>, fromResult: String? = null, editorOnly: Boolean = false) {
         run {
             fun takesPicture(g: Graph) = g.nodes.any { it.type == "core.image" }
-            val recipes = sendRecipes(DeviceProbe.caps())
-            val saved = store.saved().map { it.name }
+            val recipes = sendRecipes(DeviceProbe.caps()).filter { !editorOnly || LocalImageEditor.supports(it.id) }
+            val saved = if (editorOnly) emptyList() else store.saved().map { it.name }
                 .filter { n -> runCatching { store.load(n)?.workflow?.graph?.let(::takesPicture) }.getOrNull() == true }
             withContext(kotlinx.coroutines.Dispatchers.Main) {
                 val next = SendChoices(
                     file = file,
-                    current = canvas.workflow.graph.nodes.filter { it.type == "core.image" }.map { it.id },
+                    current = if (editorOnly) emptyList() else canvas.workflow.graph.nodes.filter { it.type == "core.image" }.map { it.id },
                     recipes = recipes,
                     saved = saved,
                     more = more,
                     fromResult = fromResult,
+                    editorOnly = editorOnly,
                 )
                 // ⚠ A share over one still asked about: the first one's copies were nobody's.
                 pendingSend?.discard(kept = next.all)
@@ -1147,7 +1164,7 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
      * ([markNewPictures]), exactly as if the photo had been picked.
      */
     fun sendToCurrent(nodeId: String) {
-        val s = pendingSend ?: return
+        val s = pendingSend?.takeUnless { it.editorOnly } ?: return
         pendingSend = null
         closeResult()
         closeLibrary()
@@ -1156,9 +1173,42 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
         say("sent ${s.all.size} picture(s) to $nodeId")
     }
 
+    /** Opens a fresh built-in editing recipe, with optional copied input. Never auto-runs.
+     * Keep the user's previous draft separate: this is a new, unsaved editing session.
+     */
+    internal fun openLocalEditorRecipe(recipe: com.geverna.studio.engine.canvas.Recipe, usePending: Boolean = false): Boolean {
+        val s = if (usePending) pendingSend?.takeIf { it.editorOnly } ?: return false else null
+        val r = com.geverna.studio.engine.canvas.RECIPES.firstOrNull { it.id == recipe.id && LocalImageEditor.supports(it.id) }
+            ?: return false
+        if (working || quickPreparing || renderingNow || RunLock.heldBy != null) {
+            toast("Studio is busy. Finish or cancel the current operation first.")
+            return false
+        }
+        if (!r.runsOnDevice(DeviceProbe.caps()) || (s != null &&
+                (!s.file.isFile || s.more.isNotEmpty() || s.recipes.none { it.id == r.id }))) {
+            toast("This editing workflow or source image is unavailable.")
+            return false
+        }
+        var opened = false
+        guardedOpen(r.label) {
+            closeResult()
+            openRecipeNow(r, draft = false)
+            // Do not replace an existing recipe draft when this new editing session is left.
+            draftKey = null
+            closeLibrary()
+            setCanvasVisible(true)
+            if (s != null) {
+                placeSent(s.all)
+                pendingSend = null
+            }
+            opened = true
+        }
+        return opened
+    }
+
     /** ⭐ Open a built-in flow with the picture on its first image input. */
     fun sendToRecipe(r: com.geverna.studio.engine.canvas.Recipe) {
-        val s = pendingSend ?: return
+        val s = pendingSend?.takeUnless { it.editorOnly } ?: return
         pendingSend = null
         guardedOpen(r.label) {
             closeResult()
@@ -1212,7 +1262,7 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
 
     /** ⭐ Open a saved flow with the picture on its first image input. */
     fun sendToSaved(name: String) {
-        val s = pendingSend ?: return
+        val s = pendingSend?.takeUnless { it.editorOnly } ?: return
         pendingSend = null
         val loaded = store.load(name) ?: run { workflowError = "\"$name\" is gone"; return }
         guardedOpen(name) {

@@ -47,12 +47,15 @@ fun SendToDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.send_to_title)) },
+        title = { Text(if (choices.editorOnly) "Local Image Editor" else stringResource(R.string.send_to_title)) },
         text = {
             Column(
                 Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
+                if (choices.editorOnly) {
+                    Text("Choose an editing workflow. The original is kept; nothing runs until you press Run.", style = MaterialTheme.typography.bodySmall)
+                }
                 if (choices.current.isNotEmpty()) {
                     Section(stringResource(R.string.send_to_this_flow))
                     choices.current.forEach { id ->
@@ -75,7 +78,7 @@ fun SendToDialog(
                     }
                 }
                 if (choices.current.isEmpty() && choices.recipes.isEmpty() && choices.saved.isEmpty()) {
-                    Text(stringResource(R.string.send_to_none), style = MaterialTheme.typography.bodyMedium)
+                    Text(if (choices.editorOnly) "No compatible local editing workflow is available on this device." else stringResource(R.string.send_to_none), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         },
