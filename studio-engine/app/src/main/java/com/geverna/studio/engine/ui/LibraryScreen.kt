@@ -90,6 +90,7 @@ fun LibraryScreen(
     flowsAction: (@Composable () -> Unit)? = null,
     /** ⭐ …and at the Results title's end: pictures back in from their files (GitHub #106). */
     resultsAction: (@Composable () -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
 ) {
     if (!showTabs) {
         // ⭐⭐ A [PullDownSheet] again, like Settings (the user, 2026-10-10: "make models, flows,
@@ -104,7 +105,12 @@ fun LibraryScreen(
         ) {
             // ⭐⭐ Models and Flows as TWO CARDS at the top, the open one selected (the user, 2026-10-23: "go to Flows
             // from Models and vice versa, both cards on top and we can toggle"); each list's "+" after them.
-            if (tab != LibraryTab.RESULTS) Row(
+            if (footer != null && !sideways) ScreenHeader(
+                when (tab) { LibraryTab.MODELS -> "Models"; LibraryTab.FLOWS -> "Workflows"; LibraryTab.RESULTS -> "Library" },
+                onClose = null, trailing = {
+                    when (tab) { LibraryTab.MODELS -> modelsAction?.invoke(); LibraryTab.FLOWS -> flowsAction?.invoke(); LibraryTab.RESULTS -> resultsAction?.invoke() }
+                },
+            ) else if (tab != LibraryTab.RESULTS) Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Space.s),
@@ -132,6 +138,7 @@ fun LibraryScreen(
                     LibraryTab.RESULTS -> results()
                 }
             }
+            footer?.invoke()
         }
         return
     }

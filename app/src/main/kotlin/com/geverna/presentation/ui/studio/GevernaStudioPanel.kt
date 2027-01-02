@@ -31,8 +31,8 @@ internal fun GevernaStudioPanel() {
     AuroraPanel {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Local media", style = MaterialTheme.typography.titleMedium)
-            Text("Choose your workspace. Download a compatible model and the required content filter before generating.")
-            listOf("Image" to "image", "Image Editor" to "image-editor", "Video" to "video", "Music" to "music", "All workflows" to "all").forEach { (label, section) ->
+            Text("Open Studio to create, edit and manage your local media. Download a compatible model and the required content filter before generating.")
+            listOf("Open Geverna Studio" to "home").forEach { (label, section) ->
                 AuroraButton(onClick = {
                     try {
                         context.startActivity(Intent().setClassName(context.packageName, "com.geverna.studio.engine.MainActivity").putExtra("com.geverna.studio.SECTION", section))
@@ -46,8 +46,8 @@ internal fun GevernaStudioPanel() {
     }
     AuroraPanel {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Independent workspace", style = MaterialTheme.typography.titleMedium)
-            Text("Local Generation shares installed image models and results with Studio. Use this workspace for full workflows, video and music. Third-party notices are included.")
+            Text("Local workspace", style = MaterialTheme.typography.titleMedium)
+            Text("Create image, Image Editor, video and music workflows, Library and Models are available from Studio Home. Local Generation shares the same installed models and results. Third-party notices remain accessible.")
         }
     }
 }

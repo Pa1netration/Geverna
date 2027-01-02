@@ -52,7 +52,7 @@ class RefinementTests(unittest.TestCase):
     def test_release(self):
         gradle=(ROOT/'app/build.gradle.kts').read_text()
         self.assertIn('versionName = "1.10.2"',gradle)
-        self.assertIn('versionCode = 144',gradle)
+        self.assertIn('versionCode = 145',gradle)
         self.assertIn('Build ${BuildConfig.VERSION_CODE}',read('ui/setting/AboutScreen.kt'))
         self.assertIn('build ${it.versionCode}',read('ui/setting/AppUpdateSection.kt'))
         self.assertIn('--title "Geverna $VERSION (build $CODE)"',(ROOT/'.github/workflows/built-in-studio.yml').read_text())

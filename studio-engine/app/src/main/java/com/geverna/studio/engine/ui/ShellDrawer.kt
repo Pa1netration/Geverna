@@ -34,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -107,6 +108,7 @@ fun ShellDrawer(
     load: ShellLoad?,
     onSettings: () -> Unit,
     onAbout: () -> Unit,
+    onHome: (() -> Unit)? = null,
 ) {
     BackHandler(enabled = open, onBack = onClose)
     // ⚠⚠ The canvas lets go of its text focus as the sidebar opens: a focused prompt's caret HANDLE
@@ -163,6 +165,7 @@ fun ShellDrawer(
                             Icon(Icons.Filled.Close, contentDescription = null)
                         }
                     }
+                    onHome?.let { DrawerRow(androidx.compose.material.icons.Icons.Filled.Home, "Home", go(it)) }
                     DrawerRow(ModelsIcon, stringResource(R.string.nav_models), go(onModels))
                     DrawerRow(FlowsIcon, stringResource(R.string.nav_flows), go(onFlows))
                     DrawerRow(ResultsIcon, stringResource(R.string.nav_results), go(onResults))
@@ -232,30 +235,36 @@ fun ShellDrawer(
 @Composable
 internal fun StudioLicensesDialog(onDismiss: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    var showNotice by remember { mutableStateOf(true) }
-    val document = remember(context, showNotice) {
-        val file = if (showNotice) "NOTICE" else "LICENSE"
-        runCatching {
-            context.assets.open("studio-engine-notices/$file").bufferedReader().use { it.readText() }
-        }.getOrNull()
+    var page by remember { mutableStateOf("summary") }
+    val document = remember(context, page) {
+        if (page == "summary") null else {
+            val file = if (page == "attributions") "NOTICE" else "LICENSE"
+            runCatching {
+                context.assets.open("studio-engine-notices/$file").bufferedReader().use { it.readText() }
+            }.getOrNull()
+        }
     }
     val scroll = rememberScrollState()
-    androidx.compose.runtime.LaunchedEffect(showNotice) { scroll.scrollTo(0) }
+    androidx.compose.runtime.LaunchedEffect(page) { scroll.scrollTo(0) }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.studio_licenses)) },
+        title = { Text(if (page == "summary") "Geverna Studio 2027" else if (page == "attributions") "Third-party attributions" else "Software licenses") },
         text = {
             Column(Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StudioOutlinedButton(onClick = { showNotice = true }, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.studio_legal_notice))
+                if (page == "summary") {
+                    StudioCard {
+                        BrandMark()
+                        Text("Notices · Local Creative Intelligence · 2027", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                        Text("Geverna Studio integrates adapted third-party software and local model runtimes. Geverna's interface and integration are developed by Pa1netration and GDenven.")
+                        Text("Original copyright, licensing and attribution obligations remain in force. The Studio engine is distributed under CC BY-NC 4.0; individual components and models may have separate terms.", style = MaterialTheme.typography.bodySmall)
                     }
-                    StudioOutlinedButton(onClick = { showNotice = false }, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.studio_legal_license))
+                    DrawerRow(FileIcon, "Third-party attributions") { page = "attributions" }
+                    DrawerRow(FileIcon, "Software licenses") { page = "license" }
+                } else {
+                    StudioOutlinedButton(onClick = { page = "summary" }, modifier = Modifier.fillMaxWidth()) { Text("Back to Geverna Studio 2027") }
+                    androidx.compose.foundation.text.selection.SelectionContainer {
+                        Text(document ?: stringResource(R.string.studio_legal_unavailable), style = MaterialTheme.typography.bodySmall)
                     }
-                }
-                androidx.compose.foundation.text.selection.SelectionContainer {
-                    Text(document ?: stringResource(R.string.studio_legal_unavailable), style = MaterialTheme.typography.bodySmall)
                 }
             }
         },

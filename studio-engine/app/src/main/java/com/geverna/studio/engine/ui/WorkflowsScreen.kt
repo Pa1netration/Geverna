@@ -102,9 +102,17 @@ fun WorkflowsScreen(
                 TextButton(onClick = onClearStudioSection) { Text("All workflows") }
             }
             if (studioSection == "image-editor") {
-                Text("Choose a local editing workflow, then select an image and adjust its controls. Or import an image first. Your original file is not overwritten. Save the new workflow before leaving if you want to keep its settings.", style = NoteTextStyle)
-                Text("Inpaint includes the existing Mask and canvas expansion controls on compatible models. Models and content checks are still required.", style = NoteTextStyle)
-                StudioOutlinedButton(onClick = { onImportEditorImage?.invoke() }, enabled = onImportEditorImage != null, modifier = Modifier.fillMaxWidth()) { Text("Open image") }
+                StudioCard {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Icon(ResultsIcon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Column(Modifier.weight(1f)) {
+                            Text("Edit an image", style = MaterialTheme.typography.titleMedium)
+                            Text("Choose an image, then an editing tool. Your original stays unchanged.", style = NoteTextStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    StudioButton(onClick = { onImportEditorImage?.invoke() }, enabled = onImportEditorImage != null, modifier = Modifier.fillMaxWidth()) { Text("Open image") }
+                    Text("Or choose a tool below. Inpainting includes mask and canvas expansion on compatible models. Save your workflow to keep its settings.", style = NoteTextStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             if (recipes.isEmpty()) Text("No recommended workflow is currently available in this category.", style = NoteTextStyle)
         }
@@ -138,7 +146,12 @@ fun WorkflowsScreen(
                         if (acc.lastOrNull()?.first()?.section == r.section) acc.last().add(r) else acc.add(mutableListOf(r))
                         acc
                     }
-                    items(sections, key = { "s-${it.first().id}" }) { run ->
+                    if (studioSection == "image-editor") {
+                        items(recipes, key = { it.id }) { recipe ->
+                            val available = recipe.runsOnDevice(caps)
+                            EditorToolCard(recipe, available, caps) { onOpenRecipe(recipe) }
+                        }
+                    } else items(sections, key = { "s-${it.first().id}" }) { run ->
                         PanelCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(PANEL_PAD), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 run.first().section?.let {
@@ -471,4 +484,35 @@ private fun sectionLabel(section: String): String = when (section) {
     com.geverna.studio.engine.canvas.VIDEO -> stringResource(R.string.flows_section_video)
     com.geverna.studio.engine.canvas.MUSIC_SECTION -> stringResource(R.string.flow_music_name)
     else -> section
+}
+
+/** Task-first editing tools, backed only by the compatible built-in recipes. */
+@Composable
+private fun EditorToolCard(recipe: Recipe, available: Boolean, caps: com.geverna.studio.engine.DeviceProbe.Caps, onOpen: () -> Unit) {
+    val (title, description) = when (recipe.id) {
+        "img2img" -> "Image-to-Image" to "Transform an existing image with a prompt."
+        "inpaint" -> "Inpainting / Outpainting" to "Edit a selected area or expand the canvas."
+        "flux_edit" -> "Image Edit" to "Describe a change using a text instruction."
+        "upscale" -> "Upscale" to "Increase the resolution of an image."
+        "remove_bg" -> "Remove Background" to "Separate the subject from the background."
+        else -> recipe.label to "Open the existing workflow."
+    }
+    StudioCard(onClick = if (available) onOpen else null) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(when (recipe.id) { "inpaint" -> MaskPictureIcon; "upscale" -> OpenInFullIcon; "remove_bg" -> FrameIcon; else -> ResultsIcon },
+                contentDescription = null, tint = if (available) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(26.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(description, style = NoteTextStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (!available) {
+                    val why = com.geverna.studio.engine.canvas.flowRefusal(recipe, caps, caps.soc.ifEmpty { stringResource(R.string.flow_this_chip) })
+                    Text(stringResource(why.res, *why.args.toTypedArray()), style = NoteTextStyle, color = MaterialTheme.colorScheme.error)
+                }
+                recipe.costRes?.let { Text(stringResource(it), style = NoteTextStyle, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+            InfoBubble(title, recipe.aboutOn(caps)?.let { stringResource(it) } ?: recipe.about)
+            if (available) Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        }
+    }
 }

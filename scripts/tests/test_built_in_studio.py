@@ -28,7 +28,9 @@ class BuiltInStudioTests(unittest.TestCase):
         text=p.read_text()
         self.assertIn('setClassName(context.packageName, "com.geverna.studio.engine.MainActivity")',text)
         self.assertNotIn('getLaunchIntentForPackage',text)
-        for section in ('image','video','music'):self.assertIn('"'+section+'"',text)
+        self.assertIn('"Open Geverna Studio" to "home"',text)
+        activity=(SRC/'MainActivity.kt').read_text()
+        for section in ('image','video','music','all','quick-image','home'):self.assertIn('"'+section+'"',activity)
     def test_storage_cleanup_boundary(self):
         text=(SRC/'TempCleaner.kt').read_text()
         self.assertIn('context.studioCacheDir',text)

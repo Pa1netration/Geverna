@@ -69,6 +69,10 @@ import com.geverna.studio.engine.ui.DeviceSheet
 import com.geverna.studio.engine.ui.LibraryScreen
 import com.geverna.studio.engine.ui.ModelsScreen
 import com.geverna.studio.engine.ui.WorkflowsScreen
+import com.geverna.studio.engine.ui.StudioDestination
+import com.geverna.studio.engine.ui.StudioLibraryTarget
+import com.geverna.studio.engine.ui.StudioHomeScreen
+import com.geverna.studio.engine.ui.StudioBottomNavigation
 
 /** What the header shows: the build that produced this APK. */
 val HARNESS_VERSION: String =
@@ -97,7 +101,7 @@ class MainActivity : LanguageActivity() {
     private fun takeStudioNavigation(intent: Intent?) {
         val section = intent?.getStringExtra("com.geverna.studio.SECTION") ?: return
         intent.removeExtra("com.geverna.studio.SECTION")
-        if (section !in setOf("image", "video", "music", "all", "quick-image", LocalImageEditor.SECTION)) return
+        if (section !in setOf("home", "image", "video", "music", "all", "quick-image", LocalImageEditor.SECTION)) return
         studioSection = section.takeUnless { it == "all" }
         studioNonce++
     }
@@ -455,6 +459,11 @@ fun HarnessScreen(
     onClearStudioSection: () -> Unit = {},
     onLeaveQuick: () -> Unit = {},
 ) {
+    // Home is the ordinary entry; legacy deep links and developer ops retain their routes.
+    var activeSection by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(studioSection) }
+    var studioShell by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(studioSection == "home") }
+    val clearSection: () -> Unit = { activeSection = null; onClearStudioSection() }
+    val createState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     // ⭐ The sidebar (`ui/ShellDrawer.kt`) and its Save flow, which opens the canvas's own dialog.
     var drawerOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var saveRequest by remember { androidx.compose.runtime.mutableIntStateOf(0) }
@@ -473,6 +482,42 @@ fun HarnessScreen(
             open()
         }
     }
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    val canNavigate = !vm.working && !vm.quickPreparing && !vm.renderingNow && RunLock.heldBy == null && vm.pendingSend == null
+    val navigate: (StudioDestination) -> Unit = { destination ->
+        if (!canNavigate) vm.toast("Finish or cancel the current operation first.")
+        else {
+            focus.clearFocus(force = true)
+            drawerOpen = false
+            studioShell = true
+            activeSection = destination.section
+            vm.closeLibrary()
+            vm.setCanvasVisible(true)
+            if (destination == StudioDestination.CREATE) {
+                vm.prepareQuickNavigation()
+                vm.showView(MainView.NODES)
+            }
+            when (destination.library) {
+                StudioLibraryTarget.NONE -> Unit
+                StudioLibraryTarget.MODELS -> vm.setModelsVisible(true)
+                StudioLibraryTarget.FLOWS -> vm.setWorkflowsVisible(true)
+                StudioLibraryTarget.RESULTS -> vm.setResultsVisible(true)
+            }
+        }
+    }
+    // Keep the shell from covering a successfully opened recipe/saved/imported workflow.
+    // Quick Generation's own graph is deliberately excluded by the view model.
+    var observedWorkflowEpoch by remember(vm) { mutableIntStateOf(vm.shellWorkflowEpoch) }
+    LaunchedEffect(vm.shellWorkflowEpoch) {
+        if (observedWorkflowEpoch != vm.shellWorkflowEpoch) {
+            observedWorkflowEpoch = vm.shellWorkflowEpoch
+            clearSection()
+        }
+    }
+    LaunchedEffect(activeSection) { if (activeSection == "home") vm.refreshResults() }
+    BackHandler(enabled = studioShell && activeSection != "home" && !vm.libraryOpen && vm.showCanvas && !drawerOpen && canNavigate) {
+        navigate(StudioDestination.HOME)
+    }
     // One probe on open. A harness that makes you press a button to learn
     // whether anything is running wastes the first second of every session.
     // ⚠ Skipped when this composition was started BY an op. Both effects run on
@@ -489,8 +534,12 @@ fun HarnessScreen(
     LaunchedEffect(studioNonce, vm.askView, vm.startOffer != null) {
         if (studioNonce > handledStudioNonce && !vm.askView && vm.startOffer == null) {
             handledStudioNonce = studioNonce
-            if (studioSection == "quick-image") { vm.closeLibrary(); vm.setCanvasVisible(true); vm.showView(MainView.NODES) }
-            else vm.setWorkflowsVisible(true)
+            activeSection = studioSection
+            studioShell = studioSection == "home"
+            if (activeSection == "home" || activeSection == "quick-image") {
+                vm.closeLibrary(); vm.setCanvasVisible(true)
+                if (activeSection == "quick-image") vm.showView(MainView.NODES)
+            } else vm.setWorkflowsVisible(true)
         }
     }
 
@@ -523,7 +572,7 @@ fun HarnessScreen(
     // here, above both. ⚠ Before the unsaved-flow confirm in the view model's
     // order of events: choosing a flow here may raise that one next.
     // ⭐⭐ First launch, at most two short steps: the view, then on a fresh install the model to start with.
-    if (studioSection == "quick-image") {
+    if (activeSection == "quick-image" || activeSection == "home" || studioSection == "home" || studioSection == "quick-image") {
         LaunchedEffect(studioNonce) { vm.prepareQuickNavigation() }
     } else if (vm.askView) {
         com.geverna.studio.engine.ui.StartViewDialog({ vm.chooseDefaultView(MainView.NODES) }, { vm.chooseDefaultView(MainView.GRAPH) })
@@ -569,7 +618,7 @@ fun HarnessScreen(
             onCurrent = vm::sendToCurrent,
             onRecipe = { recipe ->
                 if (s.editorOnly) {
-                    if (vm.openLocalEditorRecipe(recipe, usePending = true)) onClearStudioSection()
+                    if (vm.openLocalEditorRecipe(recipe, usePending = true)) clearSection()
                 } else vm.sendToRecipe(recipe)
             },
             onSaved = vm::sendToSaved,
@@ -706,8 +755,26 @@ fun HarnessScreen(
                 elapsedMs = vm.runElapsedMs(), onStop = vm::cancelRun, onKeep = vm::dismissCancel,
             )
         }
-        if (studioSection == "quick-image") {
-            com.geverna.studio.engine.ui.QuickImageScreen(vm, onLeaveQuick)
+        if (activeSection == "home") {
+            StudioHomeScreen(vm, canNavigate, navigate,
+                onSettings = { vm.closeLibrary(); vm.setCanvasVisible(false) },
+                onMenu = { drawerOpen = true })
+        } else if (activeSection == "quick-image") {
+            if (studioShell) {
+                createState.SaveableStateProvider("studio-local-create") {
+                    com.geverna.studio.engine.ui.QuickImageScreen(vm, { navigate(StudioDestination.HOME) },
+                        footer = { StudioBottomNavigation(StudioDestination.CREATE, canNavigate, navigate) },
+                        onWorkflow = {
+                            if (canNavigate) {
+                                focus.clearFocus(force = true)
+                                clearSection()
+                                vm.closeLibrary()
+                                vm.setCanvasVisible(true)
+                                vm.showView(MainView.GRAPH)
+                            }
+                        })
+                }
+            } else com.geverna.studio.engine.ui.QuickImageScreen(vm, onLeaveQuick)
         } else CanvasScreen(
             state = vm.canvas,
             types = vm.nodeTypes,
@@ -919,21 +986,25 @@ fun HarnessScreen(
             onClose = { drawerOpen = false },
             version = BuildConfig.VERSION_NAME,
             onModels = { vm.setCanvasVisible(true); openLater { vm.setModelsVisible(true) } },
-            onFlows = { vm.setCanvasVisible(true); openLater { vm.setWorkflowsVisible(true) } },
+            onFlows = { if (studioShell) navigate(StudioDestination.WORKFLOWS) else { vm.setCanvasVisible(true); openLater { vm.setWorkflowsVisible(true) } } },
             onResults = { vm.setCanvasVisible(true); openLater { vm.setResultsVisible(true) } },
             flowName = vm.activeFlow.name ?: vm.openedResultName ?: stringResource(R.string.drawer_unsaved_flow),
             flowDirty = vm.activeFlow.dirty,
-            onSaveFlow = { vm.closeLibrary(); vm.setCanvasVisible(true); saveRequest++ },
+            onSaveFlow = { clearSection(); vm.closeLibrary(); vm.setCanvasVisible(true); saveRequest++ },
             load = vm.load?.let { shellLoadOf(it, vm.modelLabel) },
             onSettings = { vm.closeLibrary(); openLater { vm.setCanvasVisible(false) } },
             onAbout = { vm.setDeviceInfoVisible(true) },
+            onHome = { navigate(StudioDestination.HOME) },
         )
     }
     // ⭐⭐ Models / Flows / Results are SHEETS over the canvas again, like Settings (the user's call
     // 2026-10-10, reversing Violet Studio's destinations-under-the-shell of 2026-10-08).
     // ⚠ The sheet handles Back itself (its Dialog's dismiss), so the gesture never leaves the app.
     if (vm.libraryOpen) {
-        com.geverna.studio.engine.ui.PullDownSheet(onDismiss = vm::closeLibrary, onMenu = { drawerOpen = true }, overlay = sidebar, listToBar = true) {
+        com.geverna.studio.engine.ui.PullDownSheet(onDismiss = {
+            vm.closeLibrary()
+            if (studioShell && activeSection != null && activeSection != "quick-image") activeSection = "home"
+        }, onMenu = { drawerOpen = true }, overlay = sidebar, listToBar = true) {
             // ⭐⭐ Asked AT the first Download, not at launch: that is the
             // moment the answer means something. Android 13+ drops every
             // notification silently without it, and the shade is where a
@@ -951,6 +1022,14 @@ fun HarnessScreen(
                 tab = vm.libraryTab,
                 onTab = vm::switchLibraryTab,
                 showTabs = false,
+                footer = if (studioShell) ({
+                    val selected = when (vm.libraryTab) {
+                        com.geverna.studio.engine.ui.LibraryTab.MODELS -> StudioDestination.MODELS
+                        com.geverna.studio.engine.ui.LibraryTab.RESULTS -> StudioDestination.LIBRARY
+                        else -> if (activeSection == LocalImageEditor.SECTION) StudioDestination.EDIT else null
+                    }
+                    StudioBottomNavigation(selected, canNavigate, navigate)
+                }) else null,
                 onMenu = { drawerOpen = true },
                 modelsAction = {
                     com.geverna.studio.engine.ui.ImportButton(enabled = !vm.working) { vm.importOpen = true }
@@ -1166,7 +1245,7 @@ fun HarnessScreen(
                         recipes = com.geverna.studio.engine.canvas.RECIPES.filter {
                             (!com.geverna.studio.engine.npu.VideoGate.hidden ||
                                 it.id !in com.geverna.studio.engine.npu.VideoGate.VIDEO_RECIPES) &&
-                                when (studioSection) {
+                                when (activeSection) {
                                     LocalImageEditor.SECTION -> LocalImageEditor.supports(it.id)
                                     "image" -> it.section != com.geverna.studio.engine.canvas.VIDEO && it.section != com.geverna.studio.engine.canvas.MUSIC_SECTION
                                     "video" -> it.section == com.geverna.studio.engine.canvas.VIDEO
@@ -1174,17 +1253,17 @@ fun HarnessScreen(
                                     else -> true
                                 }
                         },
-                        studioSection = studioSection,
-                        onClearStudioSection = onClearStudioSection,
+                        studioSection = activeSection?.takeUnless { it == "home" || it == "quick-image" || it == "workflows" },
+                        onClearStudioSection = clearSection,
                         saved = vm.savedWorkflows,
                         error = vm.workflowError,
                         onDismissError = vm::dismissWorkflowError,
                         onOpenRecipe = { recipe ->
-                            if (studioSection == LocalImageEditor.SECTION) {
-                                if (vm.openLocalEditorRecipe(recipe)) onClearStudioSection()
+                            if (activeSection == LocalImageEditor.SECTION) {
+                                if (vm.openLocalEditorRecipe(recipe)) clearSection()
                             } else vm.openRecipe(recipe)
                         },
-                        onImportEditorImage = if (studioSection == LocalImageEditor.SECTION && !vm.working && !vm.quickPreparing)
+                        onImportEditorImage = if (activeSection == LocalImageEditor.SECTION && !vm.working && !vm.quickPreparing)
                             ({ editorPicker.launch(arrayOf("image/*")) }) else null,
                         onOpenSaved = vm::openSaved,
                         onDeleteSaved = vm::deleteSaved,

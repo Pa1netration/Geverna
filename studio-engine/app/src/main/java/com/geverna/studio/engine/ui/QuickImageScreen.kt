@@ -21,7 +21,8 @@ import com.geverna.studio.engine.QuickImageOptions
 import com.geverna.studio.engine.QuickImagePresets
 
 @Composable
-internal fun QuickImageScreen(vm: HarnessViewModel, onBack: () -> Unit) {
+internal fun QuickImageScreen(vm: HarnessViewModel, onBack: () -> Unit,
+    footer: (@Composable () -> Unit)? = null, onWorkflow: (() -> Unit)? = null) {
     val graph = vm.canvas.workflow.graph
     var prompt by rememberSaveable { mutableStateOf(vm.lastQuickRequest?.prompt ?: "") }
     var negative by rememberSaveable { mutableStateOf(vm.lastQuickRequest?.negative ?: "") }
@@ -37,12 +38,12 @@ internal fun QuickImageScreen(vm: HarnessViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     val id = model?.id.orEmpty()
     val initial = vm.lastQuickRequest?.options?.takeIf { it.modelId == id }
-    var size by rememberSaveable(id) { mutableStateOf(initial?.size.orEmpty()) }
-    var aspect by rememberSaveable(id) { mutableStateOf(initial?.aspect.orEmpty()) }
-    var steps by rememberSaveable(id) { mutableStateOf(initial?.steps.orEmpty()) }
-    var cfg by rememberSaveable(id) { mutableStateOf(initial?.cfg.orEmpty()) }
-    var scheduler by rememberSaveable(id) { mutableStateOf(initial?.scheduler.orEmpty()) }
-    var presetNotice by rememberSaveable(id) { mutableStateOf("") }
+    var size by key(id) { rememberSaveable(id) { mutableStateOf(initial?.size.orEmpty()) } }
+    var aspect by key(id) { rememberSaveable(id) { mutableStateOf(initial?.aspect.orEmpty()) } }
+    var steps by key(id) { rememberSaveable(id) { mutableStateOf(initial?.steps.orEmpty()) } }
+    var cfg by key(id) { rememberSaveable(id) { mutableStateOf(initial?.cfg.orEmpty()) } }
+    var scheduler by key(id) { rememberSaveable(id) { mutableStateOf(initial?.scheduler.orEmpty()) } }
+    var presetNotice by key(id) { rememberSaveable(id) { mutableStateOf("") } }
     val sizes = model?.let { QuickImage.sizes(context, it).map(QuickImage::sizeLabel) }.orEmpty()
     val aspects = model?.let(QuickImage::aspects).orEmpty()
     val samplers = model?.let(QuickImage::samplers).orEmpty()
@@ -50,29 +51,54 @@ internal fun QuickImageScreen(vm: HarnessViewModel, onBack: () -> Unit) {
     val options = QuickImageOptions(id, size, aspect, steps, cfg, scheduler)
     val validOptions = options.allowed(id, sizes, aspects, samplers, tuning)
     val imageId = vm.quickResultId
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()
-        .verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
+      Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = onBack) { Text("‹ Back") }
-            Text("Local Generation", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).padding(top = 10.dp))
+            Text(if (footer == null) "Local Generation" else "Create", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).padding(top = 10.dp))
         }
         StudioCard {
             Text("Create an image", style = MaterialTheme.typography.titleLarge)
             Text("Geverna Studio • On-device generation", style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StudioFilterChip(selected = !advanced, onClick = { advanced = false }, label = { Text("Simple") })
+                StudioFilterChip(selected = advanced, onClick = { advanced = true }, label = { Text("Advanced") })
+            }
             StudioTextField(prompt, { prompt = it }, modifier = Modifier.fillMaxWidth(), enabled = !busy,
                 label = { Text("Prompt") }, placeholder = { Text("Describe the image you want to create") }, minLines = 4, maxLines = 8)
-            Text(model?.label ?: "No compatible image model installed", style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = { focus.clearFocus(); vm.setModelsVisible(true) }, enabled = !busy) { Text("Models") }
+            Text("Local image model", style = MaterialTheme.typography.labelLarge)
+            var chooseModel by remember { mutableStateOf(false) }
+            StudioOutlinedButton(onClick = { chooseModel = true }, modifier = Modifier.fillMaxWidth(), enabled = !busy && vm.quickModels.isNotEmpty()) {
+                Text((model?.label ?: "Choose a compatible installed model") + " ▾")
+            }
+            DropdownMenu(expanded = chooseModel, onDismissRequest = { chooseModel = false }) {
+                vm.quickModels.forEach { spec ->
+                    DropdownMenuItem(text = { Text(spec.label) }, onClick = { vm.chooseQuickModel(spec.id); chooseModel = false })
+                }
+            }
+            if (model == null) Text("Select or download a compatible local image model before generating.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = { focus.clearFocus(); vm.setModelsVisible(true) }, enabled = !busy) { Text("Manage local models") }
+            if (sizes.isNotEmpty()) QuickChoice("Render resolution", listOf("Model default") + sizes,
+                size.ifEmpty { "Model default" }, !busy) { size = if (it == "Model default") "" else it }
+            if (aspects.isNotEmpty()) {
+                QuickChoice("Output aspect ratio", listOf("Model default") + aspects,
+                    aspect.ifEmpty { "Model default" }, !busy) { aspect = if (it == "Model default") "" else it }
+                Text("Uses the existing fixed-canvas crop, not a larger render.", style = MaterialTheme.typography.bodySmall)
+            }
             StudioButton(onClick = {
                 focus.clearFocus()
                 vm.startQuickImage(QuickImageRequest(prompt, negative, filter, upscale, if (seedMode == "Random") "0" else seedText, options))
             }, modifier = Modifier.fillMaxWidth(), enabled = !busy && prompt.isNotBlank() && model != null && seedValid && validOptions) { Text("Generate") }
             StudioOutlinedButton(onClick = { advanced = !advanced }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (advanced) "Hide Advanced" else "Show Advanced")
+                Text(if (advanced) "Hide advanced settings" else "Advanced settings")
             }
         }
         if (advanced) StudioCard {
             Text("Advanced", style = MaterialTheme.typography.titleMedium)
+            if (onWorkflow != null) {
+                StudioOutlinedButton(onClick = onWorkflow, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Open Workflow Builder") }
+                Text("Opens the existing workflow. Your Create draft stays here until you return.", style = MaterialTheme.typography.bodySmall)
+            }
             StudioTextField(negative, { negative = it }, modifier = Modifier.fillMaxWidth(), enabled = !busy,
                 label = { Text("Negative prompt") }, minLines = 2, maxLines = 5)
             Text("Effect depends on the selected model.", style = MaterialTheme.typography.bodySmall)
@@ -85,13 +111,6 @@ internal fun QuickImageScreen(vm: HarnessViewModel, onBack: () -> Unit) {
                 TextButton(onClick = { seedText = kotlin.random.Random.nextInt(1, Int.MAX_VALUE).toString() }, enabled = !busy) { Text("Pick random seed") }
             }
             if (model != null) {
-                if (sizes.isNotEmpty()) QuickChoice("Render resolution", listOf("Model default") + sizes,
-                    size.ifEmpty { "Model default" }, !busy) { size = if (it == "Model default") "" else it }
-                if (aspects.isNotEmpty()) {
-                    QuickChoice("Output aspect ratio", listOf("Model default") + aspects,
-                        aspect.ifEmpty { "Model default" }, !busy) { aspect = if (it == "Model default") "" else it }
-                    Text("Uses the existing fixed-canvas crop, not a larger render.", style = MaterialTheme.typography.bodySmall)
-                }
                 if (tuning) {
                     StudioTextField(steps, { steps = it.take(2) }, modifier = Modifier.fillMaxWidth(), enabled = !busy,
                         label = { Text("Steps (default ${model.steps})") }, singleLine = true,
@@ -153,6 +172,8 @@ internal fun QuickImageScreen(vm: HarnessViewModel, onBack: () -> Unit) {
             } else Text("Your generated image will appear here.", style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = { vm.setResultsVisible(true) }, enabled = !busy) { Text("History") }
         }
+      }
+      footer?.invoke()
     }
 }
 

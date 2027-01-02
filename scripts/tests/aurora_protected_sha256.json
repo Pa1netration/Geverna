@@ -1011,5 +1011,7 @@
   "studio-engine/app/src/main/java/com/geverna/studio/engine/QuickImagePresets.kt": "026a7e9f3df0b9cf275e56c9ebc5dacb67f67d64d44fc938fe344b783d703e4a",
   "studio-engine/app/src/main/java/com/geverna/studio/engine/LocalImageEditor.kt": "0e395bf884b7ecf4669e09022c9a22a28e77abd2afe01533c7562152da528ac3",
   "app/src/main/kotlin/com/geverna/presentation/common/RefinementMetrics.kt": "3bacec42f631a009c5748e86f72ce61e72d87fb4befc64ad183e12de051a5722",
-  "app/src/main/kotlin/com/geverna/presentation/ui/studio/CloudImageChargePolicy.kt": "df8891d75773e5aa9ea14cf19c908a40318703cc5b19a140fa433c9a9311b182"
+  "app/src/main/kotlin/com/geverna/presentation/ui/studio/CloudImageChargePolicy.kt": "df8891d75773e5aa9ea14cf19c908a40318703cc5b19a140fa433c9a9311b182",
+  "studio-engine/app/src/main/java/com/geverna/studio/engine/ui/StudioHomeScreen.kt": "b2d8b299674d1730db24700aa7a30732022a69f48bfeeaed107084378b3b6ab7",
+  "studio-engine/app/src/main/java/com/geverna/studio/engine/ui/StudioDestination.kt": "86f825528440fd5226a43fc9def325505fb702db86913324817c3041173ca38d"
 }

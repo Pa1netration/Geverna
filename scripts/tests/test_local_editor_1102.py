@@ -10,9 +10,10 @@ ACTIVITY = (SRC/'MainActivity.kt').read_text()
 class LocalEditorTests(unittest.TestCase):
     def test_editor_entry_and_filter(self):
         panel = (ROOT/'app/src/main/kotlin/com/geverna/presentation/ui/studio/GevernaStudioPanel.kt').read_text()
-        self.assertIn('"Image Editor" to "image-editor"', panel)
+        self.assertIn('"Open Geverna Studio" to "home"', panel)
+        self.assertIn('EDIT("image-editor", StudioLibraryTarget.FLOWS)', (SRC/'ui/StudioDestination.kt').read_text())
         self.assertIn('LocalImageEditor.SECTION -> LocalImageEditor.supports(it.id)', ACTIVITY)
-        self.assertIn('if (vm.openLocalEditorRecipe(recipe)) onClearStudioSection()', ACTIVITY)
+        self.assertIn('if (vm.openLocalEditorRecipe(recipe)) clearSection()', ACTIVITY)
         self.assertIn('"Open image"', (SRC/'ui/WorkflowsScreen.kt').read_text())
     def test_editor_only_built_in_still_image_recipes(self):
         policy = (SRC/'LocalImageEditor.kt').read_text()
@@ -37,7 +38,7 @@ class LocalEditorTests(unittest.TestCase):
         ui = (SRC/'ui/QuickImageScreen.kt').read_text()
         self.assertIn('vm.offerLocalEditImage(imageId)',ui)
         self.assertIn('val imageId = vm.quickResultId',ui)
-        self.assertIn('if (vm.openLocalEditorRecipe(recipe, usePending = true)) onClearStudioSection()',ACTIVITY)
+        self.assertIn('if (vm.openLocalEditorRecipe(recipe, usePending = true)) clearSection()',ACTIVITY)
     def test_busy_device_and_pending_guards_before_switch(self):
         block = VM.split('internal fun openLocalEditorRecipe(',1)[1].split('fun sendToRecipe(',1)[0]
         for token in ('working || quickPreparing || renderingNow || RunLock.heldBy != null', 'LocalImageEditor.supports(it.id)', 'r.runsOnDevice(DeviceProbe.caps())', 's.recipes.none { it.id == r.id }'):
@@ -66,7 +67,7 @@ class LocalEditorTests(unittest.TestCase):
     def test_version_and_existing_resource_gate(self):
         gradle = (ROOT/'app/build.gradle.kts').read_text()
         self.assertIn('versionName = "1.10.2"',gradle)
-        self.assertIn('versionCode = 144',gradle)
+        self.assertIn('versionCode = 145',gradle)
         self.assertIn('LocalMediaResources.refusalMessage(getApplication())',VM)
         self.assertIn('fun runCanvas() = runCanvas(auto = false)',VM)
 

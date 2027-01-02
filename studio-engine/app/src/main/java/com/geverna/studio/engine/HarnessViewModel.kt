@@ -1171,6 +1171,7 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
         // ⭐ GitHub #107: the rest of a multi-picture share go to its references or new image nodes.
         editCanvas { it.placePictures(nodeId, s.all, typesFor(it.workflow.graph)) }
         say("sent ${s.all.size} picture(s) to $nodeId")
+        shellWorkflowEpoch++
     }
 
     /** Opens a fresh built-in editing recipe, with optional copied input. Never auto-runs.
@@ -1480,6 +1481,10 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
+    // UI-only notification: reveal the canvas when a user opens a different workflow.
+    internal var shellWorkflowEpoch by mutableStateOf(0)
+        private set
+
     fun openWorkflow(saved: Workflow, view: com.geverna.studio.engine.canvas.SavedView? = null) {
         // ⭐ A ControlNet type saved with no picture opens as off ([withoutEmptyControl]).
         val w = saved.withoutEmptyControl()
@@ -1535,6 +1540,7 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
         // opening anything else drops the result name rather than leaving the
         // run bar naming a picture the canvas no longer shows.
         openedResultName = null
+        if (!quickPreparing) shellWorkflowEpoch++
     }
 
     fun openSaved(name: String) {
@@ -13015,15 +13021,28 @@ class HarnessViewModel(app: Application) : AndroidViewModel(app) {
         private set
     internal var lastQuickRequest by mutableStateOf<QuickImageRequest?>(null)
         private set
-    val quickModel: ModelSpec?
+    private var quickModelChoiceId by mutableStateOf<String?>(null)
+    internal val quickModels: List<ModelSpec>
         get() {
             // Read modelRows as Compose state so a completed install refreshes the quick screen.
             val rows = modelRows
             val installed = if (rows.isEmpty()) ModelCatalog.installedIds.toSet() else rows.filter { it.installed }.map { it.spec.id }.toSet()
-            val models = ModelCatalog.all.filter { it.id in installed && QuickImage.supports(it) &&
+            return ModelCatalog.all.filter { it.id in installed && QuickImage.supports(it) &&
                 !it.chipBlocked(deviceCaps) && !it.int8Blocked(deviceCaps) }
-            return models.firstOrNull { it.id == SelectedModel.id } ?: models.firstOrNull()
         }
+    val quickModel: ModelSpec?
+        get() {
+            val models = quickModels
+            // If the chosen model disappears, require another explicit choice rather than silently using a different model.
+            val chosen = quickModelChoiceId
+            return if (chosen != null) models.firstOrNull { it.id == chosen }
+                else models.firstOrNull { it.id == SelectedModel.id } ?: models.firstOrNull()
+        }
+    internal fun chooseQuickModel(id: String) {
+        if (!working && !quickPreparing && RunLock.heldBy == null && quickModels.any { it.id == id }) {
+            quickModelChoiceId = id
+        }
+    }
 
     internal fun prepareQuickNavigation() {
         // The quick screen has its own Models entry. No view-selection or starter-prompt run.
