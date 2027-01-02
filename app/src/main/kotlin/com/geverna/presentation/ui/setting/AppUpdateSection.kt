@@ -51,7 +51,7 @@ internal fun AppUpdateSection() {
         status = "Checking for updates…"
         try {
             release = AppUpdater.check()
-            status = release?.let { "Geverna ${it.versionName} is available (${it.size / (1024 * 1024)} MiB)." }
+            status = release?.let { "Geverna ${it.versionName} (build ${it.versionCode}) is available (${it.size / (1024 * 1024)} MiB)." }
                 ?: "Geverna is up to date."
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) { status = "Could not check for updates. Check your connection or release availability." }

@@ -66,7 +66,7 @@ class LocalEditorTests(unittest.TestCase):
     def test_version_and_existing_resource_gate(self):
         gradle = (ROOT/'app/build.gradle.kts').read_text()
         self.assertIn('versionName = "1.10.2"',gradle)
-        self.assertIn('versionCode = 143',gradle)
+        self.assertIn('versionCode = 144',gradle)
         self.assertIn('LocalMediaResources.refusalMessage(getApplication())',VM)
         self.assertIn('fun runCanvas() = runCanvas(auto = false)',VM)
 

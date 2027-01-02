@@ -10,6 +10,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Row
@@ -55,9 +56,9 @@ class DirectPluginViewModel @Inject constructor(private val resolver: AgentToolR
 }
 
 @Composable
-internal fun DirectPluginPanel(connection: ToolConnection, enabled: Boolean) {
+internal fun DirectPluginPanel(connection: ToolConnection, enabled: Boolean, modifier: Modifier = Modifier) {
     var open by remember(connection.connectionUid) { mutableStateOf(false) }
-    TextButton(enabled = enabled, onClick = { open = true }, modifier = Modifier.padding(start = 16.dp)) {
+    OutlinedButton(enabled = enabled, onClick = { open = true }, modifier = modifier) {
         Text("Open plugin / test connection")
     }
     if (open) DirectPluginDialog(connection, onClose = { open = false })

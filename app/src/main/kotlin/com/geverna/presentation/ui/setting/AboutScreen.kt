@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.ui.unit.dp
 import com.geverna.R
+import com.geverna.BuildConfig
 import com.geverna.presentation.common.AuroraPanel
 import com.geverna.presentation.common.SettingItem
 import com.geverna.presentation.common.SettingsSection
@@ -81,12 +82,13 @@ fun AboutScreen(
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onSurface)
                 ProviderChip("v$version · Aurora")
+                Text("Build ${BuildConfig.VERSION_CODE}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             }
             SettingsSection(title = stringResource(R.string.app_identity)) {
                 SettingItem(
                     title = stringResource(R.string.app_name),
-                    description = "v$version",
+                    description = "v$version (build ${BuildConfig.VERSION_CODE})",
                     onItemClick = { scope.launch { clipboardManager.setClipEntry(ClipEntry(ClipData.newPlainText("v$version", "v$version"))) } },
                     showTrailingIcon = false,
                     showLeadingIcon = true,

@@ -19,6 +19,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -69,6 +71,7 @@ fun LocalModelRequirements(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LocalModelDownloadStatus(
     item: LocalModelListItem,
@@ -76,7 +79,9 @@ fun LocalModelDownloadStatus(
     onDownload: () -> Unit,
     modifier: Modifier = Modifier,
     onCancel: (() -> Unit)? = null,
-    onDelete: (() -> Unit)? = null
+    onDelete: (() -> Unit)? = null,
+    onBenchmark: (() -> Unit)? = null,
+    benchmarkEnabled: Boolean = false
 ) {
     val entry = item.entry
     Column(modifier = modifier.fillMaxWidth()) {
@@ -158,9 +163,14 @@ fun LocalModelDownloadStatus(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp)
                 )
-                if (onDelete != null) {
-                    TextButton(onClick = onDelete) {
-                        Text(stringResource(R.string.delete))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (onBenchmark != null) {
+                        OutlinedButton(onClick = onBenchmark, enabled = benchmarkEnabled) { Text("Run CPU benchmark") }
+                    }
+                    if (onDelete != null) {
+                        OutlinedButton(onClick = onDelete, colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                            Text(stringResource(R.string.delete))
+                        }
                     }
                 }
             }

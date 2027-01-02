@@ -2,6 +2,7 @@ package com.geverna.presentation.ui.setting
 
 import com.geverna.presentation.common.AuroraButton
 import com.geverna.presentation.common.AuroraPanel
+import com.geverna.presentation.common.RefinementMetric
 import androidx.compose.foundation.layout.padding
 import com.geverna.presentation.common.AuroraSectionHeading
 import androidx.compose.foundation.layout.Arrangement
@@ -102,7 +103,7 @@ internal fun ApiIntelligenceDialog(onDismiss: () -> Unit) {
                 } else {
                     val history = rounds.orEmpty()
                     val summary = summarizeUsage(history)
-                    AuroraButton(onClick = { analytics = true }, enabled = !refreshing && !clearing) { Text("Open usage analytics") }
+                    AuroraButton(onClick = { analytics = true }, enabled = !refreshing && !clearing, modifier = Modifier.fillMaxWidth()) { Text("Open usage analytics") }
                     if (history.isEmpty()) Text(stringResource(R.string.api_usage_empty))
                     AuroraPanel {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -199,8 +200,5 @@ internal fun ApiIntelligenceDialog(onDismiss: () -> Unit) {
 
 @Composable
 private fun MetricLine(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-        Text(value, style = MaterialTheme.typography.bodyMedium)
-    }
+    RefinementMetric(label, value, Modifier.fillMaxWidth())
 }

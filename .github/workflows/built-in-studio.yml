@@ -189,7 +189,7 @@ jobs:
               echo "An incomplete draft already exists. Review it in Releases before retrying."
               exit 1
             fi
-            echo "Version already published; increment versionCode and versionName for a new update."
+            echo "Version already published; increment versionCode for a new update."
             exit 0
           fi
           # Do not replace the latest update with an older version after a source rollback.
@@ -211,5 +211,5 @@ jobs:
           Path('release/geverna-update.json').write_text(json.dumps(dict(schema=1, packageName='com.geverna.ai', versionName=os.environ['VERSION'], versionCode=int(os.environ['CODE']), size=size, sha256=digest)) + '\n')
           PYMETA
           # Upload to a draft first; clients cannot see partial assets.
-          gh release create "$TAG" "$APK" release/geverna-update.json --target "$GITHUB_SHA" --title "Geverna $VERSION" --notes "Signed ARM64 built-in Studio APK. Build $GITHUB_RUN_ID; acceptance testing may still be pending." --draft
+          gh release create "$TAG" "$APK" release/geverna-update.json --target "$GITHUB_SHA" --title "Geverna $VERSION (build $CODE)" --notes "Signed ARM64 built-in Studio APK. Build $GITHUB_RUN_ID; acceptance testing may still be pending." --draft
           gh release edit "$TAG" --draft=false --latest

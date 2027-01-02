@@ -1,6 +1,8 @@
 package com.geverna.presentation.ui.setting
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +24,7 @@ import com.geverna.data.usage.estimateUsageCost
 import java.security.MessageDigest
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun UsagePricingPanel(last: UsageRound, history: List<UsageRound>) {
     val context = LocalContext.current.applicationContext
@@ -54,7 +57,7 @@ internal fun UsagePricingPanel(last: UsageRound, history: List<UsageRound>) {
             OutlinedTextField(cached, { cached = it.take(32) }, label = { Text("Cached input") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(output, { output = it.take(32) }, label = { Text("Output (includes reasoning)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(written, { written = it.take(32) }, label = { Text("Cache write (blank = regular input)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Row {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(enabled = candidate != null, onClick = {
                     prefs.edit().putString(key, listOf(uncached, cached, output, written).joinToString("|")).apply()
                     applied = candidate

@@ -1,6 +1,14 @@
 package com.geverna.presentation.ui.setting
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import com.geverna.presentation.common.RefinementMetric
+import com.geverna.presentation.common.RefinementMetricPair
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -22,6 +30,7 @@ internal fun fitsDevice(item: LocalModelListItem, device: DeviceSnapshot): Boole
         (item.status == LocalModelItemStatus.READY || (needed > 0 && device.freeStorage >= needed + 256_000_000L))
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LocalIntelligencePanel(device: DeviceSnapshot?, diagnostics: LocalDiagnostics,
     state: LocalModelsUiState, benchmark: LocalBenchmarkState, refresh: () -> Unit, release: () -> Unit, cancel: () -> Unit) {
@@ -29,17 +38,21 @@ internal fun LocalIntelligencePanel(device: DeviceSnapshot?, diagnostics: LocalD
     AuroraPanel(Modifier.padding(horizontal = 16.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Local Intelligence", style = MaterialTheme.typography.titleLarge)
-            Text("On-device resources & last inference", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("On-device resources & last inference", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             if (device == null) Text("Device statistics unavailable. Tap Refresh.")
             device?.let {
-                Text("Device RAM: ${size(it.totalRam)} · Available: ${size(it.availableRam)}")
-                Text("Geverna process PSS: ${size(it.processPss)}")
-                Text("Free internal storage: ${size(it.freeStorage)}")
-                Text(if (it.npuAvailable) "NPU runtime detected; model compatibility still required" else "NPU runtime not detected")
+                RefinementMetricPair("Device RAM", size(it.totalRam), "Available RAM", size(it.availableRam))
+                if (it.totalRam > 0) LinearProgressIndicator(progress = { (it.availableRam.toDouble() / it.totalRam).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+                RefinementMetricPair("Process PSS", size(it.processPss), "Free storage", size(it.freeStorage))
+                RefinementMetric("NPU runtime", if (it.npuAvailable) "Detected; model compatibility still required" else "Not detected")
                 if (it.lowMemory) Text("Android reports low memory", color = MaterialTheme.colorScheme.error)
                 Text("Device-fit recommendations are estimates, not a compatibility guarantee.", style = MaterialTheme.typography.bodySmall)
             }
-            Text("Downloaded: ${state.items.count { it.status == LocalModelItemStatus.READY }} / ${state.items.size} · ${size(state.totalStorageBytes)}")
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            val downloaded = state.items.count { it.status == LocalModelItemStatus.READY }
+            RefinementMetricPair("Downloaded models", "$downloaded / ${state.items.size}", "Model storage", size(state.totalStorageBytes))
+            if (state.items.isNotEmpty()) LinearProgressIndicator(progress = { downloaded.toFloat() / state.items.size }, modifier = Modifier.fillMaxWidth())
             Text(diagnostics.modelFile?.let { "Loaded: $it · ${diagnostics.backend?.uppercase()}" } ?: "No model currently loaded")
             diagnostics.loadMs?.let { Text("Last engine load: $it ms") }
             diagnostics.contextLimit?.let { limit ->
@@ -56,6 +69,7 @@ internal fun LocalIntelligencePanel(device: DeviceSnapshot?, diagnostics: LocalD
                 sample.charactersPerSecond?.let { Text(String.format(Locale.US, "Visible text: %.1f chars/s", it)) }
                 Text("Timing includes prefill; characters/s is not tokens/s. Native tool, image and separate thinking contexts are not estimated.", style = MaterialTheme.typography.bodySmall)
             } ?: Text("Run a Local AI chat to collect timing data.", style = MaterialTheme.typography.bodySmall)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text("CPU benchmark", style = MaterialTheme.typography.titleMedium)
             Text("Run from a downloaded model card. Uses a fixed prompt, 512-token context, no plugins or chat history. Releases the current engine; subsequent chat reloads it.", style = MaterialTheme.typography.bodySmall)
             benchmark.model?.let { Text(it) }
@@ -71,9 +85,9 @@ internal fun LocalIntelligencePanel(device: DeviceSnapshot?, diagnostics: LocalD
                     sample.charactersPerSecond?.let { Text(String.format(Locale.US, "Visible text: %.1f chars/s", it)) }
                 }
             }
-            Row {
-                TextButton(onClick = refresh) { Text("Refresh") }
-                TextButton(onClick = release, enabled = !benchmark.running) { Text("Release idle model") }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = refresh) { Text("Refresh") }
+                OutlinedButton(onClick = release, enabled = !benchmark.running) { Text("Release idle model") }
             }
         }
     }

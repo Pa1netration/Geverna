@@ -9,6 +9,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -755,6 +760,7 @@ private fun ConnectionSection(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ToolConnectionItem(
     connection: ToolConnection,
@@ -780,73 +786,51 @@ private fun ToolConnectionItem(
         else -> stringResource(R.string.credential_set)
     }
     AuroraPanel(modifier = Modifier.padding(vertical = 6.dp)) {
-        ListItem(
-            modifier = Modifier.fillMaxWidth(),
-            headlineContent = { Text(connection.name, style = MaterialTheme.typography.titleMedium, overflow = TextOverflow.Ellipsis) },
-            leadingContent = {
-                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) {
-                    Text(connection.name.take(1).uppercase(), modifier = Modifier.padding(14.dp), color = MaterialTheme.colorScheme.onPrimaryContainer)
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
+                    Text(connection.name.take(1).uppercase(), modifier = Modifier.padding(14.dp), style = MaterialTheme.typography.titleMedium)
                 }
-            },
-            trailingContent = {
-                TextButton(onClick = onToggleFavorite) {
-                    Text(if (isFavorite) "★" else "☆", modifier = Modifier.semantics { contentDescription = if (isFavorite) "Remove ${connection.name} from favorites" else "Add ${connection.name} to favorites" }, style = MaterialTheme.typography.titleLarge)
-                }
-            },
-            supportingContent = {
-                Text(
-                    text = "${providerLabel(connection.type)} • ${connection.alias} • $credentialStatus",
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 2
-                )
-            },
-            colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = Color.Transparent)
-        )
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                if (isBusy) {
-                    CircularProgressIndicator(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .semantics { contentDescription = progressDescription },
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Row {
-                        if (connection.type == ToolConnectionType.MCP && connection.authType == ToolConnectionAuthType.OAUTH) {
-                            TextButton(
-                                modifier = Modifier.semantics { contentDescription = connectDescription },
-                                enabled = actionsEnabled,
-                                onClick = onOAuthClick
-                            ) {
-                                Text(stringResource(if (connection.secretRef == null) R.string.connect else R.string.reconnect))
-                            }
-                        }
-                        IconButton(
-                            modifier = Modifier.semantics { contentDescription = editDescription },
-                            enabled = actionsEnabled,
-                            onClick = onEditClick
-                        ) {
-                            Icon(imageVector = Icons.Filled.Edit, contentDescription = null)
-                        }
-                        IconButton(
-                            modifier = Modifier.semantics { contentDescription = deleteDescription },
-                            enabled = actionsEnabled,
-                            onClick = onDeleteClick
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Delete,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(connection.name, style = MaterialTheme.typography.titleMedium)
+                    Text("${providerLabel(connection.type)} · ${connection.alias}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val ready = connection.authType == ToolConnectionAuthType.NONE || connection.secretRef != null
+                    Surface(shape = MaterialTheme.shapes.small,
+                        color = if (ready) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = if (ready) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSecondaryContainer) {
+                        Text(credentialStatus, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium)
                     }
                 }
-        }
-        GlobalChatPluginConsent(connection)
-        if (connection.type == ToolConnectionType.MCP) {
-            Text("Independent MCP · Confirm each remote action", modifier = Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall)
-            DirectPluginPanel(connection, actionsEnabled && (connection.authType == ToolConnectionAuthType.NONE || connection.secretRef != null))
-            TextButton(enabled = actionsEnabled, onClick = onEditClick, modifier = Modifier.padding(start = 16.dp)) { Text("Connection details / credentials") }
+                IconButton(onClick = onToggleFavorite, enabled = actionsEnabled) {
+                    Text(if (isFavorite) "★" else "☆", modifier = Modifier.semantics { contentDescription = if (isFavorite) "Remove ${connection.name} from favorites" else "Add ${connection.name} to favorites" }, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            GlobalChatPluginConsent(connection, actionsEnabled)
+            if (isBusy) {
+                CircularProgressIndicator(modifier = Modifier.size(24.dp).semantics { contentDescription = progressDescription }, strokeWidth = 2.dp)
+            } else {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (connection.type == ToolConnectionType.MCP && connection.authType == ToolConnectionAuthType.OAUTH) {
+                        Button(modifier = Modifier.semantics { contentDescription = connectDescription }, enabled = actionsEnabled, onClick = onOAuthClick) {
+                            Text(stringResource(if (connection.secretRef == null) R.string.connect else R.string.reconnect))
+                        }
+                    }
+                    OutlinedButton(modifier = Modifier.semantics { contentDescription = editDescription }, enabled = actionsEnabled, onClick = onEditClick) {
+                        Icon(Icons.Filled.Edit, null, modifier = Modifier.size(18.dp)); Text("Edit", modifier = Modifier.padding(start = 6.dp))
+                    }
+                    OutlinedButton(modifier = Modifier.semantics { contentDescription = deleteDescription }, enabled = actionsEnabled, onClick = onDeleteClick,
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                        Icon(Icons.Filled.Delete, null, modifier = Modifier.size(18.dp)); Text(stringResource(R.string.delete), modifier = Modifier.padding(start = 6.dp))
+                    }
+                }
+            }
+            if (connection.type == ToolConnectionType.MCP) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Text("Independent MCP · Confirm each remote action", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                DirectPluginPanel(connection, actionsEnabled && (connection.authType == ToolConnectionAuthType.NONE || connection.secretRef != null), modifier = Modifier.fillMaxWidth())
+                OutlinedButton(enabled = actionsEnabled, onClick = onEditClick, modifier = Modifier.fillMaxWidth()) { Text("Connection details / credentials") }
+            }
         }
         errorMessage?.let { message ->
             Row(
@@ -1333,19 +1317,19 @@ private fun PluginHubHeader(count: Int, query: String, onQuery: (String) -> Unit
 
 
 @Composable
-private fun GlobalChatPluginConsent(connection: ToolConnection) {
+private fun GlobalChatPluginConsent(connection: ToolConnection, actionsEnabled: Boolean) {
     val context = LocalContext.current
     val eligible = com.geverna.data.agent.tool.GlobalPluginAccess.eligible(connection)
     var enabled by remember(connection) { mutableStateOf(com.geverna.data.agent.tool.GlobalPluginAccess.enabled(context, connection)) }
     var confirm by remember(connection) { mutableStateOf(false) }
-    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(checked = enabled, enabled = eligible, onCheckedChange = { checked ->
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Enable in AI Chat", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Switch(checked = enabled, enabled = eligible && actionsEnabled, modifier = Modifier.semantics { contentDescription = "Enable in AI Chat" }, onCheckedChange = { checked ->
             if (checked) confirm = true else {
                 com.geverna.data.agent.tool.GlobalPluginAccess.setEnabled(context, connection, false)
                 enabled = false
             }
         })
-        Text("Enable in AI Chat", style = MaterialTheme.typography.bodyMedium)
     }
     if (confirm) {
         AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Allow plugin in AI Chat?") },

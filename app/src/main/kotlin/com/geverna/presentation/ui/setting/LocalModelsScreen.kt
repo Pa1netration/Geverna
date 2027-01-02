@@ -1,6 +1,12 @@
 package com.geverna.presentation.ui.setting
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,7 +56,7 @@ import com.geverna.presentation.ui.localmodel.LocalModelRequirements
 import com.geverna.presentation.ui.localmodel.rememberLocalModelDownloader
 import com.geverna.util.pinnedExitUntilCollapsedScrollBehavior
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun LocalModelsScreen(
     modifier: Modifier = Modifier,
@@ -119,7 +125,7 @@ fun LocalModelsScreen(
                         .padding(innerPadding)
                         .verticalScroll(scrollState)
                         .padding(bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     LocalIntelligencePanel(device, diagnostics, uiState, benchmark, viewModel::refreshDevice, viewModel::releaseIdleModel, viewModel::cancelBenchmark)
                     HuggingFaceAccountSection(
@@ -143,13 +149,20 @@ fun LocalModelsScreen(
                         value = query,
                         onValueChange = { query = it },
                         label = { Text(stringResource(R.string.local_model_search)) },
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
                     )
-                    FilterChip(selected = publicOnly, onClick = { publicOnly = !publicOnly }, modifier = Modifier.padding(horizontal = 20.dp), label = { Text(stringResource(R.string.local_model_public_only)) })
-                    FilterChip(selected = installedOnly, onClick = { installedOnly = !installedOnly }, modifier = Modifier.padding(horizontal = 20.dp), label = { Text("Downloaded only") })
-                    FilterChip(selected = recommendedOnly, onClick = { recommendedOnly = !recommendedOnly }, enabled = device != null, modifier = Modifier.padding(horizontal = 20.dp), label = { Text("Fits device (estimate)") })
-                    Text(stringResource(R.string.local_model_catalog_count, visibleItems.size, uiState.items.size), modifier = Modifier.padding(horizontal = 20.dp))
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(0.dp)
+                    ) {
+                        FilterChip(selected = publicOnly, onClick = { publicOnly = !publicOnly }, label = { Text(stringResource(R.string.local_model_public_only)) })
+                        FilterChip(selected = installedOnly, onClick = { installedOnly = !installedOnly }, label = { Text("Downloaded only") })
+                        FilterChip(selected = recommendedOnly, onClick = { recommendedOnly = !recommendedOnly }, enabled = device != null, label = { Text("Fits device (estimate)") })
+                    }
+                    Text(stringResource(R.string.local_model_catalog_count, visibleItems.size, uiState.items.size), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
                     if (uiState.items.isEmpty()) {
                         EmptyErrorState(
                             title = stringResource(R.string.local_models_empty_title),
@@ -161,22 +174,31 @@ fun LocalModelsScreen(
                         visibleItems.groupBy { localModelCategory(it.entry.id) }.forEach { (category, models) ->
                             Text(category, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp))
                             models.forEach { item ->
-                            AuroraPanel(Modifier.padding(horizontal = 16.dp)) {
-                                Text(item.entry.displayName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp))
-                                Text(localModelRecommendation(item.entry.id), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp))
-                                Text("Catalog backends: ${item.entry.supportedAccelerators.joinToString { it.uppercase() }}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 20.dp))
-                                if (item.status == LocalModelItemStatus.READY && item.entry.supportedAccelerators.contains("cpu")) {
-                                    TextButton(onClick = { viewModel.runBenchmark(item.entry) }, enabled = !benchmark.running && device?.let { fitsDevice(item, it) } == true,
-                                        modifier = Modifier.padding(horizontal = 16.dp)) { Text("Run CPU benchmark") }
+                                AuroraPanel(Modifier.padding(horizontal = 16.dp)) {
+                                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(item.entry.displayName, style = MaterialTheme.typography.titleMedium)
+                                        Text(localModelRecommendation(item.entry.id), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            item.entry.supportedAccelerators.forEach { accelerator ->
+                                                Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
+                                                    Text(accelerator.uppercase(), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+                                                }
+                                            }
+                                        }
+                                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                        LocalModelItem(
+                                            item = item,
+                                            isCheckingAccess = uiState.checkingAccessEntryId == item.entry.id,
+                                            onDownload = { requestDownload(item.entry) },
+                                            onCancel = { viewModel.cancelDownload(item.entry) },
+                                            onDelete = { viewModel.onDeleteClick(item.entry) },
+                                            onBenchmark = if (item.status == LocalModelItemStatus.READY && item.entry.supportedAccelerators.contains("cpu")) {
+                                                { viewModel.runBenchmark(item.entry) }
+                                            } else null,
+                                            benchmarkEnabled = !benchmark.running && device?.let { fitsDevice(item, it) } == true
+                                        )
+                                    }
                                 }
-                                LocalModelItem(
-                                    item = item,
-                                    isCheckingAccess = uiState.checkingAccessEntryId == item.entry.id,
-                                    onDownload = { requestDownload(item.entry) },
-                                    onCancel = { viewModel.cancelDownload(item.entry) },
-                                    onDelete = { viewModel.onDeleteClick(item.entry) }
-                                )
-                            }
                             }
                         }
                     }
@@ -238,11 +260,9 @@ private fun HuggingFaceAccountSection(
     onRemoveToken: () -> Unit
 ) {
     SettingsSection(title = stringResource(R.string.huggingface_account)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
                 text = if (hasToken) {
@@ -252,14 +272,14 @@ private fun HuggingFaceAccountSection(
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.fillMaxWidth()
             )
             if (hasToken) {
-                TextButton(onClick = onRemoveToken) {
+                OutlinedButton(onClick = onRemoveToken) {
                     Text(stringResource(R.string.huggingface_remove_token))
                 }
             } else {
-                TextButton(onClick = onAddToken) {
+                OutlinedButton(onClick = onAddToken) {
                     Text(stringResource(R.string.huggingface_add_access_token))
                 }
             }
@@ -273,12 +293,14 @@ private fun LocalModelItem(
     isCheckingAccess: Boolean,
     onDownload: () -> Unit,
     onCancel: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onBenchmark: (() -> Unit)?,
+    benchmarkEnabled: Boolean
 ) {
     Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(20.dp)
+            .fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         LocalModelRequirements(item = item)
         LocalModelDownloadStatus(
@@ -286,7 +308,9 @@ private fun LocalModelItem(
             isCheckingAccess = isCheckingAccess,
             onDownload = onDownload,
             onCancel = onCancel,
-            onDelete = onDelete
+            onDelete = onDelete,
+            onBenchmark = onBenchmark,
+            benchmarkEnabled = benchmarkEnabled
         )
     }
 }
