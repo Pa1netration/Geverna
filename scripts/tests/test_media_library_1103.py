@@ -45,7 +45,7 @@ class LocalMediaLibraryTests(unittest.TestCase):
         self.assertIn('onShareResults(ids, false)',SCREEN)
     def test_version(self):
         self.assertIn('versionName = "1.10.3"',(ROOT/'app/build.gradle.kts').read_text())
-        self.assertIn('versionCode = 146',(ROOT/'app/build.gradle.kts').read_text())
+        self.assertIn('versionCode = 147',(ROOT/'app/build.gradle.kts').read_text())
         self.assertIn('Geverna-1.10.3-studio-arm64.apk',(ROOT/'.github/workflows/built-in-studio.yml').read_text())
 
 if __name__=='__main__': unittest.main()

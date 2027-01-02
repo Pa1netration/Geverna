@@ -48,6 +48,7 @@ class WebSearchTool(
 
     override val definition: AgentToolDefinition = AgentToolDefinition(
         name = "web_search",
+        readOnly = true,
         description = "Search the web and return normalized results with title, url, snippet, and optional publishedDate.",
         inputSchema = buildJsonObject {
             put("type", "object")

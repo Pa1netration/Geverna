@@ -27,7 +27,7 @@ class StudioBrandCompletionTests(unittest.TestCase):
 
     def test_release_and_wakelock(self):
         gradle = (ROOT/'app/build.gradle.kts').read_text()
-        self.assertIn('versionCode = 146', gradle)
+        self.assertIn('versionCode = 147', gradle)
         self.assertIn('versionName = "1.10.3"', gradle)
         self.assertIn('"geverna-studio:run"', (SRC/'RunWakeLock.kt').read_text())
 

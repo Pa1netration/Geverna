@@ -41,17 +41,10 @@ import com.geverna.data.database.entity.effectiveContent
 import com.geverna.data.database.entity.effectiveThoughts
 import com.geverna.data.model.ClientType
 import com.geverna.data.model.CloudModelOption
-import com.geverna.data.model.CloudModelPolicy
-import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.OutlinedButton
-import com.geverna.data.model.ModelTask
-import com.geverna.data.model.SmartModelCandidate
-import com.geverna.data.model.SmartModelPolicy
 import com.geverna.presentation.common.SettingItem
 import com.geverna.presentation.ui.setup.DownloadedLocalModelOption
-import com.geverna.presentation.ui.setup.LocalModelPicker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -101,164 +94,35 @@ internal fun MessageActionsSheet(
 }
 
 @Composable
-fun ChatModelDialog(
+internal fun ChatModelMenu(
+    expanded: Boolean,
     platformOrder: List<String>,
-    initialModels: Map<String, String>,
+    currentModels: Map<String, String>,
     platformNames: Map<String, String>,
-    platformClientTypes: Map<String, ClientType> = emptyMap(),
-    downloadedLocalModels: List<DownloadedLocalModelOption> = emptyList(),
-    configuredModels: Map<String, String> = emptyMap(),
-    cloudOptions: Map<String, List<CloudModelOption>> = emptyMap(),
-    localModelContextLimits: Map<String, Int> = emptyMap(),
-    localThinkingModels: Set<String> = emptySet(),
-    draft: String = "",
-    recommendationsAllowed: Boolean = false,
-    onNavigateToLocalModels: () -> Unit = {},
+    platformClientTypes: Map<String, ClientType>,
+    downloadedLocalModels: List<DownloadedLocalModelOption>,
+    cloudOptions: Map<String, List<CloudModelOption>>,
     onDismissRequest: () -> Unit,
-    onConfirmRequest: (Map<String, String>) -> Unit
+    onSelected: (String, String) -> Unit
 ) {
-    val configuration = LocalWindowInfo.current
-    val screenWidth = with(LocalDensity.current) { configuration.containerSize.width.toDp() }
-    val screenHeight = with(LocalDensity.current) { configuration.containerSize.height.toDp() }
-    var models by rememberSaveable(platformOrder, initialModels) {
-        mutableStateOf(platformOrder.associateWith { uid -> initialModels[uid].orEmpty() })
-    }
-    val task = remember(draft) { SmartModelPolicy.classify(draft) }
-    val taskLabel = stringResource(when (task) {
-        ModelTask.UNSPECIFIED -> R.string.smart_model_task_unspecified
-        ModelTask.CODING -> R.string.smart_model_task_coding
-        ModelTask.MATHEMATICS -> R.string.smart_model_task_mathematics
-        ModelTask.ANALYSIS -> R.string.smart_model_task_analysis
-        ModelTask.WRITING -> R.string.smart_model_task_writing
-        ModelTask.GENERAL -> R.string.smart_model_task_general
-    })
-
-    AlertDialog(
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        modifier = Modifier
-            .widthIn(max = screenWidth - 40.dp)
-            .heightIn(max = screenHeight - 80.dp),
-        title = { Text(text = stringResource(R.string.chat_models)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(
-                    text = stringResource(R.string.chat_models_description),
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                )
-                Text(
-                    text = stringResource(R.string.smart_model_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                )
-                Text(
-                    text = stringResource(R.string.smart_model_detected_task, taskLabel),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                )
-                Text(
-                    text = stringResource(if (recommendationsAllowed) R.string.smart_model_advisory else R.string.smart_model_unavailable),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                )
-                platformOrder.forEach { platformUid ->
-                    val platformName = platformNames[platformUid] ?: stringResource(R.string.unknown)
-                    val local = platformClientTypes[platformUid] == ClientType.LITERT_LM
-                    val currentId = models[platformUid].orEmpty().trim()
-                    val candidates = if (local) {
-                        downloadedLocalModels.map { option ->
-                            SmartModelCandidate(
-                                id = option.catalogEntryId,
-                                contextTokens = localModelContextLimits[option.catalogEntryId],
-                                thinkingHint = option.catalogEntryId in localThinkingModels
-                            )
-                        }
-                    } else {
-                        // Only configured models of the same provider, plus the existing chat override.
-                        (listOf(currentId, configuredModels[platformUid].orEmpty().trim()) + cloudOptions[platformUid].orEmpty().map { it.id })
-                            .filter { it.isNotBlank() }.distinct().map { SmartModelCandidate(it) }
-                    }
-                    val recommendation = SmartModelPolicy.recommend(
-                        task, currentId, candidates, local,
-                        recommendationsAllowed && platformUid in configuredModels
-                    )
-                    if (recommendation != null) {
-                        TextButton(
-                            onClick = { models = models.toMutableMap().apply { put(platformUid, recommendation.id) } },
-                            modifier = Modifier.padding(horizontal = 8.dp)
-                        ) {
-                            Text(stringResource(R.string.smart_model_use_suggestion, platformName, CloudModelPolicy.displayName(recommendation.id, cloudOptions[platformUid].orEmpty())))
-                        }
-                    }
-                    if (local) {
-                        Text(
-                            text = stringResource(R.string.chat_model_for_platform, platformName),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                        LocalModelPicker(
-                            models = downloadedLocalModels,
-                            selectedCatalogEntryId = models[platformUid].orEmpty(),
-                            onModelSelected = { value ->
-                                models = models.toMutableMap().apply { put(platformUid, value) }
-                            },
-                            onNavigateToLocalModels = onNavigateToLocalModels,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-                        )
-                    } else {
-                        val configured = cloudOptions[platformUid].orEmpty()
-                        val choices = (configured + listOfNotNull(currentId.takeIf { it.isNotBlank() && configured.none { row -> row.id == it } }?.let { CloudModelOption(it) }))
-                        var menuOpen by remember(platformUid) { mutableStateOf(false) }
-                        Text(stringResource(R.string.chat_model_for_platform, platformName), modifier = Modifier.padding(horizontal = 8.dp))
-                        Box(Modifier.fillMaxWidth().padding(8.dp)) {
-                            OutlinedButton(onClick = { menuOpen = true }, modifier = Modifier.fillMaxWidth()) {
-                                Text(CloudModelPolicy.displayName(currentId, choices).ifBlank { "Choose model" } + " ▾")
-                            }
-                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                choices.forEach { option ->
-                                    DropdownMenuItem(text = {
-                                        Column {
-                                            Text(option.displayName + if (option.id == configured.firstOrNull()?.id) " · Default" else "")
-                                            if (option.label.isNotBlank()) Text(option.id, style = MaterialTheme.typography.bodySmall)
-                                        }
-                                    }, onClick = {
-                                        models = models.toMutableMap().apply { put(platformUid, option.id) }
-                                        menuOpen = false
-                                    })
-                                }
-                            }
-                        }
-                        // Preserve existing manual override capability for advanced users.
-                        var manual by remember(platformUid) { mutableStateOf(false) }
-                        TextButton(onClick = { manual = !manual }) { Text(if (manual) "Hide manual model ID" else "Enter model ID manually") }
-                        if (manual) OutlinedTextField(
-                            value = models[platformUid].orEmpty(),
-                            onValueChange = { value -> models = models.toMutableMap().apply { put(platformUid, value) } },
-                            singleLine = true, label = { Text("Model ID") }, modifier = Modifier.fillMaxWidth().padding(8.dp)
-                        )
-                    }
-                }
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest) {
+        platformOrder.forEach { uid ->
+            val local = platformClientTypes[uid] == ClientType.LITERT_LM
+            val choices = if (local) downloadedLocalModels.map { CloudModelOption(it.catalogEntryId, it.displayName) }
+                else cloudOptions[uid].orEmpty()
+            if (platformOrder.size > 1) {
+                DropdownMenuItem(enabled = false, text = { Text(platformNames[uid].orEmpty(), style = MaterialTheme.typography.labelMedium) }, onClick = {})
             }
-        },
-        onDismissRequest = onDismissRequest,
-        confirmButton = {
-            val hasBlank = platformOrder.any { models[it].orEmpty().trim().isBlank() }
-            TextButton(
-                enabled = !hasBlank,
-                onClick = {
-                    onConfirmRequest(
-                        models.mapValues { (_, model) -> model.trim() }
-                    )
-                }
-            ) {
-                Text(stringResource(R.string.update_chat_models))
+            if (choices.isEmpty()) {
+                DropdownMenuItem(enabled = false, text = { Text("No models available. Configure in Settings.") }, onClick = {})
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(stringResource(R.string.cancel))
+            choices.distinctBy { it.id }.forEach { option ->
+                DropdownMenuItem(text = {
+                    Text((if (currentModels[uid] == option.id) "✓  " else "") + option.displayName)
+                }, onClick = { onSelected(uid, option.id); onDismissRequest() })
             }
         }
-    )
+    }
 }
 
 @Composable

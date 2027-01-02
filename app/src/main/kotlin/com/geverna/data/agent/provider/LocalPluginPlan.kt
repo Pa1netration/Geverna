@@ -13,5 +13,19 @@ internal fun parseLocalPluginPlan(raw: String, tools: List<AgentToolDefinition>)
     val props = tool.inputSchema["properties"] as? JsonObject ?: JsonObject(emptyMap())
     val required = (tool.inputSchema["required"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content }
     if (!args.keys.containsAll(required) || !props.keys.containsAll(args.keys)) return null
+    if (args.any { (key, value) ->
+        val schema = props[key] as? JsonObject ?: return@any true
+        val type = (schema["type"] as? JsonPrimitive)?.content
+        !when (type) {
+            "string" -> value is JsonPrimitive && value.isString
+            "boolean" -> value is JsonPrimitive && !value.isString && value.booleanOrNull != null
+            "integer" -> value is JsonPrimitive && !value.isString && value.longOrNull != null
+            "number" -> value is JsonPrimitive && !value.isString && value.doubleOrNull?.isFinite() == true
+            "array" -> value is JsonArray
+            "object" -> value is JsonObject
+            "null" -> value == JsonNull
+            else -> true // Complex schema constraints remain the responsibility of the tool.
+        }
+    }) return null
     return name to args
 }

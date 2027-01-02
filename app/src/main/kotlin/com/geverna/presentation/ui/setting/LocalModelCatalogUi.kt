@@ -162,7 +162,7 @@ fun localModelCategory(id: String): String = when (id) {
     "qwen2.5-coder-1.5b-instruct" -> "Coding & reasoning"
     "qwen2.5-coder-3b-instruct" -> "Coding & reasoning"
 
-    "gemma-4-e2b-it" -> "Plugins & sports information"
+    "gemma-4-e2b-it", "gemma-4-e4b-it", "qwen3.5-4b-int4" -> "Plugins & sports information"
     "qwen2.5-1.5b-instruct", "deepseek-r1-distill-qwen-1.5b" -> "Coding & reasoning"
     "gemma3-1b-it", "qwen2-0.5b-instruct" -> "Lightweight smartphones"
     "gemma-3n-e2b-it" -> "Multimodal & general"
@@ -183,6 +183,8 @@ fun localModelRecommendation(id: String): String = when (id) {
     "qwen2.5-coder-1.5b-instruct" -> "Pinned older INT4 artifact for coding; CPU validation required."
     "qwen2.5-coder-3b-instruct" -> "Larger code model; high memory requirement, conservative context."
 
+    "qwen3.5-4b-int4" -> "Experimental CPU-only candidate; read-only plugin fallback; Android validation required."
+    "gemma-4-e4b-it" -> "Experimental CPU candidate; native tool calling requires Android validation; 12 GB RAM estimate."
     "gemma-4-e2b-it" -> "Native tools; Daash integration passed user testing in v0.14.0."
     "qwen2.5-1.5b-instruct" -> "Compact general model for basic coding and structured text."
     "deepseek-r1-distill-qwen-1.5b" -> "Reasoning and coding exercises; no native tools."

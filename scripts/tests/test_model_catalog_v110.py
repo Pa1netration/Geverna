@@ -13,13 +13,13 @@ class ModelCatalogExpansionTests(unittest.TestCase):
 
     def test_bundled_catalog_matches_root(self):
         self.assertEqual(self.catalog, json.loads((ROOT / 'app/src/main/assets/model_catalog.json').read_text()))
-        self.assertEqual(self.catalog['catalogVersion'], 8)
+        self.assertEqual(self.catalog['catalogVersion'], 9)
 
     def test_unique_choices_and_public_count(self):
-        self.assertEqual(len(self.models), 16)
-        self.assertEqual(len({m['id'] for m in self.models}), 16)
-        self.assertEqual(sum(not m['isGated'] for m in self.models), 15)
-        self.assertEqual([m['id'] for m in self.models if m['isGated']], ['gemma-4-e2b-it'])
+        self.assertEqual(len(self.models), 18)
+        self.assertEqual(len({m['id'] for m in self.models}), 18)
+        self.assertEqual(sum(not m['isGated'] for m in self.models), 16)
+        self.assertEqual([m['id'] for m in self.models if m['isGated']], ['gemma-4-e2b-it', 'gemma-4-e4b-it'])
 
     def test_new_downloads_pinned_and_context_bounded(self):
         for m in self.models:

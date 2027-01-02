@@ -16,4 +16,9 @@ class LocalPluginPlanTest {
         assertNull(parseLocalPluginPlan("""{"tool":"mcp__demo__read","arguments":{}}""", listOf(tool)))
         assertNull(parseLocalPluginPlan("""{"tool":"mcp__demo__read","arguments":{"id":"1"}}""", listOf(tool.copy(readOnly = false))))
     }
+    @Test fun rejectsWrongTypesAndExtraKeys() {
+        assertNull(parseLocalPluginPlan("""{"tool":"mcp__demo__read","arguments":{"id":1}}""", listOf(tool)))
+        assertNull(parseLocalPluginPlan("""{"tool":"mcp__demo__read","arguments":{"id":"1","extra":true}}""", listOf(tool)))
+        assertNull(parseLocalPluginPlan("""{"tool":"mcp__demo__read","arguments":{"id":null}}""", listOf(tool)))
+    }
 }

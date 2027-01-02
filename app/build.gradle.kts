@@ -42,7 +42,7 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.geverna.ai"
         minSdk = 31
         targetSdk = 37
-        versionCode = 146
+        versionCode = 147
         versionName = "1.10.3"
 
         buildConfigField("boolean", "BUILT_IN_STUDIO", builtInStudio.toString())

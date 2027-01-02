@@ -4,13 +4,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.BorderStroke
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
@@ -36,10 +35,13 @@ internal fun ComposerPluginControl(selection: String?, enabled: Boolean, load: s
             try { plugins = loadPlugins() } catch (e: CancellationException) { throw e } catch (_: Exception) { plugins = emptyList(); failed = true } finally { loading = false }
         }
     }
-    Box(Modifier.padding(horizontal = 16.dp)) {
-        OutlinedButton(enabled = enabled, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), onClick = {
+    Box(Modifier.fillMaxWidth()) {
+        OutlinedButton(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, enabled = enabled, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), onClick = {
             loading = true; failed = false; expanded = true
-        }) { Icon(Icons.Outlined.Build, null); Spacer(Modifier.width(6.dp)); Text("Plugins: " + when (selection) { null -> "Auto"; "" -> "Off"; else -> plugins.firstOrNull { it.first == selection }?.second ?: if (loading) "Loading…" else "Unavailable" }) }
+        }) {
+            Text("Plugins: " + when (selection) { null -> "Auto"; "" -> "Off"; else -> plugins.firstOrNull { it.first == selection }?.second ?: if (loading) "Loading…" else "Unavailable" }, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Choose plugin")
+        }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(text = { Text("Automatic") }, onClick = { select(null); expanded = false })
             DropdownMenuItem(text = { Text("Disabled · all tools off") }, onClick = { select(""); expanded = false })

@@ -29,6 +29,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -461,7 +463,25 @@ fun ChatScreen(
             ChatInputBox(
                 inputState = chatViewModel.question,
                 onPersistDraft = chatViewModel::persistComposerDraft,
-                modelSummary = effortPlatforms.joinToString(" / ") { it.name + " · " + CloudModelPolicy.displayName(it.model, cloudOptions[it.uid].orEmpty()) },
+                modelSummary = effortPlatforms.joinToString(" / ") { platform ->
+                    val modelLabel = if (platform.compatibleType == com.geverna.data.model.ClientType.LITERT_LM)
+                        downloadedLocalModels.firstOrNull { it.catalogEntryId == platform.model }?.displayName ?: platform.model
+                    else CloudModelPolicy.displayName(platform.model, cloudOptions[platform.uid].orEmpty())
+                    platform.name + " · " + modelLabel
+                },
+                modelMenu = {
+                    ChatModelMenu(
+                        expanded = isChatModelDialogOpen && isIdle,
+                        platformOrder = effortPlatforms.map { it.uid },
+                        currentModels = effortPlatforms.associate { it.uid to it.model },
+                        platformNames = effortPlatforms.associate { it.uid to it.name },
+                        platformClientTypes = effortPlatforms.associate { it.uid to it.compatibleType },
+                        downloadedLocalModels = downloadedLocalModels,
+                        cloudOptions = cloudOptions,
+                        onDismissRequest = chatViewModel::closeChatModelDialog,
+                        onSelected = { uid, model -> chatViewModel.updateChatPlatformModels(mapOf(uid to model)) }
+                    )
+                },
                 onSelectModels = chatViewModel::openChatModelDialog,
                 modelSelectionEnabled = isIdle && chatViewModel.enabledPlatformsInChat.isNotEmpty(),
                 onOpenImageStudio = onNavigateToImageStudio,
@@ -547,31 +567,6 @@ fun ChatScreen(
                 onDismiss = chatViewModel::closeChatContextSettings
             )
         }
-        if (isChatModelDialogOpen) {
-            val platformNames = chatViewModel.enabledPlatformsInChat.associateWith { uid ->
-                appAllPlatforms.find { it.uid == uid }?.name ?: stringResource(R.string.unknown)
-            }
-            ChatModelDialog(
-                platformOrder = chatViewModel.enabledPlatformsInChat,
-                initialModels = chatPlatformModels,
-                platformNames = platformNames,
-                platformClientTypes = appAllPlatforms.associate { it.uid to it.compatibleType },
-                downloadedLocalModels = downloadedLocalModels,
-                configuredModels = appEnabledPlatforms.associate { it.uid to it.model },
-                cloudOptions = cloudOptions,
-                localModelContextLimits = mediaCatalog.associate { it.id to it.contextLimit },
-                localThinkingModels = mediaCatalog.filter { it.capabilities.thinking }.map { it.id }.toSet(),
-                draft = chatViewModel.question.text.toString(),
-                recommendationsAllowed = isIdle && canUseChat && selectedAttachments.isEmpty() && pluginSelection == "",
-                onNavigateToLocalModels = onNavigateToLocalModels,
-                onDismissRequest = chatViewModel::closeChatModelDialog,
-                onConfirmRequest = { models ->
-                    chatViewModel.updateChatPlatformModels(models)
-                    chatViewModel.closeChatModelDialog()
-                }
-            )
-        }
-
         messageEditSession?.let { session ->
             when (session.role) {
                 ChatViewModel.MessageEditRole.USER -> {
@@ -995,6 +990,7 @@ fun ChatInputBox(
     onFileRemoved: (String) -> Unit = {},
     onCancelButtonClick: () -> Unit = {},
     modelSummary: String? = null,
+    modelMenu: (@Composable () -> Unit)? = null,
     onSelectModels: () -> Unit = {},
     modelSelectionEnabled: Boolean = false,
     onOpenImageStudio: (() -> Unit)? = null,
@@ -1138,16 +1134,33 @@ fun ChatInputBox(
         shadowElevation = 0.dp
     ) {
         Column {
-            if (modelSummary != null) {
-                TextButton(enabled = modelSelectionEnabled && !copyingMedia && !importingDocuments && pendingDocuments.isEmpty(), onClick = {
-                    draftFlush.flush(inputState)
-                    onSelectModels()
-                }, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                    Text(modelSummary.ifBlank { "Select models" }, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Choose chat models")
+            val modelControl: @Composable (Modifier) -> Unit = { modifier ->
+                Box(modifier) {
+                    OutlinedButton(
+                        enabled = modelSelectionEnabled && !copyingMedia && !importingDocuments && pendingDocuments.isEmpty(),
+                        onClick = { draftFlush.flush(inputState); onSelectModels() },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Text(modelSummary.orEmpty().ifBlank { "Select models" }, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "Choose chat models")
+                    }
+                    modelMenu?.invoke()
                 }
             }
-            pluginControl?.invoke()
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)) {
+                if (modelSummary != null && pluginControl != null && maxWidth >= 320.dp && LocalDensity.current.fontScale <= 1.3f) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        modelControl(Modifier.weight(1.35f))
+                        Box(Modifier.weight(1f)) { pluginControl.invoke() }
+                    }
+                } else {
+                    Column {
+                        if (modelSummary != null) modelControl(Modifier.fillMaxWidth())
+                        pluginControl?.invoke()
+                    }
+                }
+            }
             if (copyingMedia) Text("Preparing selected images…", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             if (selectedAttachments.isNotEmpty()) {
                 FileThumbnailRow(selectedAttachments = selectedAttachments, onFileRemoved = onFileRemoved)
