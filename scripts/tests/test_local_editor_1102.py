@@ -66,8 +66,8 @@ class LocalEditorTests(unittest.TestCase):
         self.assertIn('file.delete()', VM.split('private fun offerSend(',1)[1].split('internal fun sendRecipes(',1)[0])
     def test_version_and_existing_resource_gate(self):
         gradle = (ROOT/'app/build.gradle.kts').read_text()
-        self.assertIn('versionName = "1.10.2"',gradle)
-        self.assertIn('versionCode = 145',gradle)
+        self.assertIn('versionName = "1.10.3"',gradle)
+        self.assertIn('versionCode = 146',gradle)
         self.assertIn('LocalMediaResources.refusalMessage(getApplication())',VM)
         self.assertIn('fun runCanvas() = runCanvas(auto = false)',VM)
 

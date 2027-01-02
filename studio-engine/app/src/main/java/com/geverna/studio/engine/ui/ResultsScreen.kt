@@ -242,10 +242,92 @@ fun ResultsScreen(
     var editingFace by remember { mutableStateOf<Result?>(null) }
     editingFace?.let { r -> FaceEditFor(r, imageFor, onEditFace, onToast) { editingFace = null } }
 
+    // The media files and their stored workflows remain in ResultsStore. Only collection IDs are new.
+    val collectionStore = remember(context) { MediaCollectionStore(context.applicationContext) }
+    val libraryScope = androidx.compose.runtime.rememberCoroutineScope()
+    var catalog by remember(collectionStore) { mutableStateOf<CollectionCatalog?>(null) }
+    var libraryError by remember(collectionStore) { mutableStateOf<String?>(null) }
+    var libraryBusy by remember { mutableStateOf(false) }
+    var libraryTools by remember { mutableStateOf(false) }
+    var libraryFilter by remember { mutableStateOf(LibraryFilter()) }
+    LaunchedEffect(collectionStore) {
+        val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { collectionStore.read() } }
+        catalog = loaded.getOrNull()
+        libraryError = if (loaded.isFailure) "Unable to read collections. Existing files have not been changed." else null
+    }
     Column(modifier.fillMaxSize()) {
+        if (results.isEmpty() && !read) return@Column
+        val all = groups.flatMap { it.items }
+        // Existing detailed metadata filters remain independent of the new lightweight library tools.
+        var filter by remember { mutableStateOf(ResultFilter()) }
+        var filtering by remember { mutableStateOf(false) }
+        var tagsRead by remember { mutableStateOf(false) }
+        if (filtering && !tagsRead) LaunchedEffect(Unit) { readTags(all); tagsRead = true }
+        val candidates = all
+            .filter { !favouritesOnly || it.favourite }
+            .filter { r -> !filter.active || filter.matches(r, tagsOf(r)) }
+        val items = remember(candidates, libraryFilter, catalog) {
+            // Preserve the original gallery ordering when no library tools are active.
+            if (!libraryFilter.active) candidates else {
+                val byId = candidates.associateBy { it.id }
+                val metadata = candidates.map { r -> LibraryItem(r.id, r.savedAt, r.prompt, r.model, r.seed,
+                    r.width, r.height, r.batchLabel, r.videoPath != null, r.isSong) }
+                libraryFilter.apply(metadata, catalog ?: CollectionCatalog()).mapNotNull(byId::get)
+            }
+        }
+        val liveIds = remember(all) { all.mapTo(HashSet()) { it.id } }
+        val visibleIds = remember(items) { items.mapTo(HashSet()) { it.id } }
+        val storage = "${results.size} saved results · ${android.text.format.Formatter.formatFileSize(context, onDiskBytes)}"
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            StudioTextButton(onClick = { libraryTools = true }, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                Text(if (libraryFilter.active) "Library tools •" else "Library tools")
+            }
+            Text("${items.size} / ${results.size}", style = NoteTextStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp).weight(1f))
+            if (libraryFilter.active) HintIconButton(onClick = {
+                onClearSelection(); libraryFilter = LibraryFilter()
+            }, hint = "Clear library filters", modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Filled.Close, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+        if (libraryTools) MediaLibraryDialog(
+            filter = libraryFilter, catalog = catalog, liveIds = liveIds,
+            visibleSelection = selected.intersect(visibleIds), storage = storage,
+            busy = libraryBusy, error = libraryError,
+            onChange = { updated ->
+                val expected = catalog
+                if (!libraryBusy && expected != null) {
+                    libraryBusy = true
+                    libraryError = null
+                    libraryScope.launch {
+                        val saved = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            runCatching { collectionStore.save(expected, updated) }
+                        }
+                        if (saved.isSuccess) {
+                            catalog = updated
+                            // A membership edit can hide a selection; do not leave hidden destructive targets.
+                            if (libraryFilter.collection != null) onClearSelection()
+                            if (libraryFilter.collection != null && updated.collections.none { it.id == libraryFilter.collection }) {
+                                libraryFilter = libraryFilter.copy(collection = null)
+                            }
+                        } else {
+                            libraryError = "Unable to save collections. Close and reopen Library before retrying."
+                            catalog = null
+                        }
+                        libraryBusy = false
+                    }
+                }
+            },
+            onApply = { next ->
+                val valid = if (next.collection != null && catalog?.collections?.any { it.id == next.collection } != true)
+                    next.copy(collection = null) else next
+                if (valid != libraryFilter) onClearSelection()
+                libraryFilter = valid
+                libraryTools = false
+            },
+            onDismiss = { libraryTools = false },
+        )
         if (results.isEmpty()) {
-            if (!read) return@Column
-            // ⚠⚠ Says HOW to fill it.
             Text(
                 stringResource(if (autosave) R.string.results_empty_autosave else R.string.results_empty),
                 style = NoteTextStyle,
@@ -254,17 +336,6 @@ fun ResultsScreen(
             )
             return@Column
         }
-        val all = groups.flatMap { it.items }
-        // ⭐⭐⭐ **The filter, beside Favourites**, asked for 2026-09-22; every field since GitHub #117 ([ResultFilter]).
-        var filter by remember { mutableStateOf(ResultFilter()) }
-        var filtering by remember { mutableStateOf(false) }
-        // ⚠ The FIRST opening waits for the read. A picture kept later is one small flow, read where it is asked for.
-        var tagsRead by remember { mutableStateOf(false) }
-        if (filtering && !tagsRead) LaunchedEffect(Unit) { readTags(all); tagsRead = true }
-        val items = all
-            .filter { !favouritesOnly || it.favourite }
-            // ⭐ GitHub #117: every filter in one [ResultFilter]; its rules and their reasons live there.
-            .filter { r -> !filter.active || filter.matches(r, tagsOf(r)) }
         val selecting = selected.isNotEmpty()
         LaunchedEffect(items, selected) {
             val visible = items.mapTo(HashSet()) { it.id }
@@ -315,7 +386,7 @@ fun ResultsScreen(
             for (fav in listOf(false, true)) {
                 val on = favouritesOnly == fav
                 Surface(
-                    onClick = { onFavouritesOnly(fav) },
+                    onClick = { if (favouritesOnly != fav) onClearSelection(); onFavouritesOnly(fav) },
                     shape = RoundedCornerShape(20.dp),
                     color = if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
                     border = if (on) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -355,7 +426,7 @@ fun ResultsScreen(
             // two cannot come to mean different things.
             if (filtered) {
                 HintIconButton(
-                    onClick = { filter = ResultFilter() },
+                    onClick = { onClearSelection(); filter = ResultFilter() },
                     hint = stringResource(R.string.results_cd_clear_filter),
                     modifier = Modifier.size(36.dp),
                 ) {
@@ -375,13 +446,13 @@ fun ResultsScreen(
                 options = remember(all) { ResultFilterOptions.of(all, tagsOf) },
                 shown = items.size,
                 total = all.count { !favouritesOnly || it.favourite },
-                onChange = { filter = it },
+                onChange = { if (filter != it) onClearSelection(); filter = it },
                 onDismiss = { filtering = false },
             )
         }
         if (items.isEmpty()) {
             Text(
-                stringResource(emptyResultsText(filtered = filter.active)),
+                stringResource(emptyResultsText(filtered = filter.active || libraryFilter.active)),
                 style = NoteTextStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 16.dp),

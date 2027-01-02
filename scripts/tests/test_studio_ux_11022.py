@@ -73,8 +73,8 @@ class StudioUXTests(unittest.TestCase):
             self.assertEqual((ROOT/'studio-engine/app/src/main/assets/studio-engine-notices'/name).read_bytes(),(ROOT/'studio-engine'/name).read_bytes())
     def test_release_and_safety(self):
         gradle=(ROOT/'app/build.gradle.kts').read_text()
-        self.assertIn('versionName = "1.10.2"',gradle)
-        self.assertIn('versionCode = 145',gradle)
+        self.assertIn('versionName = "1.10.3"',gradle)
+        self.assertIn('versionCode = 146',gradle)
         self.assertIn('fun enabled(ctx: Context): Boolean = false',(SRC/'api/ApiSettings.kt').read_text())
         self.assertIn('LocalMediaResources.refusalMessage(getApplication())',VM)
         self.assertIn('fun runCanvas() = runCanvas(auto = false)',VM)

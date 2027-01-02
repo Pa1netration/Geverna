@@ -51,8 +51,8 @@ class RefinementTests(unittest.TestCase):
             self.assertEqual(len(root.findall('.//exclude[@path="cloud_image_charge_notice_v1.xml"]')),n)
     def test_release(self):
         gradle=(ROOT/'app/build.gradle.kts').read_text()
-        self.assertIn('versionName = "1.10.2"',gradle)
-        self.assertIn('versionCode = 145',gradle)
+        self.assertIn('versionName = "1.10.3"',gradle)
+        self.assertIn('versionCode = 146',gradle)
         self.assertIn('Build ${BuildConfig.VERSION_CODE}',read('ui/setting/AboutScreen.kt'))
         self.assertIn('build ${it.versionCode}',read('ui/setting/AppUpdateSection.kt'))
         self.assertIn('--title "Geverna $VERSION (build $CODE)"',(ROOT/'.github/workflows/built-in-studio.yml').read_text())
